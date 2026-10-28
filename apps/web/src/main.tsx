@@ -2,9 +2,10 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { IS_MOCK_MODE } from './lib/config';
 
 async function enableMocking() {
-  if (import.meta.env.VITE_USE_MOCK !== 'true') {
+  if (!IS_MOCK_MODE) {
     return;
   }
 

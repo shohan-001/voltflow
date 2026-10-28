@@ -1,10 +1,8 @@
 import { createApiClient } from '@smartmeter/shared';
-
-const isMock = import.meta.env.VITE_USE_MOCK === 'true';
-const baseUrl = isMock ? '' : import.meta.env.VITE_API_URL || 'http://localhost:4000';
+import { API_BASE_URL } from './config';
 
 export const api = createApiClient({
-  baseUrl,
+  baseUrl: API_BASE_URL,
   getAccessToken: () => localStorage.getItem('access_token'),
   getRefreshToken: () => localStorage.getItem('refresh_token'),
   onTokensRefreshed: (tokens) => {

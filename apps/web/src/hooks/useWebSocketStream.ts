@@ -7,8 +7,9 @@ import {
   WsWaveformPayload,
 } from '@smartmeter/shared';
 import { mockWsManager } from '../mocks/mockWebSocket';
+import { IS_MOCK_MODE, WS_BASE_URL } from '../lib/config';
 
-const isMock = import.meta.env.VITE_USE_MOCK === 'true';
+const isMock = IS_MOCK_MODE;
 
 export type TrendDirection = 'UP' | 'DOWN' | 'FLAT';
 
@@ -139,7 +140,7 @@ export function useWebSocketStream(activeDeviceId: string) {
         });
       };
     } else {
-      const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:4000/api/v1/ws';
+      const wsUrl = WS_BASE_URL || 'ws://localhost:4000/api/v1/ws';
       const client = new SmartMeterWsClient({
         url: wsUrl,
         getToken: () => localStorage.getItem('access_token'),

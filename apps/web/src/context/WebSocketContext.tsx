@@ -8,8 +8,9 @@ import {
 } from '@smartmeter/shared';
 import { useDevice } from './DeviceContext';
 import { mockWsManager } from '../mocks/mockWebSocket';
+import { IS_MOCK_MODE, WS_BASE_URL } from '../lib/config';
 
-const isMock = import.meta.env.VITE_USE_MOCK === 'true';
+const isMock = IS_MOCK_MODE;
 
 interface WebSocketContextValue {
   connectionStatus: WsConnectionStatus;
@@ -59,7 +60,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         });
       };
     } else {
-      const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:4000/api/v1/ws';
+      const wsUrl = WS_BASE_URL || 'ws://localhost:4000/api/v1/ws';
       const client = new SmartMeterWsClient({
         url: wsUrl,
         getToken: () => localStorage.getItem('access_token'),

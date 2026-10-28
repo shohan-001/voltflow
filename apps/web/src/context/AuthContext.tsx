@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { UserProfile } from '@smartmeter/shared';
 import { api } from '../lib/api';
+import { IS_MOCK_MODE } from '../lib/config';
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -25,7 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
     // Default demo user if in mock mode and no tokens set yet
-    if (import.meta.env.VITE_USE_MOCK === 'true' && !localStorage.getItem('access_token')) {
+    if (IS_MOCK_MODE && !localStorage.getItem('access_token')) {
       return {
         id: '7b284e31-9a72-4d51-8e5b-30234a5d841b',
         email: 'student@university.ac.lk',

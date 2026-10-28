@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
+import { IS_MOCK_MODE } from '../../lib/config';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -38,7 +39,7 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
   const [scenarioOpen, setScenarioOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
-  const isMock = import.meta.env.VITE_USE_MOCK === 'true';
+  const isMock = IS_MOCK_MODE;
 
   const isRelayOn = activeDevice?.relayState === 'ON';
 
