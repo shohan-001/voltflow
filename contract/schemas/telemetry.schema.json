@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartmeter.ceb.lk/schemas/telemetry.schema.json",
+  "title": "MeterTelemetry",
+  "description": "Real-time 1 Hz electrical telemetry payload published by the ESP32 smart meter over MQTT.",
+  "type": "object",
+  "required": [
+    "deviceId",
+    "timestamp",
+    "seq",
+    "vRms",
+    "iRms",
+    "frequencyHz",
+    "activePowerW",
+    "reactivePowerVar",
+    "apparentPowerVa",
+    "powerFactor",
+    "activeEnergyKwh",
+    "reactiveEnergyKvarh",
+    "relayState",
+    "gridStatus"
+  ],
+  "properties": {
+    "deviceId": {
+      "type": "string",
+      "pattern": "^[0-9A-Fa-f]{12}$",
+      "description": "Unique 12-character MAC address hex string of the ESP32 (e.g. 'A0B7651234AB')."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp of measurement reading (e.g. '2026-10-28T01:32:00.000Z')."
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "description": "Monotonically increasing 32-bit unsigned sequence counter for packet loss detection and deduplication."
+    },
+    "vRms": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 350.0,
+      "description": "True RMS Voltage in Volts (V), calibrated with 2 decimal places precision."
+    },
+    "iRms": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 25.0,
+      "description": "True RMS Current in Amperes (A), calibrated with 3 decimal places precision."
+    },
+    "frequencyHz": {
+      "type": "number",
+      "minimum": 40.0,
+      "maximum": 70.0,
+      "description": "Mains grid frequency in Hertz (Hz), 2 decimal places precision (Sri Lanka nominal: 50.00 Hz)."
+    },
+    "activePowerW": {
+      "type": "number",
+      "minimum": -4500.0,
+      "maximum": 4500.0,
+      "description": "Active real power in Watts (W), 2 decimal places precision. Positive indicates consumption up to 4000 W."
+    },
+    "reactivePowerVar": {
+      "type": "number",
+      "minimum": -4500.0,
+      "maximum": 4500.0,
+      "description": "Reactive power in Volt-Amperes Reactive (var), 2 decimal places precision. Positive is inductive/lagging, negative is capacitive/leading."
+    },
+    "apparentPowerVa": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 5500.0,
+      "description": "Apparent power in Volt-Amperes (VA), 2 decimal places precision."
+    },
+    "powerFactor": {
+      "type": "number",
+      "minimum": -1.0,
+      "maximum": 1.0,
+      "description": "Power factor (-1.000 to +1.000), 3 decimal places precision. Sign indicates quadrant."
+    },
+    "activeEnergyKwh": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 999999.9999,
+      "description": "Cumulative total active energy in kilowatt-hours (kWh), 4 decimal places precision."
+    },
+    "reactiveEnergyKvarh": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 999999.9999,
+      "description": "Cumulative total reactive energy in kilovolt-ampere reactive hours (kVArh), 4 decimal places precision."
+    },
+    "relayState": {
+      "type": "string",
+      "enum": ["ON", "OFF"],
+      "description": "Current physical state of the 16A outlet latching relay switch."
+    },
+    "gridStatus": {
+      "type": "string",
+      "enum": ["NORMAL", "VOLTAGE_SAG", "VOLTAGE_SURGE", "OVER_FREQUENCY", "UNDER_FREQUENCY", "OVERCURRENT", "OVERLOAD"],
+      "description": "Real-time electrical status evaluated against Sri Lankan 230V CEB standards and outlet capacity."
+    },
+    "wifiRssi": {
+      "type": "integer",
+      "minimum": -120,
+      "maximum": 0,
+      "description": "Wi-Fi Received Signal Strength Indicator in dBm (optional telemetry health metric)."
+    },
+    "internalTempC": {
+      "type": "number",
+      "minimum": -20.0,
+      "maximum": 125.0,
+      "description": "Internal enclosure / ESP32 junction temperature in degrees Celsius (for thermal overload monitoring)."
+    }
+  },
+  "additionalProperties": false
+}

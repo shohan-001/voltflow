@@ -1,0 +1,15 @@
+{
+  "deviceId": "A0B7651234AB",
+  "online": true,
+  "timestamp": "2026-10-28T01:30:00.000Z",
+  "reason": "BOOT",
+  "firmwareVersion": "v1.0.4",
+  "hardwareRevision": "REV_B_CEB",
+  "ipAddress": "192.168.1.145",
+  "wifiSsid": "Dialog_4G_Home_WiFi",
+  "wifiRssi": -58,
+  "uptimeSeconds": 24,
+  "freeHeapBytes": 182400,
+  "sdCardMounted": true,
+  "backlogRecordsPending": 0
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartmeter.ceb.lk/schemas/cmd.schema.json",
+  "title": "MeterCommand",
+  "description": "Downlink control command dispatched by the backend API to a target ESP32 smart meter over MQTT.",
+  "type": "object",
+  "required": [
+    "commandId",
+    "deviceId",
+    "timestamp",
+    "action"
+  ],
+  "properties": {
+    "commandId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique command UUID for command tracking, audit logging, and correlation."
+    },
+    "deviceId": {
+      "type": "string",
+      "pattern": "^[0-9A-Fa-f]{12}$",
+      "description": "Target meter 12-character MAC address hex string."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC dispatch timestamp."
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "SET_RELAY",
+        "REQUEST_WAVEFORM",
+        "SET_REPORT_INTERVAL",
+        "SYNC_TIME",
+        "TRIGGER_CALIBRATION",
+        "REBOOT",
+        "ACK_BACKLOG"
+      ],
+      "description": "Action opcode for the microcontroller firmware."
+    },
+    "params": {
+      "type": "object",
+      "description": "Command-specific parameters.",
+      "properties": {
+        "relayState": {
+          "type": "string",
+          "enum": ["ON", "OFF"],
+          "description": "Required when action is 'SET_RELAY'."
+        },
+        "reportIntervalMs": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 60000,
+          "description": "Telemetry publishing interval in milliseconds (default: 1000 ms)."
+        },
+        "syncEpochSeconds": {
+          "type": "integer",
+          "minimum": 1700000000,
+          "description": "Unix epoch seconds to synchronize hardware RTC when action is 'SYNC_TIME'."
+        },
+        "voltageCalOffset": {
+          "type": "number",
+          "description": "Calibration offset/gain parameter for voltage channel."
+        },
+        "currentCalOffset": {
+          "type": "number",
+          "description": "Calibration offset/gain parameter for current channel."
+        },
+        "ackBatchId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Batch ID to acknowledge after server writes to TimescaleDB, allowing meter to prune SD card."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,9 @@
+{
+  "commandId": "e1f98bc1-1647-49f3-8b7a-93a8cfdc3041",
+  "deviceId": "A0B7651234AB",
+  "timestamp": "2026-10-28T01:32:00.000Z",
+  "action": "SET_RELAY",
+  "params": {
+    "relayState": "OFF"
+  }
+}

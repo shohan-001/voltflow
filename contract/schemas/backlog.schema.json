@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartmeter.ceb.lk/schemas/backlog.schema.json",
+  "title": "MeterBacklogBatch",
+  "description": "Batched array of historical 1 Hz telemetry records stored to micro-SD during network outages, flushed upon reconnection.",
+  "type": "object",
+  "required": [
+    "deviceId",
+    "batchId",
+    "batchIndex",
+    "totalBatches",
+    "recordsCount",
+    "records"
+  ],
+  "properties": {
+    "deviceId": {
+      "type": "string",
+      "pattern": "^[0-9A-Fa-f]{12}$",
+      "description": "Unique 12-character MAC address hex string of the ESP32."
+    },
+    "batchId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID identifying the specific offline sync session."
+    },
+    "batchIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Current batch chunk index (1-based)."
+    },
+    "totalBatches": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Total number of batches in this flush session."
+    },
+    "recordsCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120,
+      "description": "Number of records in this batch (typically 60 to 120 per payload to stay well within MQTT MTU)."
+    },
+    "records": {
+      "type": "array",
+      "description": "Chronological array of buffered telemetry records recorded with hardware RTC timestamps.",
+      "items": {
+        "type": "object",
+        "required": [
+          "seq",
+          "rtcTimestamp",
+          "vRms",
+          "iRms",
+          "frequencyHz",
+          "activePowerW",
+          "reactivePowerVar",
+          "apparentPowerVa",
+          "powerFactor",
+          "activeEnergyKwh",
+          "reactiveEnergyKvarh",
+          "relayState"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "description": "Monotonically increasing sequence number recorded at sampling time."
+          },
+          "rtcTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp provided by the hardware DS3231 RTC."
+          },
+          "vRms": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 350.0
+          },
+          "iRms": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 25.0
+          },
+          "frequencyHz": {
+            "type": "number",
+            "minimum": 40.0,
+            "maximum": 70.0
+          },
+          "activePowerW": {
+            "type": "number",
+            "minimum": -4500.0,
+            "maximum": 4500.0
+          },
+          "reactivePowerVar": {
+            "type": "number",
+            "minimum": -4500.0,
+            "maximum": 4500.0
+          },
+          "apparentPowerVa": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 5500.0
+          },
+          "powerFactor": {
+            "type": "number",
+            "minimum": -1.0,
+            "maximum": 1.0
+          },
+          "activeEnergyKwh": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 999999.9999
+          },
+          "reactiveEnergyKvarh": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 999999.9999
+          },
+          "relayState": {
+            "type": "string",
+            "enum": ["ON", "OFF"]
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 120
+    }
+  },
+  "additionalProperties": false
+}

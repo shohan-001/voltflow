@@ -1,0 +1,18 @@
+{
+  "deviceId": "A0B7651234AB",
+  "timestamp": "2026-10-28T01:32:01.000Z",
+  "seq": 10241,
+  "vRms": 231.20,
+  "iRms": 2.105,
+  "frequencyHz": 49.97,
+  "activePowerW": 185.40,
+  "reactivePowerVar": 449.85,
+  "apparentPowerVa": 486.68,
+  "powerFactor": 0.381,
+  "activeEnergyKwh": 15.4215,
+  "reactiveEnergyKvarh": 0.2327,
+  "relayState": "ON",
+  "gridStatus": "NORMAL",
+  "wifiRssi": -56,
+  "internalTempC": 33.2
+}

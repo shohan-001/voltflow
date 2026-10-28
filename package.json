@@ -1,0 +1,24 @@
+{
+  "name": "smart-energy-meter-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart Energy Meter for Wall Outlets (ESP32, 230V/50Hz Sri Lanka grid) - Monorepo Skeleton",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=@smartmeter/web run dev",
+    "build": "npm --workspace=@smartmeter/web run build",
+    "mobile": "npm --workspace=@smartmeter/mobile run start",
+    "mobile:apk": "npm --workspace=@smartmeter/mobile run build:apk",
+    "mobile:typecheck": "npm --workspace=@smartmeter/mobile run typecheck",
+    "typecheck": "npm --workspace=@smartmeter/shared run typecheck && npm --workspace=@smartmeter/web run lint && npm --workspace=@smartmeter/mobile run typecheck"
+  },
+  "devDependencies": {},
+  "msw": {
+    "workerDirectory": [
+      "apps\\web\\public"
+    ]
+  }
+}

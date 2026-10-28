@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Light Theme */
+  --color-bg: 248 249 250;
+  --color-surface: 255 255 255;
+  --color-surface-elevated: 241 243 245;
+  --color-border: 222 226 230;
+  --color-fg: 33 37 41;
+  --color-fg-muted: 108 117 125;
+}
+
+.dark {
+  /* Dark Cyber-Industrial Engineering Theme */
+  --color-bg: 11 14 20;               /* #0B0E14 */
+  --color-surface: 20 25 35;           /* #141923 */
+  --color-surface-elevated: 28 35 51;  /* #1C2333 */
+  --color-border: 38 48 68;            /* #263044 */
+  --color-fg: 241 245 249;             /* #F1F5F9 */
+  --color-fg-muted: 148 163 184;       /* #94A3B8 */
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: rgb(var(--color-bg));
+  color: rgb(var(--color-fg));
+}
+
+/* Custom Scrollbar for Engineering Instruments */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 102, 0, 0.25);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 102, 0, 0.5);
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartmeter.ceb.lk/schemas/status.schema.json",
+  "title": "MeterStatus",
+  "description": "Device lifecycle and health status payload. Published with Retain=true for both Birth and LWT (Last Will and Testament).",
+  "type": "object",
+  "required": [
+    "deviceId",
+    "online",
+    "timestamp"
+  ],
+  "properties": {
+    "deviceId": {
+      "type": "string",
+      "pattern": "^[0-9A-Fa-f]{12}$",
+      "description": "Unique 12-character MAC address hex string of the ESP32."
+    },
+    "online": {
+      "type": "boolean",
+      "description": "true for birth / connected; false for LWT ungraceful disconnect or graceful shutdown."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp of status transition."
+    },
+    "reason": {
+      "type": "string",
+      "enum": ["BOOT", "LWT_DISCONNECT", "GRACEFUL_SHUTDOWN", "OTA_RESTART", "HEARTBEAT"],
+      "description": "Reason for status emission."
+    },
+    "firmwareVersion": {
+      "type": "string",
+      "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Semantic firmware release string running on the ESP32 (e.g. 'v1.0.4')."
+    },
+    "hardwareRevision": {
+      "type": "string",
+      "description": "Hardware PCB revision code (e.g. 'REV_B_CEB')."
+    },
+    "ipAddress": {
+      "type": "string",
+      "format": "ipv4",
+      "description": "Assigned local IPv4 address on the Wi-Fi network."
+    },
+    "wifiSsid": {
+      "type": "string",
+      "description": "Connected Wi-Fi Access Point SSID."
+    },
+    "wifiRssi": {
+      "type": "integer",
+      "minimum": -120,
+      "maximum": 0,
+      "description": "Wi-Fi signal strength in dBm."
+    },
+    "uptimeSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Continuous device uptime in seconds since last boot."
+    },
+    "freeHeapBytes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Available ESP32 internal SRAM in bytes."
+    },
+    "sdCardMounted": {
+      "type": "boolean",
+      "description": "Status indicating whether micro-SD card is mounted and ready for offline buffering."
+    },
+    "backlogRecordsPending": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of offline 1 Hz telemetry records queued on SD card waiting to be flushed."
+    }
+  },
+  "additionalProperties": false
+}
