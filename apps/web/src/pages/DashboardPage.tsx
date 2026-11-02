@@ -6,6 +6,8 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { WaveformViewer } from '../components/monitoring/WaveformViewer';
 import { RollingHistoryChart } from '../components/monitoring/RollingHistoryChart';
 import { PowerTriangle } from '../components/monitoring/PowerTriangle';
+import { GridEfficiencyRingsCard } from '../components/monitoring/GridEfficiencyRingsCard';
+import { HardwareTerminalCard } from '../components/monitoring/HardwareTerminalCard';
 import {
   formatActiveEnergy,
   formatActivePower,
@@ -24,6 +26,7 @@ import {
   AlertTriangle,
   BatteryCharging,
   Clock,
+  Cpu,
   Gauge,
   Power,
   Radio,
@@ -292,6 +295,33 @@ export function DashboardPage() {
             subValue="Non-Volatile Quadrature Sum"
             statusVariant="default"
             trend={trends.reactiveEnergyKvarh.direction}
+          />
+        </div>
+      </section>
+
+      {/* SYSTEM EFFICIENCY DIALS & HARDWARE DIAGNOSTICS */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-emerald-neon" />
+            Grid Compliance Dials & Live ESP32 Stream
+          </h2>
+          <span className="text-xs text-muted-foreground font-mono">Realtime Diagnostics</span>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <GridEfficiencyRingsCard
+            vRms={vRms}
+            freq={freq}
+            pActive={pActive}
+            powerFactor={pf}
+          />
+          <HardwareTerminalCard
+            deviceId={activeDeviceId}
+            vRms={vRms}
+            iRms={iRms}
+            pActive={pActive}
+            isRelayOn={isRelayOn}
+            isStale={isStale}
           />
         </div>
       </section>

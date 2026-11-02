@@ -27,7 +27,6 @@ const baseNavItems = [
   { to: '/alerts', label: 'Alert Monitor', icon: Bell },
   { to: '/devices', label: 'Device Management', icon: Cpu },
   { to: '/reports', label: 'Audit & Export', icon: FileText },
-  { to: '/stack', label: 'Tech Stack', icon: Layers },
 ];
 
 export function Sidebar({ onNavigate }: SidebarProps) {

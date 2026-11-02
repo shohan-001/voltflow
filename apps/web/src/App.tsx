@@ -17,7 +17,6 @@ import { EnergyPage } from './pages/EnergyPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { ReportsPage } from './pages/ReportsPage';
-import { TechStackPage } from './pages/TechStackPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -52,7 +51,6 @@ export function App() {
                       <Route path="alerts" element={<AlertsPage />} />
                       <Route path="devices" element={<DevicesPage />} />
                       <Route path="reports" element={<ReportsPage />} />
-                      <Route path="stack" element={<TechStackPage />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Route>
                   </Route>

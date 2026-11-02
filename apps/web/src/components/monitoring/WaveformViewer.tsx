@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { CardHeader, CardTitle } from '../ui/Card';
+import { GlowCard } from '../ui/GlowCard';
 import { Button } from '../ui/Button';
+import { cn } from '../../lib/utils';
 import { Camera, Layers, Pause, Play, SplitSquareVertical } from 'lucide-react';
 import { WsWaveformPayload } from '@smartmeter/shared';
 
@@ -263,7 +265,7 @@ export function WaveformViewer({
   }, []);
 
   return (
-    <Card glow="cyan" className={className}>
+    <GlowCard accent="cyan" className={cn('p-5 flex flex-col justify-between', className)}>
       <CardHeader className="flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-cyan-electric/10 text-cyan-electric border border-cyan-electric/30 font-bold">
@@ -360,6 +362,6 @@ export function WaveformViewer({
           </span>
         </div>
       </div>
-    </Card>
+    </GlowCard>
   );
 }

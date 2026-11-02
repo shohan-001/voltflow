@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { CardHeader, CardTitle } from '../ui/Card';
+import { GlowCard } from '../ui/GlowCard';
 import { Activity, Clock } from 'lucide-react';
 import { WsReadingPayload } from '@smartmeter/shared';
 
@@ -170,7 +171,7 @@ export function RollingHistoryChart({
   }, []);
 
   return (
-    <Card className={className}>
+    <GlowCard accent="cyan" className={className}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-bold">
@@ -207,6 +208,6 @@ export function RollingHistoryChart({
           Buffer: {timestampsRef.current.length} / {MAX_POINTS} s
         </div>
       </div>
-    </Card>
+    </GlowCard>
   );
 }

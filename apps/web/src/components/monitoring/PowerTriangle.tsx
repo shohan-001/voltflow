@@ -1,5 +1,6 @@
 import React from 'react';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { CardHeader, CardTitle } from '../ui/Card';
+import { GlowCard } from '../ui/GlowCard';
 import { cn } from '../../lib/utils';
 import { formatActivePower, formatApparentPower, formatPowerFactor, formatReactivePower } from '@smartmeter/shared';
 
@@ -58,7 +59,7 @@ export function PowerTriangle({
     : '';
 
   return (
-    <Card glow="orange" className={cn('flex flex-col justify-between overflow-hidden', className)}>
+    <GlowCard accent="orange" className={cn('p-5 flex flex-col justify-between overflow-hidden', className)}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-bold">
@@ -222,6 +223,6 @@ export function PowerTriangle({
           <span className="font-bold text-emerald-neon">{formatPowerFactor(powerFactor, false)}</span>
         </div>
       </div>
-    </Card>
+    </GlowCard>
   );
 }

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Card, CardHeader, CardTitle } from './Card';
+import { CardHeader, CardTitle } from './Card';
+import { GlowCard, GlowAccent } from './GlowCard';
 import { cn } from '../../lib/utils';
 import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react';
 import { TrendDirection } from '../../hooks/useWebSocketStream';
@@ -51,12 +52,24 @@ export function MetricCard({
     amber: 'bg-[#FFB300]',
   };
 
-  const glowStyle = isAbnormal
-    ? 'border-crimson-alert/60 shadow-[0_4px_24px_-4px_rgba(255,23,68,0.25)] ring-1 ring-crimson-alert/40'
-    : '';
+  const accentMap: Record<string, GlowAccent> = {
+    default: 'indigo',
+    primary: 'orange',
+    cyan: 'cyan',
+    crimson: 'crimson',
+    emerald: 'emerald',
+    amber: 'amber',
+  };
 
   return (
-    <Card className={cn('relative overflow-hidden flex flex-col justify-between transition-all duration-200', glowStyle, className)}>
+    <GlowCard
+      accent={accentMap[statusVariant] || 'orange'}
+      className={cn(
+        'p-5 flex flex-col justify-between transition-all duration-200',
+        isAbnormal && 'border-crimson-alert/60 ring-1 ring-crimson-alert/40 shadow-[0_4px_24px_-4px_rgba(255,23,68,0.25)]',
+        className
+      )}
+    >
       <div>
         <CardHeader className="pb-1.5">
           <div className="flex items-center gap-2">
@@ -132,6 +145,6 @@ export function MetricCard({
           </div>
         </div>
       )}
-    </Card>
+    </GlowCard>
   );
 }
