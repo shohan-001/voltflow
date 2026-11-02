@@ -1,8 +1,6 @@
 import React from 'react';
-import { CardHeader, CardTitle } from './Card';
-import { GlowCard, GlowAccent } from './GlowCard';
 import { cn } from '../../lib/utils';
-import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { TrendDirection } from '../../hooks/useWebSocketStream';
 
 interface MetricCardProps {
@@ -11,12 +9,12 @@ interface MetricCardProps {
   value: string;
   unit?: string;
   subValue?: string;
-  progressPercent?: number;
-  statusVariant?: 'default' | 'primary' | 'cyan' | 'crimson' | 'emerald' | 'amber';
   isAbnormal?: boolean;
+  statusVariant?: 'default' | 'primary' | 'cyan' | 'crimson' | 'emerald' | 'amber';
   trend?: TrendDirection;
   deltaText?: string;
   icon?: React.ReactNode;
+  progressPercent?: number;
   className?: string;
 }
 
@@ -26,125 +24,100 @@ export function MetricCard({
   value,
   unit,
   subValue,
-  progressPercent,
-  statusVariant = 'default',
   isAbnormal = false,
+  statusVariant = 'default',
   trend,
   deltaText,
   icon,
   className,
 }: MetricCardProps) {
-  const variantStyles = {
-    default: 'text-foreground',
-    primary: 'text-primary',
-    cyan: 'text-cyan-electric',
-    crimson: 'text-crimson-alert',
-    emerald: 'text-emerald-neon',
-    amber: 'text-[#FFB300]',
-  };
-
-  const barStyles = {
-    default: 'bg-muted-foreground',
-    primary: 'bg-primary',
-    cyan: 'bg-cyan-electric',
-    crimson: 'bg-crimson-alert',
-    emerald: 'bg-emerald-neon',
-    amber: 'bg-[#FFB300]',
-  };
-
-  const accentMap: Record<string, GlowAccent> = {
-    default: 'indigo',
-    primary: 'orange',
-    cyan: 'cyan',
-    crimson: 'crimson',
-    emerald: 'emerald',
-    amber: 'amber',
-  };
+  // Determine if this is the highlighted primary metric (e.g. RMS Voltage with orange bolt)
+  const isPrimaryHighlight = statusVariant === 'primary';
 
   return (
-    <GlowCard
-      accent={accentMap[statusVariant] || 'orange'}
+    <div
       className={cn(
-        'p-5 flex flex-col justify-between transition-all duration-200',
-        isAbnormal && 'border-crimson-alert/60 ring-1 ring-crimson-alert/40 shadow-[0_4px_24px_-4px_rgba(255,23,68,0.25)]',
+        'relative rounded-2xl bg-[#141923] border border-[#263044] p-5 flex items-center justify-between overflow-hidden transition-all duration-200 hover:border-[#36435c] shadow-sm',
+        isAbnormal && 'border-crimson-alert/80 ring-1 ring-crimson-alert/40',
         className
       )}
     >
-      <div>
-        <CardHeader className="pb-1.5">
-          <div className="flex items-center gap-2">
-            <span className={cn(
-              'font-mono text-[11px] px-1.5 py-0.5 rounded font-bold border tracking-wider',
-              isAbnormal
-                ? 'bg-crimson-alert/15 text-crimson-alert border-crimson-alert/30'
-                : 'bg-surface-elevated text-primary border-primary/20'
-            )}>
-              {symbol}
-            </span>
-            <CardTitle>{title}</CardTitle>
-          </div>
-          {icon && <div className="text-muted-foreground/80">{icon}</div>}
-        </CardHeader>
+      {/* Left content: Icon, Title, Value, Delta/Limits */}
+      <div className="flex items-start gap-3.5 z-10 min-w-0 flex-1">
+        {/* Circle badge */}
+        <div
+          className={cn(
+            'h-11 w-11 rounded-full flex items-center justify-center shrink-0 border transition-colors',
+            isPrimaryHighlight
+              ? 'bg-primary/20 border-primary/40 text-primary'
+              : 'bg-[#1C2333] border-[#263044] text-[#F1F5F9]'
+          )}
+        >
+          {icon ? (
+            icon
+          ) : (
+            <span className="font-mono text-sm font-bold">{symbol}</span>
+          )}
+        </div>
 
-        <div className="mt-2.5 flex items-baseline justify-between gap-1.5">
-          <div className="flex items-baseline gap-1.5">
-            <span
-              className={cn(
-                'font-mono tabular-nums text-2xl sm:text-3xl font-bold tracking-tight',
-                variantStyles[statusVariant]
-              )}
-            >
+        {/* Text information */}
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-medium text-[#9CA3AF] truncate">
+            {title}
+          </div>
+
+          <div className="mt-1 flex items-baseline gap-1.5">
+            <span className="font-mono text-2xl font-bold tracking-tight text-[#F1F5F9] tabular-nums">
               {value}
             </span>
             {unit && (
-              <span className="font-mono text-xs font-semibold text-muted-foreground/80 uppercase">
+              <span className="font-mono text-xs font-semibold text-[#9CA3AF] uppercase">
                 {unit}
               </span>
             )}
           </div>
 
-          {/* Trend Indicator */}
-          {trend && (
-            <div
-              className={cn(
-                'flex items-center gap-1 font-mono tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded-md border',
-                trend === 'UP'
-                  ? 'text-primary bg-primary/10 border-primary/20'
-                  : trend === 'DOWN'
-                    ? 'text-cyan-electric bg-cyan-electric/10 border-cyan-electric/20'
-                    : 'text-muted-foreground bg-surface-elevated border-border'
-              )}
-              title={deltaText ? `Delta: ${deltaText}` : undefined}
-            >
-              {trend === 'UP' && <ArrowUp className="h-3 w-3 stroke-[2.5]" />}
-              {trend === 'DOWN' && <ArrowDown className="h-3 w-3 stroke-[2.5]" />}
-              {trend === 'FLAT' && <ArrowRight className="h-3 w-3 stroke-[2]" />}
-              {deltaText && <span className="text-[10px] hidden sm:inline">{deltaText}</span>}
-            </div>
-          )}
+          {/* Subtitle / Delta limits */}
+          <div className="mt-1.5 flex items-center gap-1.5 text-xs font-mono text-[#9CA3AF] truncate">
+            {deltaText && (
+              <span
+                className={cn(
+                  'flex items-center gap-0.5 font-semibold',
+                  trend === 'UP'
+                    ? 'text-primary'
+                    : trend === 'DOWN'
+                    ? 'text-[#00E676]'
+                    : 'text-[#9CA3AF]'
+                )}
+              >
+                {trend === 'UP' && <ArrowUp className="h-3 w-3" />}
+                {trend === 'DOWN' && <ArrowDown className="h-3 w-3" />}
+                {deltaText}
+              </span>
+            )}
+            {deltaText && subValue && <span className="text-[#263044]">|</span>}
+            {subValue && <span className="truncate">{subValue}</span>}
+          </div>
         </div>
-
-        {subValue && (
-          <p className="mt-1.5 text-xs text-muted-foreground font-mono truncate">
-            {subValue}
-          </p>
-        )}
       </div>
 
-      {progressPercent !== undefined && (
-        <div className="mt-3.5 pt-2 border-t border-border/50">
-          <div className="flex justify-between text-[11px] text-muted-foreground font-mono mb-1.5">
-            <span>Capacity</span>
-            <span className="tabular-nums font-semibold">{Math.min(Math.max(progressPercent, 0), 100).toFixed(0)}%</span>
-          </div>
-          <div className="h-1.5 w-full bg-surface-elevated rounded-full overflow-hidden">
-            <div
-              className={cn('h-full transition-all duration-300', barStyles[statusVariant])}
-              style={{ width: `${Math.min(Math.max(progressPercent, 0), 100)}%` }}
-            />
-          </div>
-        </div>
-      )}
-    </GlowCard>
+      {/* Right graphic: Subtle smooth engineering waveform sparkline */}
+      <div className="w-24 h-12 shrink-0 opacity-40 ml-2 hidden sm:block pointer-events-none">
+        <svg
+          viewBox="0 0 100 40"
+          className="w-full h-full overflow-visible"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M 0 20 Q 25 5, 50 20 T 100 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            className={isPrimaryHighlight ? 'text-primary' : 'text-[#64748B]'}
+          />
+        </svg>
+      </div>
+    </div>
   );
 }

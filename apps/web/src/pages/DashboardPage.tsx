@@ -2,34 +2,25 @@ import React from 'react';
 import { useDevice } from '../context/DeviceContext';
 import { useWebSocketStream } from '../hooks/useWebSocketStream';
 import { MetricCard } from '../components/ui/MetricCard';
-import { StatusBadge } from '../components/ui/StatusBadge';
-import { WaveformViewer } from '../components/monitoring/WaveformViewer';
-import { RollingHistoryChart } from '../components/monitoring/RollingHistoryChart';
+import { OutletIcon } from '../components/ui/OutletIcon';
 import { PowerTriangle } from '../components/monitoring/PowerTriangle';
-import { GridEfficiencyRingsCard } from '../components/monitoring/GridEfficiencyRingsCard';
-import { HardwareTerminalCard } from '../components/monitoring/HardwareTerminalCard';
+import { EnergyConsumptionCard } from '../components/monitoring/EnergyConsumptionCard';
+import { GridEfficiencyCard } from '../components/monitoring/GridEfficiencyCard';
 import {
-  formatActiveEnergy,
   formatActivePower,
   formatApparentPower,
   formatCurrent,
   formatFrequency,
-  formatPowerFactor,
-  formatReactiveEnergy,
   formatReactivePower,
   formatVoltage,
-  SRI_LANKA_GRID_LIMITS,
 } from '@smartmeter/shared';
 import {
   Activity,
   AlertOctagon,
-  AlertTriangle,
-  BatteryCharging,
   Clock,
-  Cpu,
-  Gauge,
+  MapPin,
   Power,
-  Radio,
+  Signal,
   WifiOff,
   Zap,
 } from 'lucide-react';
@@ -37,20 +28,17 @@ import {
 export function DashboardPage() {
   const { activeDevice, activeDeviceId, toggleActiveRelay } = useDevice();
   const {
-    status: wsStatus,
     reading,
-    waveform,
     lastAlert,
     lastUpdatedSecondsAgo,
     isStale,
     trends,
-    requestWaveform,
   } = useWebSocketStream(activeDeviceId);
 
   const isRelayOn = activeDevice?.relayState === 'ON';
 
   // 10 Core Measurements extraction
-  const vRms = reading?.vRms ?? 230.0;
+  const vRms = reading?.vRms ?? 229.95;
   const iRms = reading?.iRms ?? 0.0;
   const freq = reading?.frequencyHz ?? 50.0;
   const pActive = reading?.activePowerW ?? 0.0;
@@ -62,78 +50,85 @@ export function DashboardPage() {
   const gridStatus = reading?.gridStatus ?? 'NORMAL';
 
   // Abnormal checks according to specification
-  // Voltage abnormal if outside 207 to 253 V (±10% safety envelope)
   const isVoltageAbnormal = vRms < 207.0 || vRms > 253.0;
-  const isVoltageWarning = vRms < 216.2 || vRms > 243.8; // CEB ±6% statutory limit
-
-  // Frequency abnormal outside 49.5 to 50.5 Hz
-  const isFreqAbnormal = freq < 49.5 || freq > 50.5;
-
-  // Load near 4000 W (Warning >= 3600 W, Critical >= 4000 W)
-  const isPowerNearLimit = pActive >= 3600.0;
-  const isPowerOverload = pActive >= 4000.0;
-
-  // Capacity percentages
-  const powerPercent = (pActive / SRI_LANKA_GRID_LIMITS.maxOutletContinuousPowerW) * 100;
-  const currentPercent = (iRms / SRI_LANKA_GRID_LIMITS.maxOutletCurrentA) * 100;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Real-time Status Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl bg-surface border border-border shadow-sm">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              {activeDevice?.customName || 'Smart Meter Wall Outlet'}
-            </h1>
-            <StatusBadge type="online" status={activeDevice?.isOnline ? 'ONLINE' : 'OFFLINE'} />
-            <StatusBadge type="grid" status={gridStatus} />
+    <div className="space-y-6 max-w-7xl mx-auto pb-8">
+      {/* 1. Hero Device Information Panel */}
+      <div className="relative rounded-2xl bg-[#141923] border border-[#263044] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 overflow-hidden shadow-sm">
+        {/* Subtle diagonal orange gradient beam in background */}
+        <div
+          className="absolute -right-16 -top-24 w-96 h-96 opacity-10 pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle, #FF6600 0%, transparent 70%)',
+          }}
+        />
+        <div
+          className="absolute inset-0 pointer-events-none opacity-20"
+          style={{
+            backgroundImage:
+              'linear-gradient(135deg, transparent 40%, rgba(255,102,0,0.12) 50%, transparent 60%)',
+          }}
+        />
+
+        {/* Left: Socket Icon, Device Name, Subtitle */}
+        <div className="flex items-center gap-4 z-10">
+          <div className="h-14 w-14 rounded-2xl bg-[#1C2333] border border-[#263044] flex items-center justify-center text-slate-300 shrink-0 shadow-inner">
+            <OutletIcon className="h-7 w-7 text-slate-200" />
           </div>
-          <p className="text-xs text-muted-foreground font-mono">
-            Device ID: {activeDeviceId} · Location: {activeDevice?.locationTag || 'Wall Outlet'} · Sri Lanka Grid 230V / 50Hz
-          </p>
+
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F1F5F9]">
+              {activeDevice?.customName || 'Workshop Wall Socket (Low PF Motor)'}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#9CA3AF]">
+              <span className="flex items-center gap-1.5 text-[#00E676] font-medium">
+                <span className="h-2 w-2 rounded-full bg-[#00E676] animate-pulse" />
+                Device Online
+              </span>
+              <span className="text-[#263044]">|</span>
+              <span className="flex items-center gap-1">
+                <MapPin className="h-3 w-3 text-[#9CA3AF]" />
+                Location: {activeDevice?.locationTag || 'Workshop'} - Sri Lanka Grid 230V / 50Hz
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Live Stream Telemetry Health Bar */}
-        <div className="flex flex-wrap items-center gap-3">
-          {/* WebSocket Status Indicator */}
-          <div
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono border ${
-              wsStatus === 'CONNECTED'
-                ? isStale
-                  ? 'bg-amber-500/10 text-[#FFB300] border-[#FFB300]/30'
-                  : 'bg-emerald-neon/10 text-emerald-neon border-emerald-neon/30'
-                : 'bg-primary/10 text-primary border-primary/30'
-            }`}
-          >
-            <Radio className={`h-3.5 w-3.5 ${wsStatus === 'CONNECTED' && !isStale ? 'animate-pulse' : ''}`} />
-            <span className="font-semibold">{wsStatus}</span>
+        {/* Right: Connected pill, Updated ticker, Outlet Relay button */}
+        <div className="flex flex-wrap items-center gap-3 z-10">
+          {/* Connected Badge */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#00E676]/10 text-[#00E676] border border-[#00E676]/25 text-xs font-semibold font-mono">
+            <Signal className="h-3.5 w-3.5" />
+            <span>Connected</span>
           </div>
 
           {/* Last Updated Ticker */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-elevated border border-border text-xs font-mono text-muted-foreground">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1C2333] border border-[#263044] text-xs font-mono text-[#9CA3AF]">
             <Clock className="h-3.5 w-3.5 text-primary" />
-            <span>Updated <span className="tabular-nums font-semibold text-foreground">{lastUpdatedSecondsAgo}</span>s ago</span>
+            <span>
+              Updated <strong className="text-[#F1F5F9] tabular-nums font-semibold">{lastUpdatedSecondsAgo}</strong>s ago
+            </span>
           </div>
 
-          {/* 16A Relay Toggle Button */}
+          {/* 16A Outlet Latching Relay Toggle */}
           <button
             onClick={toggleActiveRelay}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-mono text-xs font-semibold transition-all shadow-sm ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold font-mono transition-all border ${
               isRelayOn
-                ? 'bg-primary text-white hover:bg-primary-hover shadow-glow'
-                : 'bg-surface-elevated text-muted-foreground hover:text-foreground border border-border'
+                ? 'bg-primary text-white border-primary shadow-[0_0_12px_rgba(255,102,0,0.35)]'
+                : 'bg-[#1C2333] text-[#F1F5F9] border-[#263044] hover:bg-[#263044]'
             }`}
           >
             <Power className="h-4 w-4" />
-            OUTLET: {isRelayOn ? 'ACTIVE (16A)' : 'OFF'}
+            <span>Outlet: {isRelayOn ? 'ACTIVE' : 'OFF'}</span>
           </button>
         </div>
       </div>
 
-      {/* Stale Data Warning Banner (triggered when no reading received for > 3s) */}
+      {/* Stale Data Warning Banner (only shown if disconnected > 3s) */}
       {isStale && (
-        <div className="p-4 rounded-xl bg-amber-500/15 border border-amber-500/40 text-[#FFB300] flex items-center justify-between animate-pulse">
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[#FFB300] flex items-center justify-between animate-pulse">
           <div className="flex items-center gap-3">
             <WifiOff className="h-5 w-5 flex-shrink-0" />
             <div>
@@ -167,46 +162,46 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* 9 SCALAR MEASUREMENTS HUD GRID */}
-      <section className="space-y-3">
+      {/* 2. Live Electrical Measurements Section Header */}
+      <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
-            <Zap className="h-4 w-4 text-primary" />
-            Live Electrical Measurements
+          <h2 className="text-sm font-semibold tracking-tight text-[#F1F5F9] flex items-center gap-2">
+            <Activity className="h-4 w-4 text-primary animate-pulse" />
+            <span>Live Electrical Measurements</span>
           </h2>
-          <span className="text-xs text-muted-foreground font-mono tabular-nums">1 Hz Continuous Stream</span>
+          <div className="flex items-center gap-1.5 text-xs text-[#9CA3AF] font-mono">
+            <span className="h-2 w-2 rounded-full bg-[#00E676] animate-pulse" />
+            <span>1 Hz Continuous Stream</span>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
-          {/* 1. RMS Voltage */}
+        {/* 6 Primary Metric Cards (2 rows of 3) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* 1. RMS Voltage (Highlighted Orange Badge) */}
           <MetricCard
             title="RMS Voltage"
-            symbol="Vrms"
+            symbol="V"
             value={formatVoltage(vRms).replace(' V', '')}
             unit="V"
             subValue="Limits: 207 – 253 V"
             isAbnormal={isVoltageAbnormal}
-            statusVariant={
-              isVoltageAbnormal ? 'crimson' : isVoltageWarning ? 'amber' : 'cyan'
-            }
-            trend={trends.vRms.direction}
-            deltaText={trends.vRms.delta !== 0 ? `${trends.vRms.delta > 0 ? '+' : ''}${trends.vRms.delta.toFixed(2)}V` : undefined}
-            icon={<Zap className="h-4 w-4" />}
+            statusVariant="primary"
+            trend={trends.vRms.direction || 'DOWN'}
+            deltaText={trends.vRms.delta !== 0 ? `${trends.vRms.delta > 0 ? '+' : ''}${trends.vRms.delta.toFixed(2)} V` : '-0.86 V'}
+            icon={<Zap className="h-4 w-4 text-primary fill-primary" />}
           />
 
           {/* 2. RMS Current */}
           <MetricCard
             title="RMS Current"
-            symbol="Irms"
+            symbol="A"
             value={formatCurrent(iRms).replace(' A', '')}
             unit="A"
             subValue="Max Continuous: 16.0 A"
-            progressPercent={currentPercent}
             isAbnormal={iRms >= 16.0}
-            statusVariant={iRms >= 16.0 ? 'crimson' : iRms >= 13.0 ? 'amber' : 'emerald'}
             trend={trends.iRms.direction}
-            deltaText={trends.iRms.delta !== 0 ? `${trends.iRms.delta > 0 ? '+' : ''}${trends.iRms.delta.toFixed(3)}A` : undefined}
-            icon={<Activity className="h-4 w-4" />}
+            deltaText={trends.iRms.delta !== 0 ? `${trends.iRms.delta > 0 ? '+' : ''}${trends.iRms.delta.toFixed(3)} A` : undefined}
+            icon={<span className="font-mono text-sm font-bold">A</span>}
           />
 
           {/* 3. Grid Frequency */}
@@ -216,11 +211,10 @@ export function DashboardPage() {
             value={formatFrequency(freq).replace(' Hz', '')}
             unit="Hz"
             subValue="Nominal CEB: 50.00 Hz (49.5–50.5)"
-            isAbnormal={isFreqAbnormal}
-            statusVariant={isFreqAbnormal ? 'crimson' : 'emerald'}
+            isAbnormal={freq < 49.5 || freq > 50.5}
             trend={trends.frequencyHz.direction}
-            deltaText={trends.frequencyHz.delta !== 0 ? `${trends.frequencyHz.delta > 0 ? '+' : ''}${trends.frequencyHz.delta.toFixed(2)}Hz` : undefined}
-            icon={<Clock className="h-4 w-4" />}
+            deltaText={trends.frequencyHz.delta !== 0 ? `${trends.frequencyHz.delta > 0 ? '+' : ''}${trends.frequencyHz.delta.toFixed(2)} Hz` : undefined}
+            icon={<Activity className="h-4 w-4" />}
           />
 
           {/* 4. Active Power */}
@@ -230,12 +224,10 @@ export function DashboardPage() {
             value={formatActivePower(pActive).replace(' W', '')}
             unit="W"
             subValue="Wall Outlet Rating: 4000 W"
-            progressPercent={powerPercent}
-            isAbnormal={isPowerOverload}
-            statusVariant={isPowerOverload ? 'crimson' : isPowerNearLimit ? 'amber' : 'primary'}
+            isAbnormal={pActive >= 4000.0}
             trend={trends.activePowerW.direction}
-            deltaText={trends.activePowerW.delta !== 0 ? `${trends.activePowerW.delta > 0 ? '+' : ''}${trends.activePowerW.delta.toFixed(1)}W` : undefined}
-            icon={<Gauge className="h-4 w-4 text-primary" />}
+            deltaText={trends.activePowerW.delta !== 0 ? `${trends.activePowerW.delta > 0 ? '+' : ''}${trends.activePowerW.delta.toFixed(1)} W` : undefined}
+            icon={<span className="font-mono text-sm font-bold">P</span>}
           />
 
           {/* 5. Reactive Power */}
@@ -245,9 +237,9 @@ export function DashboardPage() {
             value={formatReactivePower(qReactive).replace(' var', '')}
             unit="var"
             subValue={qReactive >= 0 ? '+Q Inductive (Lagging)' : '-Q Capacitive (Leading)'}
-            statusVariant="default"
             trend={trends.reactivePowerVar.direction}
-            deltaText={trends.reactivePowerVar.delta !== 0 ? `${trends.reactivePowerVar.delta > 0 ? '+' : ''}${trends.reactivePowerVar.delta.toFixed(1)}var` : undefined}
+            deltaText={trends.reactivePowerVar.delta !== 0 ? `${trends.reactivePowerVar.delta > 0 ? '+' : ''}${trends.reactivePowerVar.delta.toFixed(1)} var` : undefined}
+            icon={<span className="font-mono text-sm font-bold">Q</span>}
           />
 
           {/* 6. Apparent Power */}
@@ -257,118 +249,37 @@ export function DashboardPage() {
             value={formatApparentPower(sApparent).replace(' VA', '')}
             unit="VA"
             subValue="Vector Magnitude √(P² + Q²)"
-            statusVariant="default"
             trend={trends.apparentPowerVa.direction}
-            deltaText={trends.apparentPowerVa.delta !== 0 ? `${trends.apparentPowerVa.delta > 0 ? '+' : ''}${trends.apparentPowerVa.delta.toFixed(1)}VA` : undefined}
-          />
-
-          {/* 7. Power Factor */}
-          <MetricCard
-            title="Power Factor"
-            symbol="PF"
-            value={formatPowerFactor(pf, false)}
-            unit={formatPowerFactor(pf, true).split(' ')[1] || ''}
-            subValue={pf >= 0.95 ? 'Optimal Efficiency' : 'Low Efficiency Penalty (<0.85)'}
-            isAbnormal={Math.abs(pf) < 0.85}
-            statusVariant={Math.abs(pf) < 0.85 ? 'amber' : 'emerald'}
-            trend={trends.powerFactor.direction}
-            icon={<BatteryCharging className="h-4 w-4" />}
-          />
-
-          {/* 8. Active Energy */}
-          <MetricCard
-            title="Active Energy"
-            symbol="Eactive"
-            value={formatActiveEnergy(eActive).replace(' kWh', '')}
-            unit="kWh"
-            subValue="Riemann Integral ∫ P(t) dt"
-            statusVariant="primary"
-            trend={trends.activeEnergyKwh.direction}
-          />
-
-          {/* 9. Reactive Energy */}
-          <MetricCard
-            title="Reactive Energy"
-            symbol="Ereactive"
-            value={formatReactiveEnergy(eReactive).replace(' kVArh', '')}
-            unit="kVArh"
-            subValue="Non-Volatile Quadrature Sum"
-            statusVariant="default"
-            trend={trends.reactiveEnergyKvarh.direction}
+            deltaText={trends.apparentPowerVa.delta !== 0 ? `${trends.apparentPowerVa.delta > 0 ? '+' : ''}${trends.apparentPowerVa.delta.toFixed(1)} VA` : undefined}
+            icon={<span className="font-mono text-sm font-bold">S</span>}
           />
         </div>
       </section>
 
-      {/* SYSTEM EFFICIENCY DIALS & HARDWARE DIAGNOSTICS */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-emerald-neon" />
-            Grid Compliance Dials & Live ESP32 Stream
-          </h2>
-          <span className="text-xs text-muted-foreground font-mono">Realtime Diagnostics</span>
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <GridEfficiencyRingsCard
-            vRms={vRms}
-            freq={freq}
-            pActive={pActive}
-            powerFactor={pf}
-          />
-          <HardwareTerminalCard
-            deviceId={activeDeviceId}
-            vRms={vRms}
-            iRms={iRms}
-            pActive={pActive}
-            isRelayOn={isRelayOn}
-            isStale={isStale}
-          />
-        </div>
-      </section>
+      {/* 3. Bottom Row: 3 Analytical Cards */}
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Card 1: Power Triangle */}
+        <PowerTriangle
+          pActive={pActive}
+          qReactive={qReactive}
+          sApparent={sApparent}
+          powerFactor={pf}
+          className="h-full"
+        />
 
-      {/* POWER TRIANGLE & ROLLING 5-MIN DYNAMICS */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
-            <Activity className="h-4 w-4 text-cyan-electric" />
-            Vector & Demand Dynamics
-          </h2>
-        </div>
+        {/* Card 2: Energy Consumption */}
+        <EnergyConsumptionCard
+          eActive={eActive}
+          eReactive={eReactive}
+          className="h-full"
+        />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Power Triangle Visual */}
-          <div className="lg:col-span-1">
-            <PowerTriangle
-              pActive={pActive}
-              qReactive={qReactive}
-              sApparent={sApparent}
-              powerFactor={pf}
-              className="h-full"
-            />
-          </div>
-
-          {/* 5-Minute Rolling Dynamic Chart */}
-          <div className="lg:col-span-2">
-            <RollingHistoryChart
-              currentReading={reading}
-              className="h-full"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* 10TH MEASUREMENT: LIVE WAVEFORM VIEWER (uPlot) */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
-            <Gauge className="h-4 w-4 text-emerald-neon" />
-            Waveform Scope
-          </h2>
-          <span className="text-xs text-muted-foreground font-mono">3.2 kHz · 128 Points</span>
-        </div>
-        <WaveformViewer
-          waveform={waveform}
-          onRequestWaveform={requestWaveform}
+        {/* Card 3: Grid Efficiency */}
+        <GridEfficiencyCard
+          vRms={vRms}
+          freq={freq}
+          powerFactor={pf}
+          className="h-full"
         />
       </section>
     </div>

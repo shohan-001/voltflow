@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useDevice } from '../../context/DeviceContext';
-import { ChevronDown, Cpu, Plus } from 'lucide-react';
+import { ChevronDown, Plus } from 'lucide-react';
+import { OutletIcon } from '../ui/OutletIcon';
 import { useNavigate } from 'react-router-dom';
 
 export function DeviceSwitcher() {
@@ -12,20 +13,20 @@ export function DeviceSwitcher() {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-border/60 border border-border text-left transition-colors"
+        className="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-surface-elevated/70 hover:bg-surface-elevated border border-border text-left transition-colors"
       >
-        <div className="h-7 w-7 rounded bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-          <Cpu className="h-4 w-4" />
+        <div className="h-7 w-7 rounded-lg bg-surface border border-border flex items-center justify-center text-slate-300">
+          <OutletIcon className="h-4 w-4" />
         </div>
         <div className="flex flex-col">
-          <span className="text-xs font-semibold text-foreground truncate max-w-[150px] sm:max-w-[200px]">
+          <span className="text-xs font-semibold text-foreground truncate max-w-[150px] sm:max-w-[210px] leading-tight">
             {activeDevice?.customName || 'Select Meter'}
           </span>
-          <span className="font-mono text-[10px] text-muted-foreground">
+          <span className="font-mono text-[10px] text-muted-foreground leading-tight">
             {activeDeviceId}
           </span>
         </div>
-        <ChevronDown className="h-4 w-4 text-muted-foreground ml-1" />
+        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground ml-1" />
       </button>
 
       {isOpen && (
@@ -54,11 +55,14 @@ export function DeviceSwitcher() {
                         : 'hover:bg-surface-elevated text-foreground'
                     }`}
                   >
-                    <div className="flex flex-col">
-                      <span className="text-xs font-medium">{device.customName}</span>
-                      <span className="font-mono text-[10px] text-muted-foreground">
-                        {device.deviceId} · {device.locationTag || 'Wall Outlet'}
-                      </span>
+                    <div className="flex items-center gap-2.5">
+                      <OutletIcon className="h-4 w-4 text-muted-foreground" />
+                      <div className="flex flex-col">
+                        <span className="text-xs font-medium">{device.customName}</span>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {device.deviceId} · {device.locationTag || 'Wall Outlet'}
+                        </span>
+                      </div>
                     </div>
                     <span
                       className={`h-2 w-2 rounded-full ${

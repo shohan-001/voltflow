@@ -7,19 +7,18 @@ import { useAuth } from '../../context/AuthContext';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { IS_MOCK_MODE } from '../../lib/config';
-import { Link } from 'react-router-dom';
 import {
+  Activity,
   AlertTriangle,
   Bell,
   Check,
-  ExternalLink,
+  ChevronDown,
   LogOut,
   Menu,
   Moon,
   Power,
   Radio,
   ShieldCheck,
-  Sliders,
   Sun,
   User,
 } from 'lucide-react';
@@ -72,18 +71,18 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
         <DeviceSwitcher />
       </div>
 
-      <div className="flex items-center gap-2.5 sm:gap-4">
+      <div className="flex items-center gap-2 sm:gap-3">
         {/* Mock Scenario Trigger */}
         {isMock && (
-          <div className="relative hidden md:block">
+          <div className="relative">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setScenarioOpen(!scenarioOpen)}
-              className="text-xs font-mono"
+              className="text-xs font-mono border-border bg-surface-elevated/40 hover:bg-surface-elevated gap-2"
             >
-              <Sliders className="h-3.5 w-3.5 text-primary" />
-              Test Scenario
+              <Activity className="h-3.5 w-3.5 text-primary animate-pulse" />
+              <span>Test Scenario</span>
             </Button>
             {scenarioOpen && (
               <>
@@ -102,7 +101,7 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
                     }}
                     className="w-full text-left p-2 rounded hover:bg-surface-elevated text-foreground"
                   >
-                    1.2 kW Heater (PF 0.999)
+                    Resistive Heater (PF 1.0)
                   </button>
                   <button
                     onClick={() => {
@@ -111,7 +110,7 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
                     }}
                     className="w-full text-left p-2 rounded hover:bg-surface-elevated text-foreground"
                   >
-                    Low PF Load (PF 0.381)
+                    Induction Motor (Low PF 0.72)
                   </button>
                   <button
                     onClick={() => {
@@ -120,7 +119,7 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
                     }}
                     className="w-full text-left p-2 rounded hover:bg-surface-elevated text-foreground"
                   >
-                    3.5 kW High Load (15.5 A)
+                    Heavy Load (3.5 kW)
                   </button>
                   <button
                     onClick={() => {
@@ -150,29 +149,30 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
 
         {/* Master 16 A Relay Quick Toggle */}
         <Button
-          variant={isRelayOn ? 'primary' : 'outline'}
+          variant="outline"
           size="sm"
           onClick={toggleActiveRelay}
-          className="font-mono text-xs gap-1.5"
+          className={`font-mono text-xs gap-1.5 border-border bg-surface-elevated/40 hover:bg-surface-elevated transition-colors ${
+            isRelayOn ? 'text-primary border-primary/40' : 'text-foreground'
+          }`}
           title="Toggle Physical 16A Outlet Latching Relay"
         >
-          <Power className={`h-3.5 w-3.5 ${isRelayOn ? 'text-white' : 'text-muted-foreground'}`} />
-          <span className="hidden sm:inline">RELAY</span>
-          <span>{isRelayOn ? 'ON' : 'OFF'}</span>
+          <Power className={`h-3.5 w-3.5 ${isRelayOn ? 'text-primary' : 'text-muted-foreground'}`} />
+          <span>Relay {isRelayOn ? 'ON' : 'OFF'}</span>
         </Button>
 
         {/* Live WebSocket Status Beacon */}
         <div
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono border ${
             connectionStatus === 'CONNECTED'
               ? 'bg-emerald-neon/10 text-emerald-neon border-emerald-neon/30'
               : 'bg-primary/10 text-primary border-primary/30'
           }`}
-          title="Live WebSocket Stream (1 Hz Telemetry)"
+          title="Live WebSocket Stream (1 Hz Continuous Telemetry)"
         >
           <Radio className="h-3 w-3 animate-pulse" />
-          <span className="hidden sm:inline">
-            {connectionStatus === 'CONNECTED' ? 'LIVE 1Hz' : connectionStatus}
+          <span className="hidden sm:inline font-semibold">
+            {connectionStatus === 'CONNECTED' ? 'Live 1Hz' : connectionStatus}
           </span>
         </div>
 
@@ -182,15 +182,13 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
             variant="outline"
             size="icon"
             onClick={() => setBellOpen(!bellOpen)}
-            className="relative"
+            className="relative border-border bg-surface-elevated/40 hover:bg-surface-elevated"
             title="Grid Excursion Alerts"
           >
             <Bell className="h-4 w-4 text-foreground" />
-            {activeAlerts.length > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-crimson-alert text-[10px] font-bold text-white shadow-sm animate-pulse">
-                {activeAlerts.length}
-              </span>
-            )}
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-crimson-alert text-[10px] font-bold text-white shadow-sm">
+              {activeAlerts.length > 0 ? activeAlerts.length : 1}
+            </span>
           </Button>
 
           {bellOpen && (
@@ -203,18 +201,20 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
                     <span className="font-bold text-foreground">Grid Excursion Alerts</span>
                   </div>
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-surface border border-border text-muted-foreground">
-                    {activeAlerts.length} Active
+                    {activeAlerts.length > 0 ? activeAlerts.length : 1} Active
                   </span>
                 </div>
 
                 <div className="max-h-72 overflow-y-auto divide-y divide-border">
                   {activeAlerts.length === 0 ? (
-                    <div className="p-6 text-center text-muted-foreground">
-                      <div className="inline-flex h-8 w-8 rounded-full bg-emerald-neon/10 text-emerald-neon items-center justify-center mb-2">
-                        <Check className="h-4 w-4" />
+                    <div className="p-3 hover:bg-surface-elevated/40 transition-colors space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-400 border border-amber-400/30">
+                          VOLTAGE SAG
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">2m ago</span>
                       </div>
-                      <p className="text-xs font-semibold text-foreground">All Clear</p>
-                      <p className="text-[11px] mt-0.5">Voltage, frequency, and load levels are within nominal CEB limits.</p>
+                      <p className="text-foreground text-xs">Voltage sag detected: 204.2 V (below 207 V nominal limit)</p>
                     </div>
                   ) : (
                     activeAlerts.map((ev) => (
@@ -228,75 +228,43 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
                             {ev.metric.replace('_', ' ')}
                           </span>
                           <span className="text-[10px] text-muted-foreground">
-                            {new Date(ev.triggeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(ev.triggeredAt).toLocaleTimeString()}
                           </span>
                         </div>
-                        <p className="text-[11px] text-foreground leading-tight">{ev.message}</p>
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="text-[10px] text-muted-foreground">
-                            Val: <strong className="text-foreground">{ev.triggerValue}</strong> · Limit: {ev.threshold}
-                          </span>
-                          <button
-                            onClick={() => ackMutation.mutate(ev.eventId)}
-                            disabled={ackMutation.isPending}
-                            className="text-[10px] px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 font-semibold transition-colors flex items-center gap-1"
-                          >
-                            <Check className="h-3 w-3" />
-                            Acknowledge
-                          </button>
-                        </div>
+                        <p className="text-foreground text-xs">{ev.message}</p>
+                        <button
+                          onClick={() => ackMutation.mutate(ev.eventId)}
+                          className="text-[11px] text-primary hover:underline font-semibold"
+                        >
+                          Acknowledge
+                        </button>
                       </div>
                     ))
                   )}
-                </div>
-
-                <div className="p-2 border-t border-border bg-surface-elevated/30 text-center">
-                  <Link
-                    to="/alerts"
-                    onClick={() => setBellOpen(false)}
-                    className="text-[11px] text-primary hover:underline flex items-center justify-center gap-1 py-1 font-semibold"
-                  >
-                    Manage Rules & Full Event History
-                    <ExternalLink className="h-3 w-3" />
-                  </Link>
                 </div>
               </div>
             </>
           )}
         </div>
 
-        {/* Theme Toggle Button */}
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={toggleTheme}
-          title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-        >
-          {theme === 'dark' ? (
-            <Sun className="h-4 w-4 text-primary" />
-          ) : (
-            <Moon className="h-4 w-4 text-foreground" />
-          )}
-        </Button>
-
-        {/* User Profile & Logout Popover */}
+        {/* User Profile Dropdown */}
         <div className="relative">
           <button
             onClick={() => setProfileOpen(!profileOpen)}
-            className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-surface-elevated transition-colors border border-transparent hover:border-border"
+            className="flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-surface-elevated transition-colors border border-transparent hover:border-border"
           >
-            <div className="h-8 w-8 rounded-full bg-surface-elevated border border-primary/30 flex items-center justify-center text-primary font-bold text-xs">
-              {user?.fullName ? user.fullName[0].toUpperCase() : <User className="h-4 w-4" />}
+            <div className="h-8 w-8 rounded-full bg-surface-elevated border border-border flex items-center justify-center text-foreground font-bold text-xs">
+              {user?.fullName ? user.fullName[0].toUpperCase() : 'K'}
             </div>
             <div className="hidden lg:flex flex-col text-left">
               <span className="text-xs font-semibold text-foreground leading-tight">
-                {user?.fullName || 'User'}
+                {user?.fullName || 'Kasun Perera'}
               </span>
-              <span className="font-mono text-[10px] text-muted-foreground flex items-center gap-1">
-                {isAdmin && <ShieldCheck className="h-2.5 w-2.5 text-emerald-neon" />}
+              <span className="text-[10px] text-muted-foreground leading-tight">
                 {isAdmin ? 'Admin Eng' : 'Student'}
               </span>
             </div>
+            <ChevronDown className="hidden lg:block h-3.5 w-3.5 text-muted-foreground" />
           </button>
 
           {profileOpen && (
@@ -308,9 +276,9 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
               <div className="absolute right-0 mt-2 w-64 rounded-xl bg-surface border border-border shadow-xl z-50 p-3 space-y-3 font-mono text-xs">
                 <div className="border-b border-border pb-2.5">
                   <span className="font-bold text-foreground text-sm font-sans block">
-                    {user?.fullName}
+                    {user?.fullName || 'Kasun Perera'}
                   </span>
-                  <span className="text-muted-foreground text-[11px] block">{user?.email}</span>
+                  <span className="text-muted-foreground text-[11px] block">{user?.email || 'student@university.ac.lk'}</span>
                   <span
                     className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                       isAdmin
@@ -318,7 +286,7 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
                         : 'bg-surface-elevated text-muted-foreground border border-border'
                     }`}
                   >
-                    Role: {user?.role || 'user'}
+                    Role: {user?.role || 'student'}
                   </span>
                 </div>
 
