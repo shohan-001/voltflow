@@ -9,12 +9,12 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', children, ...props }, ref) => {
     const base =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none';
+      'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none';
 
     const variants = {
-      primary: 'bg-primary text-white hover:bg-primary-hover shadow-sm',
-      secondary: 'bg-surface-elevated text-foreground hover:bg-border border border-border',
-      outline: 'border border-border text-foreground hover:bg-surface-elevated',
+      primary: 'bg-primary text-white hover:bg-primary-hover shadow-sm hover:shadow',
+      secondary: 'bg-surface-elevated text-foreground hover:bg-border border border-border shadow-sm',
+      outline: 'border border-border text-foreground hover:bg-surface-elevated hover:border-border/80',
       danger: 'bg-crimson-alert text-white hover:bg-crimson-alert/90 shadow-sm',
       ghost: 'text-muted-foreground hover:text-foreground hover:bg-surface-elevated',
     };

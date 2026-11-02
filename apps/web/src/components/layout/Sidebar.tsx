@@ -7,6 +7,7 @@ import {
   Cpu,
   FileText,
   Gauge,
+  Layers,
   TrendingUp,
   Users,
   Zap,
@@ -26,6 +27,7 @@ const baseNavItems = [
   { to: '/alerts', label: 'Alert Monitor', icon: Bell },
   { to: '/devices', label: 'Device Management', icon: Cpu },
   { to: '/reports', label: 'Audit & Export', icon: FileText },
+  { to: '/stack', label: 'Tech Stack', icon: Layers },
 ];
 
 export function Sidebar({ onNavigate }: SidebarProps) {
@@ -92,25 +94,25 @@ export function Sidebar({ onNavigate }: SidebarProps) {
       </div>
 
       {/* Grid Specs Footer Card */}
-      <div className="p-4 border-t border-border m-3 rounded-xl bg-surface-elevated border">
+      <div className="p-4 m-3 rounded-xl bg-surface-elevated border border-border shadow-sm">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Grid Specs (CEB)
           </span>
           <span className="h-2 w-2 rounded-full bg-emerald-neon animate-pulse" />
         </div>
-        <div className="space-y-1 font-mono text-[11px] text-muted-foreground">
+        <div className="space-y-1 font-mono text-xs text-muted-foreground">
           <div className="flex justify-between">
             <span>Nominal:</span>
-            <span className="text-foreground">230 V ±6%</span>
+            <span className="text-foreground tabular-nums">230 V ±6%</span>
           </div>
           <div className="flex justify-between">
             <span>Frequency:</span>
-            <span className="text-foreground">50.00 Hz</span>
+            <span className="text-foreground tabular-nums">50.00 Hz</span>
           </div>
           <div className="flex justify-between">
             <span>Outlet Limit:</span>
-            <span className="text-primary font-semibold">16 A / 4000 W</span>
+            <span className="text-primary font-semibold tabular-nums">16 A / 4000 W</span>
           </div>
         </div>
       </div>

@@ -110,7 +110,7 @@ export function DashboardPage() {
           {/* Last Updated Ticker */}
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-elevated border border-border text-xs font-mono text-muted-foreground">
             <Clock className="h-3.5 w-3.5 text-primary" />
-            <span>Updated {lastUpdatedSecondsAgo}s ago</span>
+            <span>Updated <span className="tabular-nums font-semibold text-foreground">{lastUpdatedSecondsAgo}</span>s ago</span>
           </div>
 
           {/* 16A Relay Toggle Button */}
@@ -165,11 +165,13 @@ export function DashboardPage() {
       )}
 
       {/* 9 SCALAR MEASUREMENTS HUD GRID */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground font-mono">
-            Scalar Electrical Parameters (Live 1 Hz Stream)
-          </span>
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Zap className="h-4 w-4 text-primary" />
+            Live Electrical Measurements
+          </h2>
+          <span className="text-xs text-muted-foreground font-mono tabular-nums">1 Hz Continuous Stream</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
@@ -292,37 +294,53 @@ export function DashboardPage() {
             trend={trends.reactiveEnergyKvarh.direction}
           />
         </div>
-      </div>
+      </section>
 
       {/* POWER TRIANGLE & ROLLING 5-MIN DYNAMICS */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Power Triangle Visual */}
-        <div className="lg:col-span-1">
-          <PowerTriangle
-            pActive={pActive}
-            qReactive={qReactive}
-            sApparent={sApparent}
-            powerFactor={pf}
-            className="h-full"
-          />
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Activity className="h-4 w-4 text-cyan-electric" />
+            Vector & Demand Dynamics
+          </h2>
         </div>
 
-        {/* 5-Minute Rolling Dynamic Chart */}
-        <div className="lg:col-span-2">
-          <RollingHistoryChart
-            currentReading={reading}
-            className="h-full"
-          />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Power Triangle Visual */}
+          <div className="lg:col-span-1">
+            <PowerTriangle
+              pActive={pActive}
+              qReactive={qReactive}
+              sApparent={sApparent}
+              powerFactor={pf}
+              className="h-full"
+            />
+          </div>
+
+          {/* 5-Minute Rolling Dynamic Chart */}
+          <div className="lg:col-span-2">
+            <RollingHistoryChart
+              currentReading={reading}
+              className="h-full"
+            />
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* 10TH MEASUREMENT: LIVE WAVEFORM VIEWER (uPlot) */}
-      <div>
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Gauge className="h-4 w-4 text-emerald-neon" />
+            Waveform Scope
+          </h2>
+          <span className="text-xs text-muted-foreground font-mono">3.2 kHz · 128 Points</span>
+        </div>
         <WaveformViewer
           waveform={waveform}
           onRequestWaveform={requestWaveform}
         />
-      </div>
+      </section>
     </div>
   );
 }
