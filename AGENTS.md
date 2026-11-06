@@ -1,32 +1,32 @@
-# VoltFlow: Smart Energy Meter for Wall Outlets — AI Agent Guide (`AGENTS.md`)
+# VoltFlow: Smart Energy Meter for Wall Outlets — AI Agent Context & Architecture Guide (`agent.md`)
 
-Welcome, AI Agent! This document is the single source of truth for understanding the architecture, domain specifications, monorepo layout, design system, and development guidelines for the **VoltFlow** project.
+This document is the complete, self-contained reference for any AI agent working on the **VoltFlow** codebase. It outlines the domain specifications, technical architecture, monorepo layout, design system rules, data transport layers, and development workflows.
 
 ---
 
 ## 1. Project Overview & System Context
 
-**VoltFlow** is an IoT-enabled smart energy meter designed for high-precision AC power monitoring at standard wall outlets. It targets the **Sri Lanka National Grid (CEB / LECO)**.
+**VoltFlow** is an IoT-enabled smart energy meter designed for high-precision AC power monitoring at standard wall outlets. It specifically targets the **Sri Lanka National Grid (CEB / LECO)** standards.
 
 ### Electrical & Hardware Ratings
 - **Grid Environment**: Single phase, 230 V AC, 50 Hz ($T = 20\text{ ms}$).
 - **Statutory Limits**:
-  - Voltage: $230\text{ V} \pm 6\%$ ($216.2\text{ V}$ to $243.8\text{ V}$).
+  - Nominal Voltage: $230\text{ V} \pm 6\%$ ($216.2\text{ V}$ to $243.8\text{ V}$).
   - Safety Envelope / Excursion Trips: Sags $< 207\text{ V}$, Surges $> 253\text{ V}$ ($\pm 10\%$).
-  - Frequency: $49.50\text{ Hz}$ to $50.50\text{ Hz}$ ($50.0\text{ Hz} \pm 1\%$).
+  - Nominal Frequency: $50.00\text{ Hz} \pm 1\%$ ($49.50\text{ Hz}$ to $50.50\text{ Hz}$).
 - **Outlet Capacity**:
-  - Continuous Power: Up to **$4,000\text{ W}$** (warning threshold: $\ge 3,600\text{ W}$, critical overload: $\ge 4,000\text{ W}$).
-  - Continuous Current: Up to **$16\text{ A}$** (standard $13\text{ A}$ BS 1363 / $15\text{ A}$ BS 546 socket installations).
-  - Relay: Onboard bistable latching relay ($16\text{ A}$ rated) for software/safety load cutoff.
-- **Microcontroller & Metering IC**:
-  - Microcontroller: **ESP32** (Dual-core Xtensa 32-bit, Wi-Fi & Bluetooth, hardware SPI, RTC with DS3231 fallback, micro-SD slot for offline telemetry buffering).
+  - Continuous Power Rating: Up to **$4,000\text{ W}$** (warning threshold: $\ge 3,600\text{ W}$, critical overload trip: $\ge 4,000\text{ W}$).
+  - Continuous Current Rating: Up to **$16\text{ A}$** (standard $13\text{ A}$ BS 1363 / $15\text{ A}$ BS 546 socket installations).
+  - Physical Relay: Onboard bistable latching relay ($16\text{ A}$ rated) for software/safety load cutoff.
+- **Hardware Profile**:
+  - Microcontroller: **ESP32** (Dual-core Xtensa 32-bit, Wi-Fi 802.11 b/g/n, hardware SPI, DS3231 RTC fallback, microSD buffer for offline telemetry).
   - Metering Frontend: High-speed simultaneous sampling ($f_s = 3,200\text{ Hz}$, $64\text{ samples/cycle}$).
 
 ---
 
 ## 2. The 10 Core Measurements (System Standard)
 
-Every client (web, mobile, contracts) standardizes on these exact 10 parameters:
+Every client (web, mobile, backend, firmware contracts) standardizes on these exact 10 parameters:
 
 | # | Parameter Name | Symbol | Standard Unit | Decimal Precision | Formatting Helper | Valid Range |
 |---|---|:---:|:---:|:---:|---|---|
@@ -45,145 +45,152 @@ Every client (web, mobile, contracts) standardizes on these exact 10 parameters:
 
 ## 3. Monorepo Architecture & Directory Layout
 
-The repository uses **npm workspaces** configured in the root `package.json`:
+The repository uses **npm workspaces** configured in root `package.json`:
 
 ```text
 ├── apps/
-│   ├── web/                     # React 18 + Vite + Tailwind CSS + shadcn/ui Dashboard
+│   ├── web/                     # React 18 + Vite + Tailwind CSS Dashboard
 │   │   ├── src/
 │   │   │   ├── components/
-│   │   │   │   ├── ui/          # Core primitives (GlowCard, MetricCard, Card, Button, StatusBadge)
-│   │   │   │   ├── monitoring/  # Specialized widgets (WaveformViewer, PowerTriangle, HardwareTerminalCard, GridEfficiencyRingsCard)
+│   │   │   │   ├── ui/          # Primitives: MetricCard, GlowCard, OutletIcon, Button, StatusBadge
+│   │   │   │   ├── monitoring/  # Widgets: PowerTriangle, EnergyConsumptionCard, GridEfficiencyCard, WaveformViewer (uPlot)
 │   │   │   │   └── layout/      # AppShell, TopBar, Sidebar, DeviceSwitcher
 │   │   │   ├── context/         # AuthContext, DeviceContext, WebSocketContext, ThemeContext
 │   │   │   ├── hooks/           # useWebSocketStream (auto-reconnect, 1 Hz trends, stale warning)
 │   │   │   ├── lib/             # api.ts (typed client), config.ts (IS_MOCK_MODE toggle)
-│   │   │   ├── mocks/           # browser.ts, handlers.ts (MSW), mockWebSocket.ts (Physics simulator)
+│   │   │   ├── mocks/           # browser.ts, handlers.ts (MSW), mockWebSocket.ts (Physics generator)
 │   │   │   └── pages/           # Dashboard, Waveform, History, Energy, Alerts, Devices, Reports, Login, Register
 │   │   ├── public/              # mockServiceWorker.js (committed for production mock mode)
 │   │   └── vercel.json          # SPA rewrite rules (/(.*) -> /index.html)
 │   ├── mobile/                  # React Native + Expo + Expo Router Mobile App
 │   └── api/                     # Fastify + TimescaleDB + Mosquitto MQTT Backend (planned)
 ├── packages/
-│   └── shared/                  # Monorepo Core (Types, Zod schemas, typed API client, formatters)
+│   └── shared/                  # Shared Types, Zod schemas, API client, formatting utilities
 │       └── src/
 │           ├── types/           # Telemetry, Waveform, Devices, Alerts, Reports, Auth
 │           ├── schemas/         # Zod schemas generated from OpenAPI 3.1 & MQTT specs
-│           ├── client/          # Reusable typed fetch client with silent refresh
+│           ├── client/          # Typed fetch client with silent refresh
 │           └── utils/           # formatters.ts, constants.ts (SRI_LANKA_GRID_LIMITS)
-├── contract/                    # OpenAPI 3.1 specs, MQTT payload schemas, ws.md
-├── docs/                        # CONTEXT.md, security-audit.md
-└── .agents/                     # Impeccable UI skill & design tooling
+├── contract/                    # OpenAPI 3.1 specifications, MQTT payload schemas, ws.md
+├── docs/                        # Project context and security documentation
+└── .agents/                     # Impeccable design system & audit tooling
 ```
 
 ---
 
-## 4. Dual-Mode Transport Layer (`IS_MOCK_MODE`)
+## 4. Dual-Mode Transport Architecture (`IS_MOCK_MODE`)
 
-A core architectural strength of VoltFlow is its **zero-dependency demo mode**:
+VoltFlow features a zero-dependency demo mode alongside production cloud connectivity:
 
-```mermaid
-flowchart TD
-    Config["apps/web/src/lib/config.ts\n(IS_MOCK_MODE = VITE_USE_MOCK !== 'false')"]
-    
-    Config -- "Mock Mode (Default)" --> MOCK["In-Browser Simulation"]
-    subgraph MOCK ["Mock Mode"]
-        MSW["Mock Service Worker (MSW)\nIntercepts REST: /api/v1/*"]
-        SimWS["mockWebSocket.ts\nPhysics generator (1 Hz telemetry, 3.2 kHz waveforms, sags/surges)"]
-    end
-
-    Config -- "Real Mode (VITE_USE_MOCK=false)" --> REAL["Cloud Backend"]
-    subgraph REAL ["Production Mode"]
-        Fastify["Fastify REST API\n(VITE_API_URL, e.g. https://api.voltflow.dev)"]
-        LiveWS["Live WebSocket Gateway\n(VITE_WS_URL, e.g. wss://api.voltflow.dev/api/v1/ws)"]
-    end
+```text
+                          ┌──────────────────────────┐
+                          │   apps/web/src/lib/      │
+                          │        config.ts         │
+                          └────────────┬─────────────┘
+                                       │
+            ┌──────────────────────────┴──────────────────────────┐
+   VITE_USE_MOCK !== 'false'                             VITE_USE_MOCK === 'false'
+            ▼                                                     ▼
+┌───────────────────────────────┐                     ┌───────────────────────────────┐
+│     In-Browser Simulation     │                     │         Cloud Backend         │
+│ ───────────────────────────── │                     │ ───────────────────────────── │
+│ • MSW (Mock Service Worker)   │                     │ • Fastify REST API            │
+│   intercepts /api/v1/*        │                     │   (VITE_API_URL)              │
+│ • mockWebSocket.ts physics    │                     │ • Live WebSocket Gateway      │
+│   generator (1 Hz telemetry,  │                     │   (VITE_WS_URL, wss://...)    │
+│   sags, surges, harmonics)    │                     │ • TimescaleDB + MQTT broker   │
+└───────────────────────────────┘                     └───────────────────────────────┘
 ```
 
-- **In Mock Mode**: The app runs 100% self-contained in any browser (such as Vercel static deployments) without requiring a server or database. It simulates realistic load variations, harmonics, and trip conditions.
-- **In Real Mode**: Set `VITE_USE_MOCK=false` in environment variables; the exact same typed client automatically connects to the Fastify REST backend and secure WebSocket stream.
+- **Mock Mode (Default for demos & Vercel)**: Runs 100% in-browser without any backend or database. Supports grid scenarios: *Resistive Heater*, *Induction Motor (Low PF)*, *Heavy Load (3.5 kW)*, *Voltage Sag (174.5 V)*, *Voltage Surge (269.8 V)*.
+- **Production Mode**: Connects directly to the Fastify API and secure WebSocket stream when `VITE_USE_MOCK=false`.
 
 ---
 
-## 5. Design System & Frontend Guidelines
+## 5. Design System: Professional Industrial SaaS Aesthetic
 
-### Philosophy: Cyber-Industrial Engineering Instrument
-VoltFlow adopts a clean, high-precision engineering instrument feel:
-- **Dark Theme Palette**:
-  - Background: `#0B0E14` (`rgb(var(--color-bg))`)
-  - Surface: `#141923` (`rgb(var(--color-surface))`)
-  - Elevated Surface: `#1C2333` (`rgb(var(--color-surface-elevated))`)
-  - Borders: `#263044` (`rgb(var(--color-border))`)
-  - Foreground: `#F1F5F9`
-  - Muted Foreground: `#9CA3AF`
-- **Accent Signals**:
-  - Brand Primary / Active Power: Electric Orange `#FF6600`
-  - RMS Voltage / Phase: Electric Cyan `#00E5FF`
-  - Grid Normal / Frequency: Neon Emerald `#00E676`
-  - Grid Excursion / Critical Overload: Crimson Alert `#FF1744`
-  - Warning Limits / Near 4000 W: Amber `#FFB300`
+VoltFlow adheres strictly to a **Professional Industrial SaaS Dashboard** design system:
 
-### Impeccable Craft Floor Rules (Always Enforce)
-1. **Tabular Numerals**: Every live metric, counter, timestamp, and table figure **must** have `tabular-nums` (prevents 1 Hz layout jitter).
-2. **No Eyebrow Kickers**: Banned. Do not place tiny all-caps labels directly above headings. Give headings their own weight (`<h2 className="text-sm font-semibold tracking-tight text-foreground">...</h2>`).
-3. **Interactive Spotlight Cards (`GlowCard`)**: High-impact cards use `GlowCard`, which tracks cursor motion, projects a radial boundary spotlight, and displays a subtle engineering coordinate grid under mouse hover.
-4. **Elevation**: Declare elevation once (clean 1px border or subtle natural offset shadow). Do not use blurry zero-offset halos or double borders.
-5. **High-Frequency Waveforms**: Always use Canvas-based **`uPlot`** for high-frequency samples (never use Recharts or Chart.js for 128-point $3.2\text{ kHz}$ waveforms).
+### Color Palette
+- **Background**: `#0B0E14` (`rgb(var(--color-bg))`)
+- **Surface / Sidebar**: `#141923` (`rgb(var(--color-surface))`)
+- **Elevated Cards**: `#1C2333` (`rgb(var(--color-surface-elevated))`)
+- **Borders**: `#263044` (`rgb(var(--color-border))`)
+- **Primary Text**: `#F1F5F9`
+- **Secondary / Muted Text**: `#9CA3AF`
+- **Dominant Primary Accent**: **Electric Orange `#FF6600`**
+- **Semantic Signals**:
+  - Positive / Operational States: Emerald Neon `#00E676` (e.g., `Device Online`, `Connected`, `Live 1Hz`)
+  - Excursion / Critical Trips: Crimson Alert `#FF1744` (e.g., Voltage $<207\text{ V}$ or $>253\text{ V}$, Overload $\ge 4000\text{ W}$)
+  - Cautionary Thresholds: Amber `#FFB300`
+
+### Impeccable Craft Rules (Must Always Enforce)
+1. **Tabular Numerals**: Every live metric, counter, timestamp, and table figure **must** have `tabular-nums` (prevents layout shift on 1 Hz telemetry ticks).
+2. **Single Primary Accent**: Use Electric Orange `#FF6600` for active states, primary buttons, and key callouts. Do not create rainbow card backgrounds.
+3. **High-Frequency Waveforms**: Canvas-based **`uPlot`** is strictly required for the 128-point $3.2\text{ kHz}$ oscilloscope viewer (never replace with Recharts or Chart.js).
+4. **Card Primitives**:
+   - [`MetricCard`](file:///d:/Projects/Creative%20Design/apps/web/src/components/ui/MetricCard.tsx): Circular icon badge, large tabular value, unit, delta/threshold subvalue, and smooth SVG sparkline curve.
+   - [`OutletIcon`](file:///d:/Projects/Creative%20Design/apps/web/src/components/ui/OutletIcon.tsx): BS 1363 3-pin outlet icon used in the device switcher and hero banner.
+   - [`PowerTriangle`](file:///d:/Projects/Creative%20Design/apps/web/src/components/monitoring/PowerTriangle.tsx): Vector triangle with apex $S$, base $P$, vertical $Q$, and phase angle $\phi$.
+   - [`EnergyConsumptionCard`](file:///d:/Projects/Creative%20Design/apps/web/src/components/monitoring/EnergyConsumptionCard.tsx): Active ($E_{active}$) vs Reactive ($E_{reactive}$) energy split.
+   - [`GridEfficiencyCard`](file:///d:/Projects/Creative%20Design/apps/web/src/components/monitoring/GridEfficiencyCard.tsx): Circular gauge percentage with statutory compliance checklist.
 
 ---
 
 ## 6. Authentication & Roles
 
-- **Storage**: Access and refresh tokens are stored in `localStorage` (`access_token`, `refresh_token`, `smart_meter_user`).
-- **Roles**:
-  - `user` (Student / Resident): Views assigned meter telemetry, history, triggers on-demand waveform captures, configures alert rules, exports PDF/CSV reports.
-  - `admin` (Grid Engineer): Unlocks the **Admin Console** tab in `/devices`, displaying all registered user accounts and the full fleet grid of ESP32 meters across the CEB network.
-- **Demo Quick-Fill Accounts**:
-  - Student User: `student@university.ac.lk` / `Pass1234!`
-  - Admin Engineer: `admin@smartmeter.ceb.lk` / `Pass1234!`
+- **Storage**: Auth tokens and user profile stored in `localStorage` (`access_token`, `refresh_token`, `smart_meter_user`).
+- **User Roles**:
+  - `user` (Resident / Student): Monitored assigned outlets, triggers waveform captures, configures alerts, exports CSV/PDF audit reports.
+  - `admin` (CEB Grid Engineer): Unlocks fleet management, user administration, and network-wide device diagnostics.
+- **Pre-Configured Demo Accounts**:
+  - Student: `student@university.ac.lk` / `Pass1234!`
+  - Admin: `admin@smartmeter.ceb.lk` / `Pass1234!`
 
 ---
 
-## 7. Commands & Build Scripts
+## 7. Essential Commands
 
-Run these from the repository root:
+Execute from monorepo root:
 
 ```bash
-# Install all dependencies across monorepo
+# Install dependencies across all workspaces
 npm install
 
-# Run Web Dashboard locally in development
+# Start web dashboard in local development mode
 npm run dev
 
-# Run full monorepo typecheck (shared + web + mobile)
+# Run TypeScript checks across shared, web, and mobile packages
 npm run typecheck
 
-# Build Web Dashboard for production
+# Build web application for production
 npm run build
 
-# Start local preview of production build
+# Preview production build locally
 npm --workspace=@smartmeter/web run preview
 
-# Run Impeccable design system detector
-& ".agents\skills\impeccable\scripts\impeccable.cmd" detect --json <path-to-files>
+# Run Impeccable design system validator
+& ".agents\skills\impeccable\scripts\impeccable.cmd" detect --json apps/web/src/pages/DashboardPage.tsx
 ```
 
 ---
 
 ## 8. Deployment on Vercel
 
-- **Vercel Root Directory**: `apps/web`
-- **Include outside files**: Enabled (for `@smartmeter/shared`)
+- **Framework Preset**: Vite
+- **Root Directory**: `apps/web`
+- **Include outside files**: Enabled (allows access to `packages/shared`)
 - **Install Command**: `cd ../.. && npm install`
 - **Build Command**: `cd ../.. && npm --workspace=@smartmeter/web run build` (or `npm run build`)
 - **Output Directory**: `dist`
-- **SPA Routing**: Handled by [`apps/web/vercel.json`](file:///d:/Projects/Creative%20Design/apps/web/vercel.json).
+- **Routing**: Single Page Application rewrite rules are handled via [`apps/web/vercel.json`](file:///d:/Projects/Creative%20Design/apps/web/vercel.json).
 - **Environment Variables**:
-  - Demo (current): Leave empty or set `VITE_USE_MOCK=true`.
-  - Production (when API is hosted): `VITE_USE_MOCK=false`, `VITE_API_URL=https://...`, `VITE_WS_URL=wss://...`.
+  - In Mock / Demo Mode: Leave default or set `VITE_USE_MOCK=true`.
+  - In Real Backend Mode: Set `VITE_USE_MOCK=false`, `VITE_API_URL=https://<your-backend>`, `VITE_WS_URL=wss://<your-backend>/api/v1/ws`.
 
 ---
 
-## 9. Security Commandments for Agents
-- **Never hardcode secrets**: Production credentials, database strings, private keys, or broker passwords must never be committed to git.
-- **Client bundles are public**: Anything prefixed with `VITE_*` or `EXPO_PUBLIC_*` is bundled into the client browser/APK. Never place secret keys in client environment variables.
-- **Documented paths only**: Maintain documentation integrity and follow the established Zod & OpenAPI contracts in `contract/` and `packages/shared/`.
+## 9. Guidelines for Future AI Agents
+- **Maintain Contracts**: Any change to telemetry, alerts, or device schemas must originate in `contract/` and `packages/shared/src/types/`.
+- **Preserve Documentation & Code Comments**: Never strip existing architectural explanations or safety notes.
+- **Security Boundaries**: Never hardcode private keys, broker passwords, or database credentials. Client-side variables (`VITE_*`) are public in browser bundles.
