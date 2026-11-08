@@ -1,117 +1,110 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://smartmeter.ceb.lk/schemas/telemetry.schema.json",
-  "title": "MeterTelemetry",
-  "description": "Real-time 1 Hz electrical telemetry payload published by the ESP32 smart meter over MQTT.",
+  "title": "WireMeterTelemetry",
+  "description": "Real-time 1 Hz electrical telemetry payload published by the ESP32 smart meter over MQTT to meters/{deviceId}/telemetry using snake_case wire keys.",
   "type": "object",
   "required": [
-    "deviceId",
-    "timestamp",
+    "device_id",
+    "ts",
     "seq",
-    "vRms",
-    "iRms",
-    "frequencyHz",
-    "activePowerW",
-    "reactivePowerVar",
-    "apparentPowerVa",
-    "powerFactor",
-    "activeEnergyKwh",
-    "reactiveEnergyKvarh",
-    "relayState",
-    "gridStatus"
+    "voltage",
+    "current",
+    "frequency",
+    "active_power",
+    "apparent_power",
+    "reactive_power",
+    "power_factor",
+    "active_energy",
+    "reactive_energy",
+    "relay"
   ],
   "properties": {
-    "deviceId": {
+    "device_id": {
       "type": "string",
-      "pattern": "^[0-9A-Fa-f]{12}$",
-      "description": "Unique 12-character MAC address hex string of the ESP32 (e.g. 'A0B7651234AB')."
+      "pattern": "^[0-9a-f]{12}$",
+      "description": "Unique lowercase 12-character MAC address hex string of the ESP32 (e.g. 'a0b7651234ab')."
     },
-    "timestamp": {
-      "type": "string",
-      "format": "date-time",
-      "description": "ISO 8601 UTC timestamp of measurement reading (e.g. '2026-10-28T01:32:00.000Z')."
+    "ts": {
+      "type": "integer",
+      "description": "Epoch seconds recorded by the device RTC at sampling time. Note: server receive time is authoritative for ingestion and storage; device_ts is preserved separately and readings are never rejected due to uncalibrated device clocks."
     },
     "seq": {
       "type": "integer",
       "minimum": 0,
       "maximum": 4294967295,
-      "description": "Monotonically increasing 32-bit unsigned sequence counter for packet loss detection and deduplication."
+      "description": "Monotonically increasing 32-bit unsigned sequence counter for packet loss detection."
     },
-    "vRms": {
+    "voltage": {
       "type": "number",
       "minimum": 0.0,
       "maximum": 350.0,
-      "description": "True RMS Voltage in Volts (V), calibrated with 2 decimal places precision."
+      "description": "True RMS Voltage in Volts (V), calibrated from PZEM-004T v3 with 0.1 V precision."
     },
-    "iRms": {
+    "current": {
       "type": "number",
       "minimum": 0.0,
       "maximum": 25.0,
-      "description": "True RMS Current in Amperes (A), calibrated with 3 decimal places precision."
+      "description": "True RMS Current in Amperes (A), calibrated from PZEM-004T v3 with 0.001 A precision."
     },
-    "frequencyHz": {
+    "frequency": {
       "type": "number",
       "minimum": 40.0,
       "maximum": 70.0,
-      "description": "Mains grid frequency in Hertz (Hz), 2 decimal places precision (Sri Lanka nominal: 50.00 Hz)."
+      "description": "Mains grid frequency in Hertz (Hz), 0.1 Hz precision from PZEM-004T v3."
     },
-    "activePowerW": {
+    "active_power": {
       "type": "number",
       "minimum": -4500.0,
       "maximum": 4500.0,
-      "description": "Active real power in Watts (W), 2 decimal places precision. Positive indicates consumption up to 4000 W."
+      "description": "Active real power in Watts (W) measured by PZEM-004T v3 with 0.1 W precision."
     },
-    "reactivePowerVar": {
-      "type": "number",
-      "minimum": -4500.0,
-      "maximum": 4500.0,
-      "description": "Reactive power in Volt-Amperes Reactive (var), 2 decimal places precision. Positive is inductive/lagging, negative is capacitive/leading."
-    },
-    "apparentPowerVa": {
+    "apparent_power": {
       "type": "number",
       "minimum": 0.0,
       "maximum": 5500.0,
-      "description": "Apparent power in Volt-Amperes (VA), 2 decimal places precision."
+      "description": "Apparent power in Volt-Amperes (VA), derived in firmware as S = V_rms * I_rms."
     },
-    "powerFactor": {
+    "reactive_power": {
       "type": "number",
-      "minimum": -1.0,
+      "minimum": 0.0,
+      "maximum": 4500.0,
+      "description": "Reactive power in Volt-Amperes Reactive (var). Derived in firmware as magnitude-only: |Q| = sqrt(max(0, S^2 - P^2)). Must never be displayed with a sign (+/-) or labelled as inductive or capacitive."
+    },
+    "power_factor": {
+      "type": "number",
+      "minimum": 0.0,
       "maximum": 1.0,
-      "description": "Power factor (-1.000 to +1.000), 3 decimal places precision. Sign indicates quadrant."
+      "description": "Unsigned power factor magnitude (0.00 to 1.00) measured by PZEM-004T v3."
     },
-    "activeEnergyKwh": {
+    "active_energy": {
       "type": "number",
       "minimum": 0.0,
       "maximum": 999999.9999,
-      "description": "Cumulative total active energy in kilowatt-hours (kWh), 4 decimal places precision."
+      "description": "Cumulative total active energy in kilowatt-hours (kWh) read from PZEM registers."
     },
-    "reactiveEnergyKvarh": {
+    "reactive_energy": {
       "type": "number",
       "minimum": 0.0,
       "maximum": 999999.9999,
-      "description": "Cumulative total reactive energy in kilovolt-ampere reactive hours (kVArh), 4 decimal places precision."
+      "description": "Cumulative total reactive energy in kilovolt-ampere reactive hours (kVARh), integrated in firmware: integral(|Q| dt)."
     },
-    "relayState": {
+    "relay": {
       "type": "string",
       "enum": ["ON", "OFF"],
-      "description": "Current physical state of the 16A outlet latching relay switch."
+      "description": "Current physical state of the 16A outlet latching relay switch read from GPIO."
     },
-    "gridStatus": {
-      "type": "string",
-      "enum": ["NORMAL", "VOLTAGE_SAG", "VOLTAGE_SURGE", "OVER_FREQUENCY", "UNDER_FREQUENCY", "OVERCURRENT", "OVERLOAD"],
-      "description": "Real-time electrical status evaluated against Sri Lankan 230V CEB standards and outlet capacity."
-    },
-    "wifiRssi": {
+    "rssi": {
       "type": "integer",
       "minimum": -120,
       "maximum": 0,
       "description": "Wi-Fi Received Signal Strength Indicator in dBm (optional telemetry health metric)."
     },
-    "internalTempC": {
-      "type": "number",
+    "internal_temp_c": {
+      "type": ["number", "null"],
       "minimum": -20.0,
       "maximum": 125.0,
-      "description": "Internal enclosure / ESP32 junction temperature in degrees Celsius (for thermal overload monitoring)."
+      "description": "Optional and nullable internal enclosure / DS3231 temperature in degrees Celsius (PZEM does not measure temperature)."
     }
   },
   "additionalProperties": false

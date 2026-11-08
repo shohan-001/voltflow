@@ -1,5 +1,8 @@
 import {
   AdminDeviceSummary,
+  AdminRegisterDeviceRequest,
+  AdminRegisterDeviceResponse,
+  AdminUpdateDeviceRequest,
   AdminUserSummary,
   AlertEvent,
   AlertRule,
@@ -7,9 +10,14 @@ import {
   ClaimDeviceRequest,
   CreateAlertRuleRequest,
   Device,
+  DeviceMember,
   EnergySummaryResponse,
   HistoryQueryParams,
   HistoryResponse,
+  JoinDeviceRequest,
+  JoinDeviceResponse,
+  RegisterRequest,
+  RegisterResponse,
   RelayControlRequest,
   ReportJob,
   ReportRequest,
@@ -18,7 +26,6 @@ import {
   UpdateAlertRuleRequest,
   UpdateDeviceRequest,
   UserProfile,
-  WaveformCapture,
 } from '../types/api';
 
 export interface ApiClientConfig {
@@ -69,7 +76,7 @@ export function createApiClient(config: ApiClientConfig) {
         throw new Error('Refresh token invalid or expired');
       }
 
-      const data: TokenPair = await response.json();
+      const data: TokenPair = (await response.json()) as TokenPair;
       if (onTokensRefreshed) {
         await onTokensRefreshed(data);
       }
@@ -125,7 +132,7 @@ export function createApiClient(config: ApiClientConfig) {
     if (!response.ok) {
       let errorBody: { error?: string; message?: string; details?: string[] } = {};
       try {
-        errorBody = await response.json();
+        errorBody = (await response.json()) as { error?: string; message?: string; details?: string[] };
       } catch {
         // Non-JSON error body
       }
@@ -150,8 +157,8 @@ export function createApiClient(config: ApiClientConfig) {
 
   return {
     auth: {
-      register: (body: { email: string; password: string; fullName: string; role?: 'admin' | 'user' }) =>
-        request<AuthResponse>('/api/v1/auth/register', {
+      register: (body: RegisterRequest) =>
+        request<RegisterResponse>('/api/v1/auth/register', {
           method: 'POST',
           body: JSON.stringify(body),
         }),
@@ -170,6 +177,11 @@ export function createApiClient(config: ApiClientConfig) {
 
     devices: {
       list: () => request<Device[]>('/api/v1/devices'),
+      join: (body: JoinDeviceRequest) =>
+        request<JoinDeviceResponse>('/api/v1/devices/join', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
       claim: (body: ClaimDeviceRequest) =>
         request<Device>('/api/v1/devices/claim', {
           method: 'POST',
@@ -191,6 +203,22 @@ export function createApiClient(config: ApiClientConfig) {
             body: JSON.stringify(body),
           }
         ),
+      listMembers: (deviceId: string) =>
+        request<DeviceMember[]>(`/api/v1/devices/${deviceId}/members`),
+      approveMember: (deviceId: string, userId: string) =>
+        request<DeviceMember>(
+          `/api/v1/devices/${deviceId}/members/${userId}/approve`,
+          { method: 'POST' }
+        ),
+      rejectMember: (deviceId: string, userId: string) =>
+        request<{ success: boolean }>(
+          `/api/v1/devices/${deviceId}/members/${userId}/reject`,
+          { method: 'POST' }
+        ),
+      removeMember: (deviceId: string, userId: string) =>
+        request<void>(`/api/v1/devices/${deviceId}/members/${userId}`, {
+          method: 'DELETE',
+        }),
     },
 
     telemetry: {
@@ -209,15 +237,7 @@ export function createApiClient(config: ApiClientConfig) {
       },
     },
 
-    waveform: {
-      getLatest: (deviceId: string) =>
-        request<WaveformCapture>(`/api/v1/devices/${deviceId}/waveform/latest`),
-      requestCapture: (deviceId: string) =>
-        request<{ commandId: string; message: string }>(
-          `/api/v1/devices/${deviceId}/waveform/request`,
-          { method: 'POST' }
-        ),
-    },
+    // REMOVED: waveform API methods removed because PZEM-004T v3 does not sample raw ADC waveforms.
 
     energy: {
       getSummary: (
@@ -296,6 +316,16 @@ export function createApiClient(config: ApiClientConfig) {
     admin: {
       listUsers: () => request<AdminUserSummary[]>('/api/v1/admin/users'),
       listDevices: () => request<AdminDeviceSummary[]>('/api/v1/admin/devices'),
+      registerDevice: (body: AdminRegisterDeviceRequest) =>
+        request<AdminRegisterDeviceResponse>('/api/v1/admin/devices', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
+      updateDeviceAdmin: (deviceId: string, body: AdminUpdateDeviceRequest) =>
+        request<Device>(`/api/v1/admin/devices/${deviceId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(body),
+        }),
     },
   };
 }

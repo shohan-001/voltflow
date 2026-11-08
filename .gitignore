@@ -40,5 +40,14 @@ out/
 # Environment variables
 .env
 .env.*
+.env.smoke
+*.smoke
 !.env.example
+!.env.smoke.example
 *.env
+
+# TLS Certificates
+certs/
+apps/api/certs/
+*.pem
+*.crt

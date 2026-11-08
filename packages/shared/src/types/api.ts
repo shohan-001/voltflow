@@ -8,7 +8,6 @@ import {
   RelayState,
   ReportFormat,
   ReportStatus,
-  TriggerSource,
 } from './common';
 
 export interface UserProfile {
@@ -24,10 +23,20 @@ export interface AdminUserSummary extends UserProfile {
   lastLoginAt?: string;
 }
 
-export interface AdminDeviceSummary extends Device {
-  ownerEmail: string;
-  ownerName: string;
-  currentPowerW?: number;
+export interface AdminDeviceSummary {
+  deviceId: string;
+  customName: string;
+  locationTag?: string | null;
+  tariffPerKwhLkr: number;
+  maxMembers: number;
+  memberCount: number;
+  ownerId: string | null;
+  ownerEmail: string | null;
+  ownerName: string | null;
+  online: boolean;
+  relayState: RelayState;
+  lastSeenAt?: string | null;
+  claimedAt?: string | null;
 }
 
 export interface TokenPair {
@@ -41,6 +50,110 @@ export interface AuthResponse {
   tokens: TokenPair;
 }
 
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  fullName: string;
+  deviceId: string;
+  claimCode: string;
+}
+
+export interface RegisterResponse {
+  userId: string;
+  status: 'owner' | 'pending';
+}
+
+export type DeviceMemberRole = 'owner' | 'member';
+export type DeviceMemberStatus = 'approved' | 'pending' | 'rejected' | 'active';
+
+export interface MinimalDeviceMembership {
+  deviceId: string;
+  memberRole?: DeviceMemberRole;
+  memberStatus: 'pending' | 'rejected';
+}
+
+export type UserDevice = Device | MinimalDeviceMembership;
+
+export interface DeviceMember {
+  userId: string;
+  deviceId: string;
+  email: string;
+  fullName?: string;
+  role: DeviceMemberRole;
+  status: DeviceMemberStatus;
+  joinedAt: string;
+  decidedAt?: string | null;
+  decidedBy?: string | null;
+  approvedAt?: string;
+  approvedBy?: string;
+}
+
+export interface JoinDeviceRequest {
+  deviceId: string;
+  claimCode: string;
+}
+
+export interface JoinDeviceResponse {
+  deviceId: string;
+  role: DeviceMemberRole;
+  status: 'approved' | 'pending';
+  message: string;
+}
+
+export interface AdminRegisterDeviceRequest {
+  deviceId: string;
+  customName: string;
+  locationTag?: string;
+  tariffPerKwhLkr?: number;
+  maxMembers?: number;
+}
+
+export interface AdminRegisterDeviceResponse {
+  deviceId: string;
+  claimCode: string;
+  customName: string;
+  locationTag?: string | null;
+  tariffPerKwhLkr?: number;
+  maxMembers: number;
+  createdAt: string;
+}
+
+export interface AdminUpdateDeviceRequest {
+  customName?: string;
+  locationTag?: string;
+  tariffPerKwhLkr?: number;
+  maxMembers?: number;
+}
+
+export interface AdminUpdateDeviceResponse {
+  deviceId: string;
+  customName?: string;
+  locationTag?: string | null;
+  tariffPerKwhLkr?: number;
+  maxMembers?: number;
+  online?: boolean;
+  relayState?: RelayState;
+  updatedAt?: string;
+}
+
+export interface RotateClaimCodeResponse {
+  deviceId: string;
+  claimCode: string;
+  message: string;
+}
+
+export interface MemberActionResponse {
+  message: string;
+}
+
+export interface ErrorResponse {
+  error: {
+    code: string;
+    message: string;
+    details?: Record<string, any>;
+  };
+}
+
 export interface Device {
   deviceId: string;
   customName: string;
@@ -50,10 +163,16 @@ export interface Device {
   isOnline: boolean;
   relayState: RelayState;
   lastSeenAt?: string;
-  claimedAt: string;
+  claimedAt?: string;
   tariffPerKwhLkr?: number;
+  maxMembers?: number;
+  memberRole?: DeviceMemberRole;
+  memberStatus?: DeviceMemberStatus;
 }
 
+/**
+ * @deprecated UNUSED: Device claiming is handled via the join flow (JoinDeviceRequest) and initial registration (RegisterRequest).
+ */
 export interface ClaimDeviceRequest {
   deviceId: string;
   claimCode: string;
@@ -79,24 +198,45 @@ export interface TelemetryReading {
   iRms: number;
   frequencyHz: number;
   activePowerW: number;
+  /** Magnitude-only reactive power in var (|Q| = sqrt(max(0, S^2 - P^2))) */
   reactivePowerVar: number;
   apparentPowerVa: number;
+  /** Unsigned power factor magnitude (0.000 to 1.000) */
   powerFactor: number;
   activeEnergyKwh: number;
   reactiveEnergyKvarh: number;
   relayState: RelayState;
   gridStatus: GridStatus;
+  wifiRssi?: number;
+  internalTempC?: number | null;
 }
 
-export interface WaveformCapture {
+// REMOVED: WaveformCapture interface removed because PZEM-004T v3 communicates over
+// 9600-baud UART Modbus-RTU and cannot sample raw ADC waveform points.
+
+export interface RelayCommandRequest {
+  relayState: RelayState;
+}
+
+export interface RelayCommandResponse {
   deviceId: string;
-  timestamp: string;
-  sampleRateHz: number;
-  samplesCount: number;
-  cyclesCaptured: number;
-  triggerSource: TriggerSource;
-  voltage: number[];
-  current: number[];
+  relayState: RelayState;
+  status: 'confirmed';
+  latencyMs: number;
+}
+
+export interface RelayCommandAuditItem {
+  id: string;
+  deviceId: string;
+  requestedBy?: string | null;
+  target: RelayState;
+  status: 'requested' | 'confirmed' | 'timeout' | 'failed';
+  createdAt: string;
+  resolvedAt?: string | null;
+}
+
+export interface RelayCommandAuditListResponse {
+  commands: RelayCommandAuditItem[];
 }
 
 export interface HistoryBucketItem {
@@ -208,11 +348,4 @@ export interface ReportJob {
   downloadUrl?: string;
   fileSizeBytes?: number;
   createdAt: string;
-}
-
-export interface ErrorResponse {
-  statusCode: number;
-  error: string;
-  message: string;
-  details?: string[];
 }

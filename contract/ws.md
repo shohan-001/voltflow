@@ -1,241 +1,215 @@
 # WebSocket Real-Time Gateway Specification
 
-## 1. Overview & Connection Handshake
+## 1. Overview & Connection Architecture
 
-The Fastify backend provides a full-duplex WebSocket endpoint at `/api/v1/ws` for streaming low-latency 1 Hz telemetry, 50 Hz cycle waveforms, device availability transitions, and threshold alerts directly to the **React Web Dashboard** and **Expo Mobile App**.
+The VoltFlow API provides a secure, full-duplex WebSocket stream at `/api/v1/ws` for streaming low-latency 1 Hz telemetry, device availability changes (`online`/`offline`), and live relay state transitions (`ON`/`OFF`) directly to the **React Web Dashboard** and **Expo Mobile App**.
 
 ### Connection Endpoint
 ```text
-wss://api.smartmeter.ceb.lk/api/v1/ws?token=<JWT_ACCESS_TOKEN>
+wss://api.smartmeter.ceb.lk/api/v1/ws
 ```
-- **Authentication**: Clients pass their JWT access token as a query parameter `token` during the initial HTTP upgrade handshake. If invalid or expired, the server terminates the socket immediately with close code `4401 (Unauthorized)`.
-- **Heartbeat & Keepalive**:
-  - The client or server sends `{"type": "ping"}` every 30 seconds.
-  - The recipient responds with `{"type": "pong", "timestamp": "..."}`.
-  - If no pong or message is received within 60 seconds, the connection is considered dead and closed.
+
+> [!IMPORTANT]
+> **Authentication via First Frame**:
+> Unlike older implementations that passed tokens in query strings, VoltFlow strictly requires authentication via the **first inbound frame** (`{ "type": "auth", "token": "..." }`) sent within 5 seconds of connection.
+> **Tokens MUST NEVER appear in URLs, query strings, or WebSocket subprotocols** to prevent token leakage into reverse-proxy access logs, browser history, or edge telemetry.
 
 ---
 
-## 2. Client-to-Server Messages (Inbound)
+## 2. Handshake, Capacity & Security Rules
 
-All client messages are JSON objects containing a mandatory `type` property.
+### 2.1 HTTP Upgrade & Origin Validation
+- **CORS Allow-List**: On the initial HTTP upgrade request, the server validates the `Origin` header against configured `CORS_ORIGINS`.
+  - Disallowed origins are rejected immediately with HTTP `403 Forbidden` during upgrade before the WebSocket handshake completes.
+  - Missing `Origin` headers are permitted **only** in development/test environments (`NODE_ENV=development` or `NODE_ENV=test`) to allow CLI tools (`wscat`, `curl`).
+- **Global HTTP Rate Limiting on Upgrade**: The server-wide `@fastify/rate-limit` (120 requests/minute per IP) wraps the `/api/v1/ws` upgrade route on the `onRequest` hook. Excess HTTP upgrade attempts receive HTTP `429 Too Many Requests` (`TOO_MANY_REQUESTS`) before any WebSocket handshake can proceed.
+- **Failed-Auth IP Lockout on Upgrade**: If an IP incurs 10 authentication failures within a 60-second sliding window, all subsequent HTTP upgrade requests from that IP are immediately rejected with HTTP `429 Too Many Requests` for 60 seconds without creating a socket.
+- **Maximum Payload Size**: Configured at **4 KB (4,096 bytes)** (`maxPayload: 4096`). Oversized frames immediately terminate the socket with close code `1009 (Message Too Big)`.
 
-### 2.1 Subscribe to Device Channels (`subscribe`)
-Subscribes the active socket to updates from one or more smart energy meters.
+### 2.2 Connection & Subscription Capacity Limits
+- **Global Unauthenticated Sockets Cap**: Max `WS_MAX_UNAUTH` (default **200**) concurrent unauthenticated sockets across the entire cluster. Sockets beyond this capacity are terminated immediately before consuming parsing or auth resources with close code `1013 (Try Again Later)`.
+- **Per-IP Concurrent Connection Cap**: Max `WS_MAX_PER_IP` (default **20**) concurrent sockets per client IP (honouring `trustProxy` via Fastify's `request.ip`). Sockets exceeding this limit are closed immediately with close code `4429 (Too Many Requests)`. Per-IP counters are pruned promptly on socket disconnect.
+- **Max Connections Per User**: At most **5 concurrent WebSocket connections** per user UUID. A 6th connection attempt is rejected with close code `4429 (Too Many Requests)`.
+- **Max Subscribed Devices**: At most **5 devices subscribed per connection**. Attempting to subscribe to a 6th device returns an in-band error `{ "type": "error", "code": "SUBSCRIPTION_LIMIT_EXCEEDED" }`.
+- **Max Auth Frames Per Connection**: At most **3 auth frames** per connection lifetime (initial auth + up to 2 token refreshes). A 4th auth frame immediately terminates the socket with close code `4429 (Too Many Requests)`.
+- **Per-User Subscribe Abuse Limiter**: At most **30 subscribe attempts per minute** across all of a user's concurrent connections. Excess attempts return `{ "type": "error", "code": "RATE_LIMITED", "deviceId": "..." }`, while leaving the WebSocket connection open and responsive to pings/telemetry.
+- **Inbound Message Rate Limiter**: 20 inbound messages per second per connection. Exceeding this rate immediately closes the socket with close code `4429 (Rate Limit Exceeded)`.
+- **Serialized Inbound Processing**: Inbound frames are processed strictly sequentially one-at-a-time per connection via a FIFO promise queue to prevent race conditions during rapid message bursts. The 5-device subscription limit is re-verified atomically *after* the asynchronous membership lookup, immediately prior to registering the subscription.
+- **Heartbeat & Keepalive**:
+  - The server pings clients every 30 seconds (`ws.ping()`).
+  - Missing pong on the subsequent cycle marks the client inactive and terminates the socket with close code `1006` or `1000`.
 
+### 2.3 Membership Checks & In-Process Dynamic Revocation
+- **Approved Members Only**: Only users with `status === 'approved'` (owner or approved member) may subscribe to a device feed.
+- **Privacy Preservation**: If a non-member or rejected member attempts to subscribe, the server replies with:
+  ```json
+  {
+    "type": "error",
+    "code": "FORBIDDEN",
+    "deviceId": "a0b7651234ab",
+    "message": "Access denied"
+  }
+  ```
+  This is returned without revealing whether the device ID exists in the system.
+- **LRU Membership Cache (10,000 entries max)**: Device membership status is cached in an in-memory LRU cache capped at 10,000 entries (oldest evicted when full).
+  - Positive results (`approved`) are cached for **30 seconds**.
+  - Negative results (`rejected`, `pending`, non-member) are cached for only **5 seconds**, allowing newly approved applicants to retry subscribing without an extended 30-second wait.
+- **Immediate In-Process Cache Invalidation & Revocation**:
+  - When an owner approves a pending member (`POST /devices/:id/members/:userId/approve`), the API immediately invokes `wsGateway.invalidateMembership(userId, deviceId)`, clearing negative cache entries so the user can subscribe immediately.
+  - When an owner removes or rejects a member (`DELETE /devices/:id/members/:userId` or `POST /devices/:id/members/:userId/reject`), the API invokes `wsGateway.invalidateMembership(userId, deviceId)` and `wsGateway.revokeDeviceAccess(userId, deviceId)`, tearing down active subscriptions across all user sockets immediately.
+- **60-Second Periodic Re-verification**: All active subscriptions are re-validated against the database every 60 seconds to catch out-of-band role changes.
+
+### 2.4 Token Expiry & Refresh
+- **Mandatory Numeric `exp` Claim**: Every token must carry a valid numeric JWT `exp` expiration claim. Tokens missing or having a non-numeric `exp` claim are immediately rejected with close code `4401 (Unauthorized)`.
+- **Automatic Expiry Disconnect**: If the token expires during an active session, a timer terminates the socket with close code `4401 (Token Expired)`.
+- **In-Session Refresh**: The client may refresh authentication before expiry by sending a new `{ "type": "auth", "token": "<new-jwt>" }` frame over the open socket.
+- **Refresh Identity Lock**: A refresh frame on an already-authenticated connection MUST decode to the **SAME `userId`** as the initial connection. Attempting to swap user identity causes immediate termination with close code `4401 (Unauthorized)` and purges all connection state from `userClients`.
+
+### 2.5 Backpressure Management
+- If a slow client's `socket.bufferedAmount` exceeds **64 KB**, the server skips sending telemetry frames (`telemetry`), device status updates (`device_status`), and relay state transitions (`relay_state`) to prevent unbounded buffer growth.
+- If the buffer remains backed up continuously for more than **30 seconds**, the server terminates the socket to reclaim resources.
+
+---
+
+## 3. Client-to-Server Messages (Inbound)
+
+All client frames are JSON objects with a mandatory `type` property.
+
+### 3.1 Initial Authentication (`auth`)
+**Must be sent within 5 seconds of establishing the WebSocket connection.**
+```json
+{
+  "type": "auth",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+### 3.2 Subscribe to Device (`subscribe`)
 ```json
 {
   "type": "subscribe",
-  "deviceId": "A0B7651234AB",
-  "channels": ["telemetry", "waveform", "device_status", "alert"]
+  "deviceId": "aabbccddeeff"
 }
 ```
-- `channels` (array of strings, optional; defaults to `["telemetry", "device_status", "alert"]`):
-  - `"telemetry"`: Delivers 1 Hz readings of the 10 electrical parameters.
-  - `"waveform"`: Delivers 128-point instantaneous oscilloscope captures.
-  - `"device_status"`: Delivers online/offline LWT and reboot state changes.
-  - `"alert"`: Delivers immediate threshold breach notifications.
 
-### 2.2 Unsubscribe (`unsubscribe`)
-Removes subscription for a device or specific channels.
-
+### 3.3 Unsubscribe from Device (`unsubscribe`)
 ```json
 {
   "type": "unsubscribe",
-  "deviceId": "A0B7651234AB",
-  "channels": ["waveform"]
+  "deviceId": "aabbccddeeff"
 }
 ```
 
-### 2.3 On-Demand Waveform Request (`request_waveform`)
-Triggers an immediate high-speed waveform capture on the physical meter.
-
-```json
-{
-  "type": "request_waveform",
-  "deviceId": "A0B7651234AB"
-}
-```
-
-### 2.4 Ping (`ping`)
+### 3.4 Ping (`ping`)
 ```json
 {
   "type": "ping",
-  "timestamp": "2026-10-28T01:32:00.000Z"
+  "timestamp": "2026-11-08T08:30:00.000Z"
 }
 ```
 
 ---
 
-## 3. Server-to-Client Messages (Outbound)
+## 4. Server-to-Client Messages (Outbound)
 
-All outbound messages follow a consistent envelope:
+### 4.1 Authentication Acknowledgment (`auth_ack`)
+Sent immediately after a valid `auth` frame is accepted:
 ```json
 {
-  "event": "<EVENT_TYPE>",
-  "deviceId": "<DEVICE_HEX_ID>",
-  "timestamp": "<ISO8601_TIMESTAMP>",
-  "payload": { ... }
+  "type": "auth_ack",
+  "userId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+  "email": "user@example.com"
 }
 ```
 
-### 3.1 Telemetry Reading Event (`event: "reading"`)
-Emitted at 1 Hz for subscribed devices. Contains all 10 core electrical parameters calibrated for the Sri Lankan 230 V / 50 Hz grid:
-
+### 4.2 Live Telemetry (`telemetry`)
+Emitted at most 1 frame per second per device per connection. When subscribing, the latest cached reading is sent immediately if it is younger than 5 seconds.
 ```json
 {
-  "event": "reading",
-  "deviceId": "A0B7651234AB",
-  "timestamp": "2026-10-28T01:32:01.000Z",
-  "payload": {
-    "seq": 48921,
-    "vRms": 230.45,
-    "iRms": 5.218,
-    "frequencyHz": 49.98,
-    "activePowerW": 1201.50,
-    "reactivePowerVar": -145.20,
-    "apparentPowerVa": 1210.24,
+  "type": "telemetry",
+  "deviceId": "aabbccddeeff",
+  "telemetry": {
+    "deviceId": "aabbccddeeff",
+    "timestamp": "2026-11-08T08:30:01.000Z",
+    "voltageRms": 230.45,
+    "currentRms": 5.218,
+    "activePower": 1201.5,
+    "reactivePower": -145.2,
+    "apparentPower": 1210.24,
     "powerFactor": 0.993,
-    "activeEnergyKwh": 14.2853,
-    "reactiveEnergyKvarh": 1.4521,
-    "relayState": "ON",
-    "gridStatus": "NORMAL",
-    "wifiRssi": -62
-  }
+    "frequency": 49.98,
+    "energyActive": 14.2853,
+    "energyReactive": 1.4521,
+    "relayState": "ON"
+  },
+  "serverTime": "2026-11-08T08:30:01.020Z"
 }
 ```
 
-### 3.2 Waveform Event (`event: "waveform"`)
-Emitted periodically (every 5 seconds) or on-demand when requested by the dashboard. Provides 128 synchronized voltage and current points across ~2 grid cycles ($40\text{ ms}$ @ $50\text{ Hz}$):
-
+### 4.3 Device Status Change (`device_status`)
+Emitted when a meter connects or disconnects (e.g. MQTT Last Will & Testament or stale timeout):
 ```json
 {
-  "event": "waveform",
-  "deviceId": "A0B7651234AB",
-  "timestamp": "2026-10-28T01:32:05.000Z",
-  "payload": {
-    "sampleRateHz": 3200,
-    "samplesCount": 128,
-    "cyclesCaptured": 2.0,
-    "triggerSource": "PERIODIC",
-    "voltage": [
-      0.0, 15.93, 31.78, 47.46, 62.90, 78.01, 92.71, 106.94,
-      120.61, 133.65, 145.99, 157.57, 168.32, 178.18, 187.09, 194.99,
-      201.84, 207.59, 212.20, 215.65, 217.91, 218.96, 218.79, 217.40,
-      214.79, 210.97, 205.95, 199.76, 192.42, 183.98, 174.47, 163.93,
-      152.43, 140.03, 126.79, 112.78, 98.08, 82.78, 66.95, 50.68,
-      34.05, 17.15, 0.0, -17.15, -34.05, -50.68, -66.95, -82.78,
-      -98.08, -112.78, -126.79, -140.03, -152.43, -163.93, -174.47, -183.98,
-      -192.42, -199.76, -205.95, -210.97, -214.79, -217.40, -218.79, -218.96,
-      -217.91, -215.65, -212.20, -207.59, -201.84, -194.99, -187.09, -178.18,
-      -168.32, -157.57, -145.99, -133.65, -120.61, -106.94, -92.71, -78.01,
-      -62.90, -47.46, -31.78, -15.93, 0.0, 15.93, 31.78, 47.46,
-      62.90, 78.01, 92.71, 106.94, 120.61, 133.65, 145.99, 157.57,
-      168.32, 178.18, 187.09, 194.99, 201.84, 207.59, 212.20, 215.65,
-      217.91, 218.96, 218.79, 217.40, 214.79, 210.97, 205.95, 199.76,
-      192.42, 183.98, 174.47, 163.93, 152.43, 140.03, 126.79, 112.78,
-      98.08, 82.78, 66.95, 50.68, 34.05, 17.15, 0.0
-    ],
-    "current": [
-      0.0, 0.36, 0.72, 1.07, 1.42, 1.76, 2.10, 2.42,
-      2.73, 3.02, 3.30, 3.56, 3.80, 4.03, 4.23, 4.41,
-      4.56, 4.69, 4.79, 4.87, 4.92, 4.95, 4.94, 4.91,
-      4.85, 4.77, 4.65, 4.51, 4.35, 4.16, 3.94, 3.70,
-      3.44, 3.16, 2.86, 2.55, 2.22, 1.87, 1.51, 1.14,
-      0.77, 0.39, 0.0, -0.39, -0.77, -1.14, -1.51, -1.87,
-      -2.22, -2.55, -2.86, -3.16, -3.44, -3.70, -3.94, -4.16,
-      -4.35, -4.51, -4.65, -4.77, -4.85, -4.91, -4.94, -4.95,
-      -4.92, -4.87, -4.79, -4.69, -4.56, -4.41, -4.23, -4.03,
-      -3.80, -3.56, -3.30, -3.02, -2.73, -2.42, -2.10, -1.76,
-      -1.42, -1.07, -0.72, -0.36, 0.0, 0.36, 0.72, 1.07,
-      1.42, 1.76, 2.10, 2.42, 2.73, 3.02, 3.30, 3.56,
-      3.80, 4.03, 4.23, 4.41, 4.56, 4.69, 4.79, 4.87,
-      4.92, 4.95, 4.94, 4.91, 4.85, 4.77, 4.65, 4.51,
-      4.35, 4.16, 3.94, 3.70, 3.44, 3.16, 2.86, 2.55,
-      2.22, 1.87, 1.51, 1.14, 0.77, 0.39, 0.0
-    ]
-  }
+  "type": "device_status",
+  "deviceId": "aabbccddeeff",
+  "isOnline": true,
+  "timestamp": "2026-11-08T08:30:00.000Z"
 }
 ```
 
-### 3.3 Device Status Event (`event: "device_status"`)
-Emitted when the device undergoes a connectivity change (via MQTT LWT or birth).
-
+### 4.4 Relay State Transition (`relay_state`)
+Emitted when the device confirms a relay toggle:
 ```json
 {
-  "event": "device_status",
-  "deviceId": "A0B7651234AB",
-  "timestamp": "2026-10-28T01:32:10.000Z",
-  "payload": {
-    "isOnline": false,
-    "reason": "LWT_DISCONNECT",
-    "lastSeenAt": "2026-10-28T01:32:00.000Z"
-  }
+  "type": "relay_state",
+  "deviceId": "aabbccddeeff",
+  "relayState": "OFF",
+  "timestamp": "2026-11-08T08:30:02.150Z"
 }
 ```
 
-### 3.4 Alert Trigger Event (`event: "alert"`)
-Emitted instantly whenever a monitored threshold rule is violated.
-
+### 4.5 Error Notification (`error`)
 ```json
 {
-  "event": "alert",
-  "deviceId": "A0B7651234AB",
-  "timestamp": "2026-10-28T01:32:12.000Z",
-  "payload": {
-    "eventId": "f7d2e8b0-51c3-4c91-b3b2-9a0d8e2d4f10",
-    "ruleId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-    "metric": "VOLTAGE_RMS",
-    "condition": "LESS_THAN",
-    "triggerValue": 174.50,
-    "threshold": 216.00,
-    "severity": "CRITICAL",
-    "message": "Voltage Sag Alert: Grid voltage dropped to 174.50 V (CEB limit: 216.00 V)",
-    "relayTripped": false
-  }
+  "type": "error",
+  "code": "FORBIDDEN",
+  "deviceId": "aabbccddeeff",
+  "message": "Access denied"
 }
 ```
 
-### 3.5 Subscription Confirmation (`event: "subscription_ack"`)
+### 4.6 Heartbeat Pong (`pong`)
 ```json
 {
-  "event": "subscription_ack",
-  "deviceId": "A0B7651234AB",
-  "timestamp": "2026-10-28T01:32:00.120Z",
-  "payload": {
-    "subscribedChannels": ["telemetry", "waveform", "device_status", "alert"]
-  }
-}
-```
-
-### 3.6 Error Event (`event: "error"`)
-```json
-{
-  "event": "error",
-  "timestamp": "2026-10-28T01:32:00.150Z",
-  "payload": {
-    "code": "DEVICE_NOT_FOUND",
-    "message": "User does not own or have permission to access device A0B7651234AB"
-  }
+  "type": "pong",
+  "timestamp": "2026-11-08T08:30:00.000Z"
 }
 ```
 
 ---
 
-## 4. Client Connection Lifecycle & Resilience
+## 5. WebSocket Close Codes Reference
 
-```mermaid
-stateDiagram-v2
-    [*] --> Disconnected
-    Disconnected --> Connecting: Open WebSocket w/ Token
-    Connecting --> Authenticated: Handshake 200 / Open
-    Connecting --> Disconnected: Auth Fail (Close 4401)
-    Authenticated --> Subscribed: Send 'subscribe'
-    Subscribed --> Subscribed: Receive 1Hz 'reading' & 'waveform'
-    Subscribed --> Subscribed: Ping / Pong (every 30s)
-    Subscribed --> Reconnecting: Socket Drop / Network Loss
-    Reconnecting --> Connecting: Exp Backoff (1s, 2s, 4s... max 30s)
-```
+| Code | Name | Trigger Condition |
+|:---:|---|---|
+| `1000` | Normal Closure | Client disconnected normally. |
+| `1001` | Going Away | Server graceful shutdown (`SIGTERM`/`SIGINT`). |
+| `1009` | Message Too Big | Client frame exceeded `maxPayload: 4096` bytes. |
+| `1013` | Try Again Later | Global unauthenticated socket limit (`WS_MAX_UNAUTH`, default 200) exceeded. |
+| `4401` | Unauthorized | Unauthenticated within 5s, invalid token, missing numeric `exp`, refresh user mismatch, or expired token. |
+| `4429` | Too Many Requests | Exceeded 5 connections/user, 20 concurrent connections/IP (`WS_MAX_PER_IP`), 20 msgs/sec inbound rate limit, 3 auth frames/connection, or 10 failed auths/minute (IP locked out). |
 
-1. **Exponential Backoff**: Frontends must reconnect using exponential backoff with jitter ($1\text{ s}, 2\text{ s}, 4\text{ s}, \dots, \max 30\text{ s}$) upon abrupt connection drops.
-2. **State Resynchronization**: Upon reconnecting, clients re-issue `subscribe` packets for all currently viewed devices to immediately receive the retained status and latest 1 Hz stream.
+---
+
+## 6. Differences from Previous Query-Param Spec
+
+| Aspect | Previous Spec | Current Hardened Architecture | Rationale |
+|---|---|---|---|
+| **Auth Transport** | `wss://...?token=<JWT>` in URL query param | Inbound `{ "type": "auth", "token": "..." }` first frame within 5 s | URL tokens leak into access logs, web proxies, and browser histories. First-frame auth keeps credentials inside the encrypted payload. |
+| **Origin Check** | Implicit or unrestricted | Explicit Origin verification during HTTP upgrade against `CORS_ORIGINS` (403 on forbidden) | Protects against Cross-Site WebSocket Hijacking (CSWSH) from malicious browser contexts. |
+| **Max Payload** | Unbounded | Strictly limited to 4 KB (`maxPayload: 4096`) | Prevents memory allocation DoS attacks on the Node process. |
+| **Connection Limits**| Uncapped | Max 5 connections/user, max 5 devices/socket | Prevents rogue client sessions or tab leaks from exhausting server file descriptors. |
+| **Rate Limiting** | None | 20 messages/second per connection (disconnect with 4429) | Prevents socket flooding and CPU starvation. |
+| **Token Expiry** | Validated only at connection time | Active expiry tracking via JWT `exp`; automatic 4401 close unless refreshed | Prevents revoked or expired tokens from maintaining indefinitely open streams. |
+| **Revocation** | Passive / delayed | Immediate in-process subscription drop upon membership change | Removed members lose access instantly rather than waiting for next reconnect. |
+| **Backpressure** | None | 64 KB buffered amount threshold; drop telemetry frame, terminate after 30 s | Protects API server memory when clients experience network stall or high lag. |

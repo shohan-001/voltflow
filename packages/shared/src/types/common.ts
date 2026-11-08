@@ -22,12 +22,8 @@ export type AlertSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
 
 export type AlertEventStatus = 'ACTIVE' | 'ACKNOWLEDGED' | 'CLEARED';
 
-export type TriggerSource =
-  | 'PERIODIC'
-  | 'ON_DEMAND'
-  | 'SAG_EVENT'
-  | 'SURGE_EVENT'
-  | 'OVERCURRENT_EVENT';
+// REMOVED: TriggerSource was used for waveform capture trigger events (PERIODIC, ON_DEMAND, SAG_EVENT, etc.).
+// Retired because PZEM-004T v3 communicates over 9600-baud UART Modbus-RTU and cannot sample raw ADC waveforms.
 
 export type EnergyPeriod = 'day' | 'week' | 'month';
 

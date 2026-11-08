@@ -9,11 +9,16 @@
   ],
   "scripts": {
     "dev": "npm --workspace=@smartmeter/web run dev",
+    "dev:api": "npm --workspace=@smartmeter/api run dev",
+    "test:api": "npm --workspace=@smartmeter/api run test",
+    "smoke:api": "npm --workspace=@smartmeter/api run smoke",
+    "smoke:live": "npm --workspace=@smartmeter/api run smoke:live",
+    "sim:api": "npm --workspace=@smartmeter/api run sim",
     "build": "npm --workspace=@smartmeter/web run build",
     "mobile": "npm --workspace=@smartmeter/mobile run start",
     "mobile:apk": "npm --workspace=@smartmeter/mobile run build:apk",
     "mobile:typecheck": "npm --workspace=@smartmeter/mobile run typecheck",
-    "typecheck": "npm --workspace=@smartmeter/shared run typecheck && npm --workspace=@smartmeter/web run lint && npm --workspace=@smartmeter/mobile run typecheck"
+    "typecheck": "npm --workspace=@smartmeter/shared run typecheck && npm --workspace=@smartmeter/api run typecheck && npm --workspace=@smartmeter/web run lint && npm --workspace=@smartmeter/mobile run typecheck"
   },
   "devDependencies": {},
   "msw": {

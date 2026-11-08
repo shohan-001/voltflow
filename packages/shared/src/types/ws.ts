@@ -1,31 +1,33 @@
-import { GridStatus, RelayState, TriggerSource } from './common';
+import { GridStatus, RelayState } from './common';
 
 export interface WsSubscribeMessage {
   type: 'subscribe';
   deviceId: string;
-  channels?: ('telemetry' | 'waveform' | 'device_status' | 'alert')[];
+  channels?: ('telemetry' | 'device_status' | 'alert')[];
 }
 
 export interface WsUnsubscribeMessage {
   type: 'unsubscribe';
   deviceId: string;
-  channels?: ('telemetry' | 'waveform' | 'device_status' | 'alert')[];
+  channels?: ('telemetry' | 'device_status' | 'alert')[];
 }
 
-export interface WsRequestWaveformMessage {
-  type: 'request_waveform';
-  deviceId: string;
-}
+// REMOVED: WsRequestWaveformMessage removed because PZEM-004T v3 cannot capture raw ADC waveforms.
 
 export interface WsPingMessage {
   type: 'ping';
   timestamp?: string;
 }
 
+export interface WsAuthMessage {
+  type: 'auth';
+  token: string;
+}
+
 export type WsInboundMessage =
+  | WsAuthMessage
   | WsSubscribeMessage
   | WsUnsubscribeMessage
-  | WsRequestWaveformMessage
   | WsPingMessage;
 
 export interface WsReadingPayload {
@@ -34,14 +36,17 @@ export interface WsReadingPayload {
   iRms: number;
   frequencyHz: number;
   activePowerW: number;
+  /** Magnitude-only reactive power in var (|Q| = sqrt(max(0, S^2 - P^2))) */
   reactivePowerVar: number;
   apparentPowerVa: number;
+  /** Unsigned power factor magnitude (0.000 to 1.000) */
   powerFactor: number;
   activeEnergyKwh: number;
   reactiveEnergyKvarh: number;
   relayState: RelayState;
   gridStatus: GridStatus;
   wifiRssi?: number;
+  internalTempC?: number | null;
 }
 
 export interface WsReadingEvent {
@@ -51,21 +56,7 @@ export interface WsReadingEvent {
   payload: WsReadingPayload;
 }
 
-export interface WsWaveformPayload {
-  sampleRateHz: number;
-  samplesCount: number;
-  cyclesCaptured: number;
-  triggerSource: TriggerSource;
-  voltage: number[];
-  current: number[];
-}
-
-export interface WsWaveformEvent {
-  event: 'waveform';
-  deviceId: string;
-  timestamp: string;
-  payload: WsWaveformPayload;
-}
+// REMOVED: WsWaveformPayload and WsWaveformEvent removed because PZEM hardware does not stream waveforms.
 
 export interface WsDeviceStatusPayload {
   isOnline: boolean;
@@ -99,34 +90,10 @@ export interface WsAlertEvent {
   payload: WsAlertPayload;
 }
 
-export interface WsSubscriptionAckEvent {
-  event: 'subscription_ack';
-  deviceId: string;
-  timestamp: string;
-  payload: {
-    subscribedChannels: string[];
-  };
-}
-
-export interface WsPongEvent {
-  event: 'pong';
-  timestamp: string;
-}
-
-export interface WsErrorEvent {
-  event: 'error';
-  timestamp: string;
-  payload: {
-    code: string;
-    message: string;
-  };
-}
-
 export type WsOutboundEvent =
   | WsReadingEvent
-  | WsWaveformEvent
   | WsDeviceStatusEvent
   | WsAlertEvent
-  | WsSubscriptionAckEvent
-  | WsPongEvent
-  | WsErrorEvent;
+  | { event: 'pong'; timestamp: string }
+  | { event: 'subscription_ack'; deviceId: string; timestamp: string; payload: { subscribedChannels: string[] } }
+  | { event: 'error'; message: string };

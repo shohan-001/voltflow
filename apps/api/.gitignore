@@ -1,0 +1,10 @@
+# Local apps/api ignore
+.env
+.env.*
+.env.smoke
+*.smoke
+!.env.example
+!.env.smoke.example
+certs/
+*.pem
+*.crt

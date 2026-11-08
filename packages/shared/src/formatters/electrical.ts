@@ -35,11 +35,13 @@ export function formatActivePower(
 
 /**
  * Format Reactive Power (2 decimal places).
- * e.g. -145.20 var
+ * NOTE: Magnitude-only (|Q| = sqrt(max(0, S^2 - P^2))).
+ * PZEM-004T v3 does not measure phase direction.
+ * e.g. 145.20 var
  */
 export function formatReactivePower(varPower: number | undefined | null): string {
   if (varPower === undefined || varPower === null || Number.isNaN(varPower)) return '--.-- var';
-  return `${varPower.toFixed(2)} var`;
+  return `${Math.abs(varPower).toFixed(2)} var`;
 }
 
 /**
@@ -52,24 +54,22 @@ export function formatApparentPower(va: number | undefined | null): string {
 }
 
 /**
- * Format Power Factor (3 decimal places) with quadrant direction.
- * e.g. "0.993 (Lagging)" or "0.381 (Inductive)"
+ * Format Power Factor (3 decimal places).
+ * PZEM-004T v3 reports an unsigned power factor magnitude (0.000 to 1.000).
+ * e.g. "0.993" or "0.993 (Unity)"
  */
 export function formatPowerFactor(
   pf: number | undefined | null,
   includeQuadrant = true
 ): string {
   if (pf === undefined || pf === null || Number.isNaN(pf)) return '-.---';
-  const val = Number(pf.toFixed(3));
+  const val = Number(Math.abs(pf).toFixed(3));
   if (!includeQuadrant) return val.toFixed(3);
 
-  if (Math.abs(val) >= 0.995) {
-    return `${Math.abs(val).toFixed(3)} (Unity)`;
+  if (val >= 0.995) {
+    return `${val.toFixed(3)} (Unity)`;
   }
-  if (val > 0) {
-    return `${val.toFixed(3)} (Lagging / Inductive)`;
-  }
-  return `${Math.abs(val).toFixed(3)} (Leading / Capacitive)`;
+  return `${val.toFixed(3)}`;
 }
 
 /**

@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://smartmeter.ceb.lk/schemas/waveform.schema.json",
-  "title": "MeterWaveform",
-  "description": "High-speed sampled instantaneous voltage and current waveform capture spanning ~2 mains cycles (40 ms at 50 Hz).",
+  "title": "MeterWaveform (REMOVED)",
+  "description": "REMOVED: The physical metering hardware is an ESP32 connected to a PZEM-004T v3 over 9600-baud UART Modbus-RTU. The PZEM computes RMS and power figures internally and cannot stream raw instantaneous ADC waveform sample points. Waveform sampling topics and schemas are permanently retired from the active hardware contract.",
+  "deprecated": true,
   "type": "object",
   "required": [
     "deviceId",
@@ -17,61 +18,37 @@
   "properties": {
     "deviceId": {
       "type": "string",
-      "pattern": "^[0-9A-Fa-f]{12}$",
-      "description": "Unique 12-character MAC address hex string of the ESP32."
+      "pattern": "^[0-9a-f]{12}$",
+      "description": "Unique lowercase 12-character MAC address hex string."
     },
     "timestamp": {
       "type": "string",
       "format": "date-time",
-      "description": "ISO 8601 UTC timestamp corresponding to the first sample point (t0)."
+      "description": "ISO 8601 UTC timestamp."
     },
     "sampleRateHz": {
       "type": "integer",
-      "minimum": 1000,
-      "maximum": 10000,
-      "default": 3200,
-      "description": "Sampling frequency fs in Hz (3200 Hz provides 64 samples per 20 ms 50 Hz cycle)."
+      "default": 3200
     },
     "samplesCount": {
       "type": "integer",
-      "minimum": 32,
-      "maximum": 512,
-      "default": 128,
-      "description": "Total number of synchronized instantaneous points in voltage and current arrays."
+      "default": 128
     },
     "cyclesCaptured": {
       "type": "number",
-      "minimum": 1.0,
-      "maximum": 5.0,
-      "default": 2.0,
-      "description": "Number of complete 50 Hz grid cycles captured in this buffer."
+      "default": 2.0
     },
     "triggerSource": {
       "type": "string",
-      "enum": ["PERIODIC", "ON_DEMAND", "SAG_EVENT", "SURGE_EVENT", "OVERCURRENT_EVENT"],
-      "description": "Originating event that prompted waveform transmission."
+      "enum": ["PERIODIC", "ON_DEMAND", "SAG_EVENT", "SURGE_EVENT", "OVERCURRENT_EVENT"]
     },
     "voltage": {
       "type": "array",
-      "description": "Instantaneous voltage samples in Volts (V), floating-point with 2 decimal precision.",
-      "items": {
-        "type": "number",
-        "minimum": -500.0,
-        "maximum": 500.0
-      },
-      "minItems": 32,
-      "maxItems": 512
+      "items": { "type": "number" }
     },
     "current": {
       "type": "array",
-      "description": "Synchronized instantaneous current samples in Amperes (A), floating-point with 3 decimal precision.",
-      "items": {
-        "type": "number",
-        "minimum": -35.0,
-        "maximum": 35.0
-      },
-      "minItems": 32,
-      "maxItems": 512
+      "items": { "type": "number" }
     }
   },
   "additionalProperties": false

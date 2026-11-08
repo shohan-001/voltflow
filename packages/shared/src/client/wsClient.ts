@@ -4,7 +4,6 @@ import {
   WsInboundMessage,
   WsOutboundEvent,
   WsReadingEvent,
-  WsWaveformEvent,
 } from '../types/ws';
 
 export type WsConnectionStatus = 'CONNECTING' | 'CONNECTED' | 'DISCONNECTED' | 'RECONNECTING';
@@ -17,7 +16,7 @@ export interface WsClientOptions {
   pingIntervalMs?: number;
   onStatusChange?: (status: WsConnectionStatus) => void;
   onReading?: (event: WsReadingEvent) => void;
-  onWaveform?: (event: WsWaveformEvent) => void;
+  // REMOVED: onWaveform handler removed because PZEM hardware does not stream waveforms.
   onDeviceStatus?: (event: WsDeviceStatusEvent) => void;
   onAlert?: (event: WsAlertEvent) => void;
   onError?: (error: unknown) => void;
@@ -91,7 +90,7 @@ export class SmartMeterWsClient {
 
   public subscribe(
     deviceId: string,
-    channels: ('telemetry' | 'waveform' | 'device_status' | 'alert')[] = [
+    channels: ('telemetry' | 'device_status' | 'alert')[] = [
       'telemetry',
       'device_status',
       'alert',
@@ -113,7 +112,7 @@ export class SmartMeterWsClient {
 
   public unsubscribe(
     deviceId: string,
-    channels?: ('telemetry' | 'waveform' | 'device_status' | 'alert')[]
+    channels?: ('telemetry' | 'device_status' | 'alert')[]
   ): void {
     if (channels) {
       const set = this.activeSubscriptions.get(deviceId);
@@ -132,12 +131,7 @@ export class SmartMeterWsClient {
     });
   }
 
-  public requestWaveform(deviceId: string): void {
-    this.send({
-      type: 'request_waveform',
-      deviceId,
-    });
-  }
+  // REMOVED: requestWaveform removed because PZEM hardware does not support instantaneous ADC waveform point captures.
 
   public send(message: WsInboundMessage): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -196,7 +190,6 @@ export class SmartMeterWsClient {
         deviceId,
         channels: Array.from(channelSet) as (
           | 'telemetry'
-          | 'waveform'
           | 'device_status'
           | 'alert'
         )[],
@@ -208,9 +201,6 @@ export class SmartMeterWsClient {
     switch (data.event) {
       case 'reading':
         this.options.onReading?.(data);
-        break;
-      case 'waveform':
-        this.options.onWaveform?.(data);
         break;
       case 'device_status':
         this.options.onDeviceStatus?.(data);

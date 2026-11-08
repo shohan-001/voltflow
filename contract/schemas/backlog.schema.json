@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://smartmeter.ceb.lk/schemas/backlog.schema.json",
-  "title": "MeterBacklogBatch",
-  "description": "Batched array of historical 1 Hz telemetry records stored to micro-SD during network outages, flushed upon reconnection.",
+  "title": "MeterBacklogBatch (PHASE 2 - OPTIONAL)",
+  "description": "PHASE 2 (OPTIONAL): Offline micro-SD card backlog recovery protocol for network dropouts. In Phase 1, the ESP32 streams telemetry live over TLS MQTT when connected. Micro-SD cards record local CSV logs with DS3231 RTC timestamps. Batch flushing over MQTT to meters/{deviceId}/backlog is scheduled for Phase 2 implementation.",
   "type": "object",
   "required": [
     "deviceId",
@@ -15,8 +15,8 @@
   "properties": {
     "deviceId": {
       "type": "string",
-      "pattern": "^[0-9A-Fa-f]{12}$",
-      "description": "Unique 12-character MAC address hex string of the ESP32."
+      "pattern": "^[0-9a-f]{12}$",
+      "description": "Unique lowercase 12-character MAC address hex string of the ESP32."
     },
     "batchId": {
       "type": "string",
@@ -37,7 +37,7 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 120,
-      "description": "Number of records in this batch (typically 60 to 120 per payload to stay well within MQTT MTU)."
+      "description": "Number of records in this batch."
     },
     "records": {
       "type": "array",
@@ -46,84 +46,34 @@
         "type": "object",
         "required": [
           "seq",
-          "rtcTimestamp",
-          "vRms",
-          "iRms",
-          "frequencyHz",
-          "activePowerW",
-          "reactivePowerVar",
-          "apparentPowerVa",
-          "powerFactor",
-          "activeEnergyKwh",
-          "reactiveEnergyKvarh",
-          "relayState"
+          "ts",
+          "voltage",
+          "current",
+          "frequency",
+          "active_power",
+          "apparent_power",
+          "reactive_power",
+          "power_factor",
+          "active_energy",
+          "reactive_energy",
+          "relay"
         ],
         "properties": {
-          "seq": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 4294967295,
-            "description": "Monotonically increasing sequence number recorded at sampling time."
-          },
-          "rtcTimestamp": {
-            "type": "string",
-            "format": "date-time",
-            "description": "ISO 8601 UTC timestamp provided by the hardware DS3231 RTC."
-          },
-          "vRms": {
-            "type": "number",
-            "minimum": 0.0,
-            "maximum": 350.0
-          },
-          "iRms": {
-            "type": "number",
-            "minimum": 0.0,
-            "maximum": 25.0
-          },
-          "frequencyHz": {
-            "type": "number",
-            "minimum": 40.0,
-            "maximum": 70.0
-          },
-          "activePowerW": {
-            "type": "number",
-            "minimum": -4500.0,
-            "maximum": 4500.0
-          },
-          "reactivePowerVar": {
-            "type": "number",
-            "minimum": -4500.0,
-            "maximum": 4500.0
-          },
-          "apparentPowerVa": {
-            "type": "number",
-            "minimum": 0.0,
-            "maximum": 5500.0
-          },
-          "powerFactor": {
-            "type": "number",
-            "minimum": -1.0,
-            "maximum": 1.0
-          },
-          "activeEnergyKwh": {
-            "type": "number",
-            "minimum": 0.0,
-            "maximum": 999999.9999
-          },
-          "reactiveEnergyKvarh": {
-            "type": "number",
-            "minimum": 0.0,
-            "maximum": 999999.9999
-          },
-          "relayState": {
-            "type": "string",
-            "enum": ["ON", "OFF"]
-          }
+          "seq": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+          "ts": { "type": "integer", "minimum": 1700000000 },
+          "voltage": { "type": "number", "minimum": 0.0, "maximum": 350.0 },
+          "current": { "type": "number", "minimum": 0.0, "maximum": 25.0 },
+          "frequency": { "type": "number", "minimum": 40.0, "maximum": 70.0 },
+          "active_power": { "type": "number", "minimum": -4500.0, "maximum": 4500.0 },
+          "apparent_power": { "type": "number", "minimum": 0.0, "maximum": 5500.0 },
+          "reactive_power": { "type": "number", "minimum": 0.0, "maximum": 4500.0 },
+          "power_factor": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "active_energy": { "type": "number", "minimum": 0.0, "maximum": 999999.9999 },
+          "reactive_energy": { "type": "number", "minimum": 0.0, "maximum": 999999.9999 },
+          "relay": { "type": "string", "enum": ["ON", "OFF"] }
         },
         "additionalProperties": false
-      },
-      "minItems": 1,
-      "maxItems": 120
+      }
     }
   },
   "additionalProperties": false

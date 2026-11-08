@@ -1,0 +1,38 @@
+{
+  "name": "@smartmeter/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke": "tsx scripts/smoke.ts",
+    "smoke:live": "tsx scripts/smoke-live.ts",
+    "sim": "tsx scripts/simulator.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.1",
+    "@fastify/helmet": "^13.0.0",
+    "@fastify/rate-limit": "^10.0.1",
+    "@fastify/websocket": "^11.3.7",
+    "@smartmeter/shared": "*",
+    "@supabase/supabase-js": "^2.46.1",
+    "fastify": "^5.0.0",
+    "mqtt": "^5.16.1",
+    "pino": "^9.5.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/ws": "^8.18.2",
+    "aedes": "^1.2.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.4"
+  }
+}

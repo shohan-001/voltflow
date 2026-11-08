@@ -1,125 +1,107 @@
 openapi: 3.1.0
 info:
-  title: Smart Energy Meter Cloud API
-  version: 1.0.0
+  title: VoltFlow Smart Energy Meter Cloud API
+  version: 2.0.0
   description: >
-    Production REST API specification for the ESP32-based Smart Energy Meter for Wall Outlets
+    Production REST API specification for the VoltFlow Smart Energy Meter for Wall Outlets
     (230 V / 50 Hz Sri Lanka CEB/LECO grid, up to 4000 W capacity).
-    Serves the React Web Dashboard and Expo Mobile App.
-  contact:
-    name: Smart Energy Meter Team
-    email: dev-team@smartmeter.ceb.lk
+    Operated by a Fastify backend paired with Supabase PostgreSQL and a private TLS MQTT broker (port 8883).
+    Hardware frontend: ESP32 + PZEM-004T v3 (9600-baud UART Modbus-RTU).
+contact:
+  name: VoltFlow Engineering Team
+  email: dev-team@smartmeter.ceb.lk
 servers:
   - url: https://api.smartmeter.ceb.lk
     description: Production Cloud Gateway
   - url: http://localhost:4000
-    description: Local Development Server
+    description: Local Fastify Development Server
 
 security:
   - BearerAuth: []
 
 paths:
+  /healthz:
+    get:
+      summary: Service liveness and dependency status probe
+      description: Returns service status and real-time MQTT broker connectivity without disclosing sensitive credentials.
+      tags: [System]
+      security: []
+      responses:
+        '200':
+          description: Service operational
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, timestamp, mqtt]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: voltflow-cloud-api
+                  timestamp:
+                    type: string
+                    format: date-time
+                  mqtt:
+                    type: object
+                    required: [connected, devicesSeen]
+                    properties:
+                      connected:
+                        type: boolean
+                        example: true
+                      devicesSeen:
+                        type: integer
+                        example: 3
+
   # ============================================================================
   # AUTHENTICATION
   # ============================================================================
   /api/v1/auth/register:
     post:
-      summary: Register a new user account
-      description: Creates a user account with email and password.
-      security: []
+      summary: Register a new user account mediated by physical device claim code
+      description: >
+        Backend-mediated registration endpoint. Public Supabase sign-ups are disabled in Auth settings.
+        The backend verifies the supplied claim code against the secret hash stored in `device_secrets`
+        using constant-time comparison (`crypto.timingSafeEqual`).
+        Enforces strict rate-limiting per client IP and per `deviceId` (e.g. max 5 attempts per 15 min).
+        Upon validation, creates the user in Supabase Auth via the admin API (`auth.admin.createUser`)
+        and atomically registers the user as device owner or applicant via `join_device()`.
       tags: [Authentication]
+      security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [email, password, fullName]
-              properties:
-                email:
-                  type: string
-                  format: email
-                  example: student@university.ac.lk
-                password:
-                  type: string
-                  minLength: 8
-                  example: SuperSecretPass123!
-                fullName:
-                  type: string
-                  example: Kasun Perera
+              $ref: '#/components/schemas/RegisterRequest'
       responses:
         '201':
-          description: User created successfully
+          description: User registered successfully and device claimed or queued
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthResponse'
+                $ref: '#/components/schemas/RegisterResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '409':
-          $ref: '#/components/responses/Conflict'
-
-  /api/v1/auth/login:
-    post:
-      summary: User login
-      description: Authenticate using email and password, returning JWT access & refresh tokens.
-      security: []
-      tags: [Authentication]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, password]
-              properties:
-                email:
-                  type: string
-                  format: email
-                  example: student@university.ac.lk
-                password:
-                  type: string
-                  example: SuperSecretPass123!
-      responses:
-        '200':
-          description: Authentication successful
+        '403':
+          description: Invalid claim code or device rejected
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /api/v1/auth/refresh:
-    post:
-      summary: Refresh access token
-      description: Issues a new short-lived access token using a valid refresh token.
-      security: []
-      tags: [Authentication]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [refreshToken]
-              properties:
-                refreshToken:
-                  type: string
-                  example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-      responses:
-        '200':
-          description: Token refreshed
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded for this IP or device
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenPair'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                $ref: '#/components/schemas/ErrorResponse'
 
   /api/v1/auth/me:
     get:
       summary: Get current authenticated user profile
+      description: Returns the user profile for the authenticated Supabase user session.
       tags: [Authentication]
       responses:
         '200':
@@ -131,8 +113,12 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  # NOTE: User login, session refresh, and logout are handled directly
+  # by Supabase Auth client SDK (supabase.auth.signInWithPassword(), supabase.auth.refreshSession()).
+  # Clients pass the resulting Supabase JWT in the `Authorization: Bearer <token>` header.
+
   # ============================================================================
-  # DEVICES
+  # DEVICES & MEMBERSHIP
   # ============================================================================
   /api/v1/devices:
     get:
@@ -140,53 +126,48 @@ paths:
       tags: [Devices]
       responses:
         '200':
-          description: List of claimed devices
+          description: List of claimed devices accessible by current user
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Device'
+                  oneOf:
+                    - $ref: '#/components/schemas/Device'
+                    - $ref: '#/components/schemas/MinimalDeviceMembership'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /api/v1/devices/claim:
+  /api/v1/devices/join:
     post:
-      summary: Claim a new meter to the user's account
+      summary: Join or claim a meter using its MAC and secret claim code
+      description: >
+        Users sign up to a device using the deviceId (lowercase 12-hex MAC) and the secret claim code printed on the hardware.
+        The first user to successfully claim the device becomes the 'owner' with 'active' status.
+        Subsequent users are registered as 'member' with 'pending' status until approved by the owner.
+        A default cap of 5 members (including owner) is enforced per device.
       tags: [Devices]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [deviceId, claimCode, customName]
-              properties:
-                deviceId:
-                  type: string
-                  pattern: '^[0-9A-Fa-f]{12}$'
-                  example: A0B7651234AB
-                claimCode:
-                  type: string
-                  example: '883921'
-                  description: 6-digit claim PIN printed on meter label or LCD
-                customName:
-                  type: string
-                  example: Living Room Outlet 1
-                locationTag:
-                  type: string
-                  example: Living Room
+              $ref: '#/components/schemas/JoinDeviceRequest'
       responses:
-        '201':
-          description: Device claimed successfully
+        '200':
+          description: Device joined successfully (or pending approval)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Device'
+                $ref: '#/components/schemas/JoinDeviceResponse'
+        '400':
+          description: Invalid claim code or member cap exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: Device not found or invalid claim code
-        '409':
-          description: Device is already claimed by another user
+          description: Device not found
 
   /api/v1/devices/{deviceId}:
     parameters:
@@ -205,25 +186,14 @@ paths:
           $ref: '#/components/responses/NotFound'
 
     patch:
-      summary: Rename device or update settings
+      summary: Rename device or update local settings
       tags: [Devices]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                customName:
-                  type: string
-                  example: Kitchen Microwave Socket
-                locationTag:
-                  type: string
-                  example: Kitchen
-                tariffPerKwhLkr:
-                  type: number
-                  example: 50.00
-                  description: Electricity unit rate in Sri Lankan Rupees (LKR)
+              $ref: '#/components/schemas/UpdateDeviceRequest'
       responses:
         '200':
           description: Device updated
@@ -243,54 +213,252 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/devices/{deviceId}/members:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+    get:
+      summary: List all active and pending members of a device
+      description: Accessible only to approved members and the owner of the device.
+      tags: [Devices]
+      responses:
+        '200':
+          description: List of members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeviceMember'
+        '403':
+          description: Forbidden - not a member of this device
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/devices/{deviceId}/members/{userId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      summary: Approve a pending user join request
+      description: Only the device owner may approve pending members.
+      tags: [Devices]
+      responses:
+        '200':
+          description: Member approved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Member request approved successfully
+        '400':
+          description: Member cap exceeded
+        '403':
+          description: Forbidden - Owner role required
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/devices/{deviceId}/members/{userId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      summary: Reject a pending user join request
+      description: Only the device owner may reject pending members.
+      tags: [Devices]
+      responses:
+        '200':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Member request rejected
+        '403':
+          description: Forbidden - Owner role required
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/devices/{deviceId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      summary: Remove a member or leave a device
+      description: The owner can remove any member; members can remove themselves.
+      tags: [Devices]
+      responses:
+        '200':
+          description: Member successfully removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Member removed successfully
+        '403':
+          description: Forbidden
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/devices/{deviceId}/claim-code/rotate:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+    post:
+      summary: Rotate physical device claim code (Owner only)
+      description: Generates a new random claim code, updates HMAC-SHA256 secret hash, and returns the plaintext claim code ONCE.
+      tags: [Devices]
+      responses:
+        '200':
+          description: Claim code rotated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceId, claimCode, message]
+                properties:
+                  deviceId:
+                    type: string
+                    example: 'd98a77120bff'
+                  claimCode:
+                    type: string
+                    example: '4M6K8-9PQ2Z'
+                  message:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Only the approved device owner may rotate the claim code
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/v1/devices/{deviceId}/relay:
     parameters:
       - $ref: '#/components/parameters/DeviceIdParam'
     post:
       summary: Remotely toggle the 16 A outlet socket relay
+      description: >
+        Fastify checks that the calling user is an approved owner or member of this device,
+        verifies that the device is online and no command is in flight, then publishes an actuation command
+        ('ON' or 'OFF') to meters/{deviceId}/cmd/relay and awaits device confirmation.
       tags: [Devices]
+      security:
+        - BearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [relayState]
-              properties:
-                relayState:
-                  type: string
-                  enum: [ON, OFF]
-                  example: ON
+              $ref: '#/components/schemas/RelayControlRequest'
       responses:
         '200':
-          description: Relay command acknowledged and queued via MQTT
+          description: Relay actuation confirmed by physical meter
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    example: true
-                  commandId:
-                    type: string
-                    format: uuid
-                  targetState:
-                    type: string
-                    enum: [ON, OFF]
+                $ref: '#/components/schemas/RelayCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - Approved device membership required to actuate relay
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Device offline or command already in flight
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          description: Failed to publish command to MQTT broker
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Device did not confirm relay actuation within timeout window
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/devices/{deviceId}/relay-commands:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+    get:
+      summary: Fetch audit log of remote relay actuation commands
+      description: Approved device members can inspect the historical audit trail of relay commands.
+      tags: [Devices]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Relay commands audit list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelayCommandAuditListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - Approved membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   # ============================================================================
-  # TELEMETRY & READINGS
+  # TELEMETRY & HISTORICAL READINGS
   # ============================================================================
   /api/v1/devices/{deviceId}/readings/latest:
     parameters:
       - $ref: '#/components/parameters/DeviceIdParam'
     get:
-      summary: Get latest 1 Hz electrical telemetry reading
+      summary: Fetch the most recent 1 Hz telemetry reading from Supabase
       tags: [Telemetry]
       responses:
         '200':
-          description: Most recent 10-parameter telemetry snapshot
+          description: Latest telemetry record
           content:
             application/json:
               schema:
@@ -307,81 +475,31 @@ paths:
         schema:
           type: string
           format: date-time
-        example: '2026-10-27T00:00:00Z'
       - name: to
         in: query
         required: true
         schema:
           type: string
           format: date-time
-        example: '2026-10-28T00:00:00Z'
       - name: bucket
         in: query
         required: false
-        description: Aggregation bucket resolution. Default is '1m'.
         schema:
           type: string
           enum: [raw, 1m, 5m, 1h, 1d]
-          default: 1m
-      - name: metrics
-        in: query
-        required: false
-        description: Comma-separated list of metrics to return.
-        schema:
-          type: string
-        example: 'vRms,iRms,activePowerW,powerFactor'
+          default: 1h
     get:
-      summary: Query historical time-series data aggregated via TimescaleDB
+      summary: Query historical telemetry aggregated into time buckets
       tags: [Telemetry]
       responses:
         '200':
-          description: Historical time-series points
+          description: Bucket-aggregated historical telemetry
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HistoryResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
-
-  # ============================================================================
-  # WAVEFORMS
-  # ============================================================================
-  /api/v1/devices/{deviceId}/waveform/latest:
-    parameters:
-      - $ref: '#/components/parameters/DeviceIdParam'
-    get:
-      summary: Get latest captured 128-sample voltage & current waveform (~2 cycles at 50 Hz)
-      tags: [Waveform]
-      responses:
-        '200':
-          description: Latest dual-trace instantaneous waveform
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WaveformCapture'
-        '404':
-          $ref: '#/components/responses/NotFound'
-
-  /api/v1/devices/{deviceId}/waveform/request:
-    parameters:
-      - $ref: '#/components/parameters/DeviceIdParam'
-    post:
-      summary: Trigger an on-demand waveform capture on the physical meter
-      tags: [Waveform]
-      responses:
-        '202':
-          description: Waveform capture command dispatched to ESP32
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  commandId:
-                    type: string
-                    format: uuid
-                  message:
-                    type: string
-                    example: 'Waveform capture requested'
 
   # ============================================================================
   # ENERGY ANALYTICS & SUMMARIES
@@ -391,7 +509,7 @@ paths:
       - $ref: '#/components/parameters/DeviceIdParam'
       - name: period
         in: query
-        required: true
+        required: false
         schema:
           type: string
           enum: [day, week, month]
@@ -402,30 +520,29 @@ paths:
         schema:
           type: string
           default: Asia/Colombo
-        example: Asia/Colombo
     get:
-      summary: Get energy consumption, peak power, and estimated cost summary
-      tags: [Energy Analytics]
+      summary: Get consolidated energy consumption, peak demand, and billing estimates
+      tags: [Energy]
       responses:
         '200':
-          description: Energy usage and billing summary
+          description: Periodic energy summary
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnergySummaryResponse'
 
   # ============================================================================
-  # ALERTS & RULES
+  # ALERTS & THRESHOLD RULES
   # ============================================================================
   /api/v1/devices/{deviceId}/alerts/rules:
     parameters:
       - $ref: '#/components/parameters/DeviceIdParam'
     get:
-      summary: List all threshold alert rules configured for this device
+      summary: List all alert rules configured for a meter
       tags: [Alerts]
       responses:
         '200':
-          description: List of alert rules
+          description: List of rules
           content:
             application/json:
               schema:
@@ -444,7 +561,7 @@ paths:
               $ref: '#/components/schemas/CreateAlertRuleRequest'
       responses:
         '201':
-          description: Alert rule created
+          description: Rule created
           content:
             application/json:
               schema:
@@ -470,7 +587,7 @@ paths:
               $ref: '#/components/schemas/UpdateAlertRuleRequest'
       responses:
         '200':
-          description: Alert rule updated
+          description: Rule updated
           content:
             application/json:
               schema:
@@ -483,13 +600,13 @@ paths:
       tags: [Alerts]
       responses:
         '204':
-          description: Alert rule removed
+          description: Rule deleted
         '404':
           $ref: '#/components/responses/NotFound'
 
   /api/v1/alerts/events:
     get:
-      summary: Query triggered alert events across devices
+      summary: Fetch alert excursion events log
       tags: [Alerts]
       parameters:
         - name: deviceId
@@ -497,6 +614,7 @@ paths:
           required: false
           schema:
             type: string
+            pattern: '^[0-9a-f]{12}$'
         - name: status
           in: query
           required: false
@@ -511,7 +629,7 @@ paths:
             default: 50
       responses:
         '200':
-          description: List of triggered alert events
+          description: List of alert events
           content:
             application/json:
               schema:
@@ -528,7 +646,7 @@ paths:
           type: string
           format: uuid
     post:
-      summary: Acknowledge an alert incident
+      summary: Acknowledge an active grid excursion event
       tags: [Alerts]
       responses:
         '200':
@@ -543,6 +661,24 @@ paths:
   # ============================================================================
   # REPORTS & EXPORTS
   # ============================================================================
+  /api/v1/devices/{deviceId}/reports:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+    get:
+      summary: List generated reports for a device
+      tags: [Reports]
+      responses:
+        '200':
+          description: List of reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportJob'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/v1/devices/{deviceId}/reports/generate:
     parameters:
       - $ref: '#/components/parameters/DeviceIdParam'
@@ -622,14 +758,11 @@ paths:
             Content-Disposition:
               schema:
                 type: string
-                example: attachment; filename="energy_meter_export_A0B7651234AB.csv"
+                example: attachment; filename="energy_meter_export_a0b7651234ab.csv"
           content:
             text/csv:
               schema:
                 type: string
-                example: |
-                  timestamp,v_rms,i_rms,freq_hz,p_active_w,q_reactive_var,s_apparent_va,pf,e_active_kwh,e_reactive_kvarh
-                  2026-10-28T00:00:00Z,230.45,5.218,49.98,1201.50,-145.20,1210.24,0.993,14.2853,1.4521
 
   # ============================================================================
   # ADMIN MANAGEMENT
@@ -662,9 +795,86 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Device'
+                  $ref: '#/components/schemas/AdminDeviceSummary'
         '403':
           description: Forbidden - Admin role required
+
+    post:
+      summary: Register a newly provisioned meter and generate its claim code (Admin only)
+      description: Admin enters MAC address; server generates secret claim PIN and sets maxMembers.
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRegisterDeviceRequest'
+      responses:
+        '201':
+          description: Device provisioned and claim code generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRegisterDeviceResponse'
+        '400':
+          description: Invalid deviceId format or already registered
+        '403':
+          description: Forbidden - Admin role required
+
+  /api/v1/admin/devices/{deviceId}:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+    patch:
+      summary: Update admin settings for a device, including maxMembers cap (Admin only)
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateDeviceRequest'
+      responses:
+        '200':
+          description: Device updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUpdateDeviceResponse'
+        '403':
+          description: Forbidden - Admin role required
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/devices/{deviceId}/claim-code/rotate:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+    post:
+      summary: Force rotate physical device claim code (Admin only)
+      description: Administrator forces rotation of a device's claim code (e.g. lost code or compromise). Returns new plaintext code ONCE.
+      tags: [Admin]
+      responses:
+        '200':
+          description: Claim code rotated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceId, claimCode, message]
+                properties:
+                  deviceId:
+                    type: string
+                    example: 'd98a77120bff'
+                  claimCode:
+                    type: string
+                    example: '4M6K8-9PQ2Z'
+                  message:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - Admin role required
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 # ==============================================================================
 # COMPONENTS
@@ -675,7 +885,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Enter JWT Bearer token issued during login/register.
+      description: Supabase JWT Bearer token passed in the Authorization header (Authorization: Bearer <token>).
 
   parameters:
     DeviceIdParam:
@@ -684,8 +894,8 @@ components:
       required: true
       schema:
         type: string
-        pattern: '^[0-9A-Fa-f]{12}$'
-      example: A0B7651234AB
+        pattern: '^[0-9a-f]{12}$'
+      example: a0b7651234ab
 
   responses:
     BadRequest:
@@ -714,17 +924,45 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
-    TokenPair:
+    RegisterRequest:
       type: object
-      required: [accessToken, refreshToken, expiresIn]
+      required: [email, password, fullName, deviceId, claimCode]
       properties:
-        accessToken:
+        email:
           type: string
-        refreshToken:
+          format: email
+          example: kasun@university.ac.lk
+        password:
           type: string
-        expiresIn:
-          type: integer
-          example: 3600
+          format: password
+          minLength: 8
+          example: SecurePass123!
+        fullName:
+          type: string
+          example: Kasun Perera
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+          example: a0b7651234ab
+        claimCode:
+          type: string
+          description: Secret claim code printed on the physical device enclosure
+          example: VF-9281-KL82
+      additionalProperties: false
+
+    RegisterResponse:
+      type: object
+      required: [userId, status]
+      properties:
+        userId:
+          type: string
+          format: uuid
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        status:
+          type: string
+          enum: [owner, pending]
+          example: owner
+      additionalProperties: false
 
     UserProfile:
       type: object
@@ -746,23 +984,14 @@ components:
           type: string
           format: date-time
 
-    AuthResponse:
-      type: object
-      required: [user, tokens]
-      properties:
-        user:
-          $ref: '#/components/schemas/UserProfile'
-        tokens:
-          $ref: '#/components/schemas/TokenPair'
-
     Device:
       type: object
       required: [deviceId, customName, isOnline, relayState, claimedAt]
       properties:
         deviceId:
           type: string
-          pattern: '^[0-9A-Fa-f]{12}$'
-          example: A0B7651234AB
+          pattern: '^[0-9a-f]{12}$'
+          example: a0b7651234ab
         customName:
           type: string
           example: Main Outlet - Living Room
@@ -791,6 +1020,308 @@ components:
         tariffPerKwhLkr:
           type: number
           example: 50.00
+        maxMembers:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 5
+          example: 5
+        memberRole:
+          type: string
+          enum: [owner, member]
+        memberStatus:
+          type: string
+          enum: [approved, pending, rejected, active]
+
+    MinimalDeviceMembership:
+      type: object
+      description: Minimal device identity returned for pending or rejected memberships to avoid leaking metadata.
+      required: [deviceId, memberRole, memberStatus]
+      properties:
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+          example: 'd98a77120bff'
+        memberRole:
+          type: string
+          enum: [owner, member]
+          example: 'member'
+        memberStatus:
+          type: string
+          enum: [pending, rejected]
+          example: 'pending'
+
+    DeviceMember:
+      type: object
+      required: [userId, deviceId, email, role, status, joinedAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [owner, member]
+        status:
+          type: string
+          enum: [approved, pending, rejected]
+        joinedAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        decidedBy:
+          type: string
+          format: uuid
+          nullable: true
+
+    JoinDeviceRequest:
+      type: object
+      required: [deviceId, claimCode]
+      properties:
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+          example: a0b7651234ab
+        claimCode:
+          type: string
+          example: '883921'
+          description: Secret claim code printed on the physical meter
+
+    JoinDeviceResponse:
+      type: object
+      required: [deviceId, role, status, message]
+      properties:
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+        role:
+          type: string
+          enum: [owner, member]
+        status:
+          type: string
+          enum: [approved, pending]
+        message:
+          type: string
+          example: 'Device claimed as owner'
+
+    UpdateDeviceRequest:
+      type: object
+      properties:
+        customName:
+          type: string
+          example: Kitchen Microwave Socket
+        locationTag:
+          type: string
+          example: Kitchen
+        tariffPerKwhLkr:
+          type: number
+          example: 50.00
+
+    RelayControlRequest:
+      type: object
+      required: [relayState]
+      properties:
+        relayState:
+          type: string
+          enum: [ON, OFF]
+
+    RelayCommandResponse:
+      type: object
+      required: [deviceId, relayState, status, latencyMs]
+      properties:
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+        relayState:
+          type: string
+          enum: [ON, OFF]
+        status:
+          type: string
+          enum: [confirmed]
+        latencyMs:
+          type: integer
+          minimum: 0
+
+    RelayCommandAuditItem:
+      type: object
+      required: [id, deviceId, target, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+        requestedBy:
+          type: string
+          format: uuid
+          nullable: true
+        target:
+          type: string
+          enum: [ON, OFF]
+        status:
+          type: string
+          enum: [requested, confirmed, timeout, failed]
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    RelayCommandAuditListResponse:
+      type: object
+      required: [commands]
+      properties:
+        commands:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelayCommandAuditItem'
+
+    AdminRegisterDeviceRequest:
+      type: object
+      required: [deviceId]
+      properties:
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+          example: a0b7651234ab
+        customName:
+          type: string
+          example: Workshop Outlet 1
+        locationTag:
+          type: string
+          example: Workshop
+        maxMembers:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 5
+
+    AdminRegisterDeviceResponse:
+      type: object
+      required: [deviceId, claimCode, customName, maxMembers, createdAt]
+      properties:
+        deviceId:
+          type: string
+        claimCode:
+          type: string
+          example: '23456-789AB'
+        customName:
+          type: string
+          example: Workshop Outlet 1
+        locationTag:
+          type: string
+          nullable: true
+        tariffPerKwhLkr:
+          type: number
+          example: 42.0
+        maxMembers:
+          type: integer
+          example: 5
+        createdAt:
+          type: string
+          format: date-time
+
+    AdminUpdateDeviceRequest:
+      type: object
+      properties:
+        maxMembers:
+          type: integer
+          minimum: 1
+          maximum: 100
+        customName:
+          type: string
+        locationTag:
+          type: string
+        tariffPerKwhLkr:
+          type: number
+
+    AdminDeviceSummary:
+      type: object
+      required:
+        - deviceId
+        - customName
+        - tariffPerKwhLkr
+        - maxMembers
+        - memberCount
+        - online
+        - relayState
+      properties:
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+        customName:
+          type: string
+        locationTag:
+          type: string
+          nullable: true
+        tariffPerKwhLkr:
+          type: number
+        maxMembers:
+          type: integer
+        memberCount:
+          type: integer
+        ownerId:
+          type: string
+          format: uuid
+          nullable: true
+        ownerEmail:
+          type: string
+          format: email
+          nullable: true
+        ownerName:
+          type: string
+          nullable: true
+        online:
+          type: boolean
+        relayState:
+          type: string
+          enum: [ON, OFF]
+        lastSeenAt:
+          type: string
+          format: date-time
+          nullable: true
+        claimedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    AdminUpdateDeviceResponse:
+      type: object
+      required: [deviceId]
+      properties:
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+        customName:
+          type: string
+        locationTag:
+          type: string
+          nullable: true
+        tariffPerKwhLkr:
+          type: number
+        maxMembers:
+          type: integer
+        online:
+          type: boolean
+        relayState:
+          type: string
+          enum: [ON, OFF]
+        updatedAt:
+          type: string
+          format: date-time
 
     TelemetryReading:
       type: object
@@ -812,8 +1343,8 @@ components:
       properties:
         deviceId:
           type: string
-          pattern: '^[0-9A-Fa-f]{12}$'
-          example: A0B7651234AB
+          pattern: '^[0-9a-f]{12}$'
+          example: a0b7651234ab
         timestamp:
           type: string
           format: date-time
@@ -839,16 +1370,18 @@ components:
           description: Active Power in Watts (2 decimals)
         reactivePowerVar:
           type: number
-          example: -145.20
-          description: Reactive Power in var (2 decimals)
+          example: 145.20
+          description: Reactive Power in var (magnitude-only: |Q| = sqrt(max(0, S^2 - P^2)))
         apparentPowerVa:
           type: number
           example: 1210.24
           description: Apparent Power in VA (2 decimals)
         powerFactor:
           type: number
+          minimum: 0.0
+          maximum: 1.0
           example: 0.993
-          description: Power factor dimensionless (3 decimals)
+          description: Unsigned power factor magnitude (0.000 to 1.000)
         activeEnergyKwh:
           type: number
           example: 14.2853
@@ -865,51 +1398,15 @@ components:
           type: string
           enum: [NORMAL, VOLTAGE_SAG, VOLTAGE_SURGE, OVER_FREQUENCY, UNDER_FREQUENCY, OVERCURRENT, OVERLOAD]
           example: NORMAL
-
-    WaveformCapture:
-      type: object
-      required:
-        - deviceId
-        - timestamp
-        - sampleRateHz
-        - samplesCount
-        - cyclesCaptured
-        - triggerSource
-        - voltage
-        - current
-      properties:
-        deviceId:
-          type: string
-          pattern: '^[0-9A-Fa-f]{12}$'
-          example: A0B7651234AB
-        timestamp:
-          type: string
-          format: date-time
-        sampleRateHz:
+        wifiRssi:
           type: integer
-          example: 3200
-        samplesCount:
-          type: integer
-          example: 128
-        cyclesCaptured:
+          example: -58
+          description: Optional Wi-Fi signal strength in dBm
+        internalTempC:
           type: number
-          example: 2.0
-        triggerSource:
-          type: string
-          enum: [PERIODIC, ON_DEMAND, SAG_EVENT, SURGE_EVENT, OVERCURRENT_EVENT]
-          example: PERIODIC
-        voltage:
-          type: array
-          items:
-            type: number
-          minItems: 128
-          maxItems: 128
-        current:
-          type: array
-          items:
-            type: number
-          minItems: 128
-          maxItems: 128
+          nullable: true
+          example: 32.5
+          description: Optional / nullable internal enclosure temperature in Celsius
 
     HistoryBucketItem:
       type: object

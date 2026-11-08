@@ -1,0 +1,125 @@
+import { z } from 'zod';
+
+export const EnvSchema = z.object({
+  PORT: z.coerce.number().int().positive().default(4000),
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  SUPABASE_URL: z.string().url('SUPABASE_URL must be a valid URL'),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1, 'SUPABASE_SERVICE_ROLE_KEY is required'),
+  CLAIM_CODE_PEPPER: z.string().min(32, 'CLAIM_CODE_PEPPER must be at least 32 characters long'),
+  CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:3000'),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  REQUIRE_EMAIL_CONFIRMATION: z.preprocess((val) => {
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') return val.toLowerCase() === 'true';
+    return false;
+  }, z.boolean()).default(false),
+
+  // MQTT Ingestion Configuration
+  MQTT_ENABLED: z.preprocess((val) => {
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') return val.toLowerCase() === 'true';
+    if (val === undefined) return true;
+    return val;
+  }, z.boolean()).default(true),
+  MQTT_URL: z.string().optional(),
+  MQTT_USERNAME: z.string().optional(),
+  MQTT_PASSWORD: z.string().optional(),
+  MQTT_CA_PATH: z.string().optional(),
+
+  // DB Telemetry Write Policy & Rollup Engine
+  DB_FLUSH_INTERVAL_MS: z.coerce.number().int().min(1000).default(5000),
+  ROLLUP_ENABLED: z.preprocess((val) => {
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') return val.toLowerCase() === 'true';
+    if (val === undefined) return true;
+    return val;
+  }, z.boolean()).default(true),
+  ROLLUP_INTERVAL_MS: z.coerce.number().int().min(1000).default(60000),
+
+  // WebSocket Live Feed Capacity Caps
+  WS_MAX_UNAUTH: z.coerce.number().int().min(1).default(200),
+  WS_MAX_PER_IP: z.coerce.number().int().min(1).default(20),
+});
+
+export type EnvConfig = Omit<
+  z.infer<typeof EnvSchema>,
+  'MQTT_ENABLED' | 'DB_FLUSH_INTERVAL_MS' | 'ROLLUP_ENABLED' | 'ROLLUP_INTERVAL_MS'
+> & {
+  corsOriginsList: string[];
+  MQTT_ENABLED?: boolean;
+  DB_FLUSH_INTERVAL_MS?: number;
+  ROLLUP_ENABLED?: boolean;
+  ROLLUP_INTERVAL_MS?: number;
+  WS_MAX_UNAUTH?: number;
+  WS_MAX_PER_IP?: number;
+};
+
+export function loadEnv(envInput: Record<string, string | undefined> = process.env): EnvConfig {
+  const result = EnvSchema.safeParse(envInput);
+  if (!result.success) {
+    const errorDetails = result.error.errors
+      .map((e) => `  - ${e.path.join('.')}: ${e.message}`)
+      .join('\n');
+    throw new Error(
+      `[VoltFlow API Configuration Error] Failed to validate environment variables:\n${errorDetails}`
+    );
+  }
+
+  const rawOrigins = result.data.CORS_ORIGINS || '';
+  const origins = rawOrigins
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  // In production, enforce strict fail-closed CORS: wildcard '*' or empty list is disallowed
+  if (result.data.NODE_ENV === 'production') {
+    if (origins.length === 0 || origins.includes('*')) {
+      throw new Error(
+        '[VoltFlow API Configuration Error] CORS_ORIGINS cannot be empty or contain "*" in production environment.'
+      );
+    }
+  }
+
+  // MQTT Ingestion Validation
+  if (result.data.MQTT_ENABLED) {
+    if (!result.data.MQTT_URL) {
+      throw new Error(
+        '[VoltFlow API Configuration Error] MQTT_URL is required when MQTT_ENABLED is true.'
+      );
+    }
+
+    if (result.data.NODE_ENV === 'production') {
+      if (!result.data.MQTT_URL.startsWith('mqtts://')) {
+        throw new Error(
+          '[VoltFlow API Configuration Error] MQTT_URL must start with mqtts:// in production.'
+        );
+      }
+    } else {
+      if (
+        !result.data.MQTT_URL.startsWith('mqtt://') &&
+        !result.data.MQTT_URL.startsWith('mqtts://')
+      ) {
+        throw new Error(
+          '[VoltFlow API Configuration Error] MQTT_URL must start with mqtt:// or mqtts://'
+        );
+      }
+    }
+
+    if (!result.data.MQTT_USERNAME) {
+      throw new Error(
+        '[VoltFlow API Configuration Error] MQTT_USERNAME is required when MQTT_ENABLED is true.'
+      );
+    }
+
+    if (!result.data.MQTT_PASSWORD) {
+      throw new Error(
+        '[VoltFlow API Configuration Error] MQTT_PASSWORD is required when MQTT_ENABLED is true.'
+      );
+    }
+  }
+
+  return {
+    ...result.data,
+    corsOriginsList: origins,
+  };
+}
