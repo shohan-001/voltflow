@@ -33,7 +33,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [status, timestamp, mqtt]
+                required: [status, timestamp, mqtt, ingestHealthy]
                 properties:
                   status:
                     type: string
@@ -44,6 +44,9 @@ paths:
                   timestamp:
                     type: string
                     format: date-time
+                  ingestHealthy:
+                    type: boolean
+                    example: true
                   mqtt:
                     type: object
                     required: [connected, devicesSeen]

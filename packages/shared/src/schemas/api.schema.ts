@@ -212,6 +212,7 @@ export const HealthCheckResponseSchema = z.object({
   status: z.string(),
   service: z.string().optional(),
   timestamp: z.string(),
+  ingestHealthy: z.boolean(),
   mqtt: z.object({
     connected: z.boolean(),
     devicesSeen: z.number().int(),

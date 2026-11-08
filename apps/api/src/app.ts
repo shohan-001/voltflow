@@ -345,6 +345,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       connected: mqttClient?.connected ?? false,
       devicesSeen: telemetryIngest.getDevicesSeenCount(),
     }),
+    getIngestHealthy: () => telemetryIngest.isIngestHealthy(),
   });
   await app.register(authRoutes, {
     supabase,

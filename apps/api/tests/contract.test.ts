@@ -127,6 +127,7 @@ describe('Strict Contract & Schema Validation Suite', () => {
       expect(res.statusCode).toBe(200);
       const parsed = HealthCheckResponseSchema.strict().parse(JSON.parse(res.body));
       expect(parsed.status).toBe('ok');
+      expect(parsed.ingestHealthy).toBe(true);
     });
   });
 

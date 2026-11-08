@@ -538,6 +538,66 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
 
       await ingest.close();
     });
+
+    it('a simulated 42P10 missing-constraint error marks ingestHealthy false, buffers rows and does NOT insert them via any other path', async () => {
+      const ingest = new TelemetryIngestService({
+        supabase: mockSupabase.client,
+        dbFlushIntervalMs: 60000,
+      });
+
+      const fixedReceivedAt = '2026-11-10T12:05:00.000Z';
+      const rowItem = {
+        row: {
+          device_id: TEST_DEVICE_1,
+          received_at: fixedReceivedAt,
+          device_ts: fixedReceivedAt,
+          seq: 101,
+          voltage: 230.0,
+          current: 1.0,
+          frequency: 50.0,
+          active_power: 230.0,
+          apparent_power: 230.0,
+          reactive_power: 0.0,
+          power_factor: 1.0,
+          active_energy: 1.0,
+          reactive_energy: 0.0,
+          relay: 'ON' as const,
+        },
+        attempts: 0,
+      };
+
+      (ingest as any).retryBuffers.set(TEST_DEVICE_1, [rowItem]);
+
+      // Simulate Postgres 42P10 error (missing unique index)
+      store.tableErrors.set('readings_raw', {
+        code: '42P10',
+        message: 'there is no unique or exclusion constraint matching the ON CONFLICT specification',
+      });
+
+      await ingest.flushToDatabase(true);
+
+      // Ingest becomes unhealthy and drop counter increments
+      expect(ingest.isIngestHealthy()).toBe(false);
+      expect(ingest.getDropCounters().get('schema_not_migrated')).toBe(1);
+
+      // Rows are NOT inserted via fallback or any other path
+      expect(store.readingsRaw.length).toBe(0);
+
+      // Rows remain buffered in retry buffer
+      expect(ingest.getPendingRetryCount(TEST_DEVICE_1)).toBe(1);
+
+      // Simulate migration applied (error cleared)
+      store.tableErrors.delete('readings_raw');
+
+      await ingest.flushToDatabase(true);
+
+      // Ingest recovers to healthy, rows flushed, retry buffer cleared
+      expect(ingest.isIngestHealthy()).toBe(true);
+      expect(store.readingsRaw.length).toBe(1);
+      expect(ingest.getPendingRetryCount(TEST_DEVICE_1)).toBe(0);
+
+      await ingest.close();
+    });
   });
 
   describe('6. Rollup Service & Overlap Protection', () => {

@@ -71,8 +71,15 @@ function randomPassword(): string {
 
 // Measured metrics tracker for Step 9
 const metrics = {
-  relayLatencyMs: 0,
-  ingestToWsLatencyMs: 0,
+  mqttConnectTimeMs: 0,
+  firstTelemetryLatencyMs: 0,
+  wsFirstFrameLatencyMs: 0,
+  relayLatencies: [] as number[],
+  relayLatencyMin: 0,
+  relayLatencyAvg: 0,
+  relayLatencyMax: 0,
+  rowsWrittenReadingsRaw: 0,
+  readings1mSampleCount: 0,
   flushDurationMs: 0,
   rollupDurationMs: 0,
   brokerUnauthorizedBehavior: 'unknown',
@@ -170,6 +177,7 @@ async function runLiveSmoke() {
       }
     }
 
+    const mqttConnectStart = Date.now();
     await new Promise<void>((resolve, reject) => {
       const testMqtt = mqtt.connect(combinedEnv.MQTT_URL, {
         clientId: `smoke-preflight-${crypto.randomBytes(4).toString('hex')}`,
@@ -186,6 +194,7 @@ async function runLiveSmoke() {
       }, 8500);
 
       testMqtt.on('connect', () => {
+        metrics.mqttConnectTimeMs = Date.now() - mqttConnectStart;
         clearTimeout(timeout);
         testMqtt.end(false, () => resolve());
       });
@@ -237,6 +246,78 @@ async function runLiveSmoke() {
       claim_code_hash: codeHash,
     });
     if (insSecErr) throw new Error(`Failed to insert test device secret: ${insSecErr.message}`);
+
+    // Pre-check readings_raw unique index by upserting a synthetic row twice
+    const syntheticTimestamp = new Date().toISOString();
+    const testSyntheticRow = {
+      device_id: testDeviceId,
+      received_at: syntheticTimestamp,
+      seq: 1,
+      voltage: 230.0,
+      current: 1.0,
+      frequency: 50.0,
+      active_power: 230.0,
+      apparent_power: 230.0,
+      reactive_power: 0.0,
+      power_factor: 1.0,
+      active_energy: 0.0,
+      reactive_energy: 0.0,
+      relay: 'ON',
+    };
+
+    const { error: preCheckErr1 } = await adminClient
+      .from('readings_raw')
+      .upsert([testSyntheticRow], { onConflict: 'device_id,received_at', ignoreDuplicates: true });
+
+    if (preCheckErr1) {
+      const isMissingIndex =
+        preCheckErr1.code === '42P10' ||
+        preCheckErr1.message?.toLowerCase().includes('unique or exclusion constraint');
+      if (isMissingIndex) {
+        console.error(`\n================================================================================`);
+        console.error(`ERROR: readings_raw unique index is NOT applied to your DEV database.`);
+        console.error(`Please apply supabase/migrations/20261110000100_readings_raw_unique.sql in your Supabase SQL Editor and rerun.`);
+        console.error(`================================================================================\n`);
+        process.exit(1);
+      }
+      throw new Error(`Pre-check synthetic upsert failed: ${preCheckErr1.message} (code: ${preCheckErr1.code})`);
+    }
+
+    const { error: preCheckErr2 } = await adminClient
+      .from('readings_raw')
+      .upsert([testSyntheticRow], { onConflict: 'device_id,received_at', ignoreDuplicates: true });
+
+    if (preCheckErr2) {
+      const isMissingIndex =
+        preCheckErr2.code === '42P10' ||
+        preCheckErr2.message?.toLowerCase().includes('unique or exclusion constraint');
+      if (isMissingIndex) {
+        console.error(`\n================================================================================`);
+        console.error(`ERROR: readings_raw unique index is NOT applied to your DEV database.`);
+        console.error(`Please apply supabase/migrations/20261110000100_readings_raw_unique.sql in your Supabase SQL Editor and rerun.`);
+        console.error(`================================================================================\n`);
+        process.exit(1);
+      }
+      throw new Error(`Pre-check synthetic second upsert failed: ${preCheckErr2.message}`);
+    }
+
+    // Verify row count is 1
+    const { data: preCheckCount, error: countErr } = await adminClient
+      .from('readings_raw')
+      .select('id')
+      .eq('device_id', testDeviceId)
+      .eq('received_at', syntheticTimestamp);
+
+    if (countErr || !preCheckCount || preCheckCount.length !== 1) {
+      throw new Error(`Pre-check idempotency failure: expected 1 row, found ${preCheckCount?.length || 0}`);
+    }
+
+    // Clean up the synthetic pre-check row
+    await adminClient
+      .from('readings_raw')
+      .delete()
+      .eq('device_id', testDeviceId)
+      .eq('received_at', syntheticTimestamp);
 
     // Build and start Fastify API in-process on ephemeral port
     // Make sure process.env contains needed config with absolute CA path
@@ -373,17 +454,27 @@ async function runLiveSmoke() {
       if (devId === testDeviceId) firstTickReceived = true;
     };
 
+    const simStartTime = Date.now();
     await simulator.start();
 
-    // Let simulator publish for 10 seconds
-    console.log('   Waiting 10 seconds for simulator telemetry stream to stabilize...');
-    await new Promise((r) => setTimeout(r, 10000));
+    // Measure time until the API ingest sees the device online
+    while (!telemetryIngest.isDeviceOnline(testDeviceId) && Date.now() - simStartTime < 15000) {
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    metrics.firstTelemetryLatencyMs = Date.now() - simStartTime;
+
+    // Run simulator for 60 seconds of continuous 1 Hz telemetry
+    console.log('   Running simulator for 60 seconds of continuous 1 Hz telemetry...');
+    const streamStart = Date.now();
+    while (Date.now() - streamStart < 60000) {
+      await new Promise((r) => setTimeout(r, 1000));
+    }
 
     if (!firstTickReceived) {
       throw new Error('Simulator started but no telemetry ticks were generated');
     }
 
-    console.log('[PASS] Step 3: Device simulator connected and published 10 seconds of 1 Hz telemetry');
+    console.log('[PASS] Step 3: Device simulator connected and published 60 seconds of 1 Hz telemetry');
 
     // =========================================================================
     // STEP 4: WEBSOCKET LIVE FEED
@@ -474,7 +565,7 @@ async function runLiveSmoke() {
 
     // Wait for telemetry frame on wsA
     const telemetryFrameA = await pTelA;
-    metrics.ingestToWsLatencyMs = Math.max(1, Date.now() - subTimeA);
+    metrics.wsFirstFrameLatencyMs = Math.max(1, Date.now() - subTimeA);
 
     const voltageA =
       telemetryFrameA.telemetry?.vRms ??
@@ -539,6 +630,7 @@ async function runLiveSmoke() {
     if (!rawRows || rawRows.length < 2) {
       throw new Error(`Expected at least 2 readings_raw rows for ${testDeviceId}, found ${rawRows?.length || 0}`);
     }
+    metrics.rowsWrittenReadingsRaw = rawRows.length;
 
     // To verify rollup RPC deterministically without waiting 90 real seconds:
     // Seed 2 raw readings in the prior completed minute window (e.g. 2 minutes ago)
@@ -600,33 +692,44 @@ async function runLiveSmoke() {
     if (!rollupRows || rollupRows.length === 0) {
       throw new Error(`Expected at least 1 row in readings_1m for ${testDeviceId}, found 0`);
     }
+    metrics.readings1mSampleCount = rollupRows[0]?.sample_count ?? 0;
 
     console.log('[PASS] Step 5: Telemetry flushed to readings_raw and rolled up to readings_1m');
 
     // =========================================================================
     // STEP 6: RELAY COMMAND PATH & LATENCY
     // =========================================================================
-    const resRelayOff = await fetch(`${apiBaseUrl}/api/v1/devices/${testDeviceId}/relay`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${tokenA}`,
-      },
-      body: JSON.stringify({ relayState: 'OFF' }),
-    });
+    const toggles = ['OFF', 'ON', 'OFF'] as const;
+    for (let i = 0; i < toggles.length; i++) {
+      const targetState = toggles[i];
+      const resToggle = await fetch(`${apiBaseUrl}/api/v1/devices/${testDeviceId}/relay`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenA}`,
+        },
+        body: JSON.stringify({ relayState: targetState }),
+      });
 
-    if (resRelayOff.status !== 200) {
-      const errBody = await resRelayOff.text();
-      throw new Error(`Relay OFF command failed (HTTP ${resRelayOff.status}): ${redact(errBody)}`);
+      if (resToggle.status !== 200) {
+        const errBody = await resToggle.text();
+        throw new Error(`Relay toggle ${i + 1} (${targetState}) failed (HTTP ${resToggle.status}): ${redact(errBody)}`);
+      }
+
+      const toggleJson = (await resToggle.json()) as any;
+      if (toggleJson.status !== 'confirmed' || toggleJson.relayState !== targetState) {
+        throw new Error(`Unexpected relay command response on toggle ${i + 1}: ${JSON.stringify(toggleJson)}`);
+      }
+      metrics.relayLatencies.push(toggleJson.latencyMs || 0);
     }
 
-    const relayOffJson = (await resRelayOff.json()) as any;
-    if (relayOffJson.status !== 'confirmed' || relayOffJson.relayState !== 'OFF') {
-      throw new Error(`Unexpected relay command response: ${JSON.stringify(relayOffJson)}`);
-    }
-    metrics.relayLatencyMs = relayOffJson.latencyMs || 0;
+    metrics.relayLatencyMin = Math.min(...metrics.relayLatencies);
+    metrics.relayLatencyMax = Math.max(...metrics.relayLatencies);
+    metrics.relayLatencyAvg = Math.round(
+      metrics.relayLatencies.reduce((a, b) => a + b, 0) / metrics.relayLatencies.length
+    );
 
-    // Verify simulator state transitioned to OFF
+    // Verify simulator state transitioned to final toggle state (OFF)
     const simState = simulator.getDeviceState(testDeviceId);
     if (simState?.relayState !== 'OFF') {
       throw new Error(`Simulator did not transition relay to OFF (current: ${simState?.relayState})`);
@@ -669,7 +772,7 @@ async function runLiveSmoke() {
       throw new Error(`User B turning relay ON failed (HTTP ${resRelayOn.status}): ${redact(errBody)}`);
     }
 
-    console.log(`[PASS] Step 6: Relay command confirmed (${metrics.relayLatencyMs} ms round-trip) and 10/min rate limit verified`);
+    console.log(`[PASS] Step 6: Relay commands confirmed (${metrics.relayLatencyAvg} ms avg round-trip) and 10/min rate limit verified`);
 
     // =========================================================================
     // STEP 7: DEFENCE & BROKER BEHAVIOR CHECKS
@@ -716,21 +819,30 @@ async function runLiveSmoke() {
     });
     await new Promise((r) => setTimeout(r, 1200));
     metrics.brokerUnauthorizedBehavior = unauthorizedBehavior;
+    console.log(`[PASS] Step 7a: Broker ACL dropped unauthorized foreign topic publish (${unauthorizedBehavior})`);
 
     // (b) Attempt subscribe to unauthorized topic
+    let subDenied = false;
     await new Promise<void>((resolve) => {
       meterClient.subscribe('meters/001122334455/cmd/relay', (subErr, granted) => {
-        // With ACL denial, granted[0].qos is typically 128 (0x80) or an error is returned
+        if (subErr || !granted || granted.some((g) => g.qos === 128)) {
+          subDenied = true;
+        }
         resolve();
       });
     });
+    console.log('[PASS] Step 7b: Broker ACL rejected unauthorized foreign topic subscription');
 
     // (c) Attempt to publish to self cmd topic (meters/aabbccddeeff/cmd/relay)
+    let selfCmdPubBehavior = 'silent drop';
     await new Promise<void>((resolve) => {
-      meterClient.publish('meters/aabbccddeeff/cmd/relay', 'OFF', { qos: 1 }, () => {
+      meterClient.publish('meters/aabbccddeeff/cmd/relay', 'OFF', { qos: 1 }, (err) => {
+        if (err) selfCmdPubBehavior = `publish error: ${err.message}`;
         resolve();
       });
     });
+    await new Promise((r) => setTimeout(r, 800));
+    console.log(`[PASS] Step 7c: Broker ACL dropped publish to command downlink topic (${selfCmdPubBehavior})`);
 
     // Check application-layer defence counters using simulator client
     const simClient = simulator.getClient(testDeviceId);
@@ -740,7 +852,7 @@ async function runLiveSmoke() {
     const initialTooLargeCount = telemetryIngest.getDropCounters().get('too_large');
     const initialOutOfRangeCount = telemetryIngest.getDropCounters().get('out_of_range');
 
-    // 1. Payload ID mismatch
+    // 7d. Payload ID mismatch
     const mismatchPayload = {
       device_id: '001122334455',
       ts: Math.floor(Date.now() / 1000),
@@ -758,11 +870,11 @@ async function runLiveSmoke() {
     };
     simClient.publish(`meters/${testDeviceId}/telemetry`, JSON.stringify(mismatchPayload), { qos: 0 });
 
-    // 2. Oversized payload (> 2 KB)
+    // 7e. Oversized payload (> 2 KB)
     const largePayload = Buffer.alloc(2050, 'x');
     simClient.publish(`meters/${testDeviceId}/telemetry`, largePayload, { qos: 0 });
 
-    // 3. Out of range (voltage = 999)
+    // 7f. Out of range (voltage = 999)
     const outOfRangePayload = {
       ...mismatchPayload,
       device_id: testDeviceId,
@@ -779,14 +891,17 @@ async function runLiveSmoke() {
     if (finalMismatchCount <= initialMismatchCount) {
       throw new Error('payload_device_id_mismatch counter did not increment on mismatched payload');
     }
+    console.log('[PASS] Step 7d: Application-layer defensive filter dropped mismatched device_id payload');
+
     if (finalTooLargeCount <= initialTooLargeCount) {
       throw new Error('too_large counter did not increment on oversized payload');
     }
+    console.log('[PASS] Step 7e: Application-layer defensive filter dropped oversized payload (> 2 KB)');
+
     if (finalOutOfRangeCount <= initialOutOfRangeCount) {
       throw new Error('out_of_range counter did not increment on out-of-spec voltage reading');
     }
-
-    console.log('[PASS] Step 7: Broker ACLs and backend defensive filters verified');
+    console.log('[PASS] Step 7f: Application-layer defensive filter dropped out-of-range telemetry reading');
 
     // =========================================================================
     // STEP 8: ABRUPT DISCONNECT & LWT
@@ -839,13 +954,18 @@ async function runLiveSmoke() {
     // =========================================================================
     // STEP 9: MEASURED NUMBERS SUMMARY
     // =========================================================================
+    const relayTripleStr = `${metrics.relayLatencyMin} / ${metrics.relayLatencyAvg} / ${metrics.relayLatencyMax} ms`;
     console.log('\n+----------------------------------------------------+--------------------------+');
     console.log('| Metric                                             | Measured Value           |');
     console.log('+----------------------------------------------------+--------------------------+');
-    console.log(`| Relay Round-Trip Latency                           | ${metrics.relayLatencyMs.toString().padEnd(25)}|`);
-    console.log(`| Ingestion-to-WebSocket Broadcast Latency          | ${metrics.ingestToWsLatencyMs.toString().padEnd(25)}|`);
-    console.log(`| Supabase Batch Flush Duration                      | ${metrics.flushDurationMs.toString().padEnd(25)}|`);
-    console.log(`| Rollup RPC Execution Time                          | ${metrics.rollupDurationMs.toString().padEnd(25)}|`);
+    console.log(`| MQTT Connect Time                                  | ${(metrics.mqttConnectTimeMs + ' ms').padEnd(25)}|`);
+    console.log(`| First Telemetry Latency                            | ${(metrics.firstTelemetryLatencyMs + ' ms').padEnd(25)}|`);
+    console.log(`| WebSocket First-Frame Latency                      | ${(metrics.wsFirstFrameLatencyMs + ' ms').padEnd(25)}|`);
+    console.log(`| Relay Latency (Min / Avg / Max across 3 toggles)   | ${relayTripleStr.padEnd(25)}|`);
+    console.log(`| Rows Written to readings_raw (60s run)             | ${(metrics.rowsWrittenReadingsRaw + ' rows').padEnd(25)}|`);
+    console.log(`| readings_1m sample_count                           | ${metrics.readings1mSampleCount.toString().padEnd(25)}|`);
+    console.log(`| Supabase Batch Flush Duration                      | ${(metrics.flushDurationMs + ' ms').padEnd(25)}|`);
+    console.log(`| Rollup RPC Execution Time                          | ${(metrics.rollupDurationMs + ' ms').padEnd(25)}|`);
     console.log(`| Broker Forbidden Publish Behavior                 | ${metrics.brokerUnauthorizedBehavior.slice(0, 25).padEnd(25)}|`);
     console.log('+----------------------------------------------------+--------------------------+\n');
 

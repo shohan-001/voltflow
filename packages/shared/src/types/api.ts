@@ -225,6 +225,17 @@ export interface RelayCommandResponse {
   latencyMs: number;
 }
 
+export interface HealthCheckResponse {
+  status: string;
+  service?: string;
+  timestamp: string;
+  ingestHealthy: boolean;
+  mqtt: {
+    connected: boolean;
+    devicesSeen: number;
+  };
+}
+
 export interface RelayCommandAuditItem {
   id: string;
   deviceId: string;

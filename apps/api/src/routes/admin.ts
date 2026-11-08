@@ -5,8 +5,8 @@ import {
   AdminUpdateDeviceRequestSchema,
 } from '@smartmeter/shared';
 import { VoltFlowSupabaseClient } from '../lib/supabase';
-import { generateClaimCode, hashClaimCode, normalizeClaimCode } from '../utils/claimCode';
-import { formatError, mapRpcResult } from '../utils/errors';
+import { provisionDevice, rotateDeviceClaimCode } from '../services/provisionDevice';
+import { AppError, formatError, mapRpcResult } from '../utils/errors';
 
 const DeviceIdParamSchema = z.object({
   id: z.string().regex(/^[0-9a-f]{12}$/i, 'Device ID must be 12 hex characters'),
@@ -38,69 +38,26 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRouteOptions)
       }
 
       const { deviceId, customName, locationTag, tariffPerKwhLkr, maxMembers } = parseResult.data;
-      const normalizedDeviceId = deviceId.toLowerCase();
 
-      // Check if device already exists
-      const { data: existing } = await supabase
-        .from('devices')
-        .select('id')
-        .eq('id', normalizedDeviceId)
-        .single();
-
-      if (existing) {
-        return reply.status(409).send(
-          formatError('DEVICE_EXISTS', 'A device with this ID already exists')
-        );
-      }
-
-      // 1. Generate Plaintext Claim Code
-      const plaintextClaimCode = generateClaimCode();
-      const normalizedCode = normalizeClaimCode(plaintextClaimCode);
-      const claimCodeHash = hashClaimCode(normalizedCode, claimCodePepper);
-
-      // 2. Insert into devices table
-      const { error: insertDeviceError } = await supabase
-        .from('devices')
-        .insert({
-          id: normalizedDeviceId,
-          name: customName,
-          location_tag: locationTag || null,
-          tariff_per_kwh_lkr: tariffPerKwhLkr,
-          max_members: maxMembers,
-          online: false,
-          relay_state: 'ON',
+      try {
+        const result = await provisionDevice({
+          supabase,
+          claimCodePepper,
+          deviceId,
+          customName,
+          locationTag,
+          tariffPerKwhLkr,
+          maxMembers,
+          logger: request.log,
         });
-
-      if (insertDeviceError) {
-        request.log.error({ err: insertDeviceError }, 'Failed to insert device row');
+        return reply.status(201).send(result);
+      } catch (err: any) {
+        if (err instanceof AppError) {
+          return reply.status(err.statusCode).send(formatError(err.code, err.message));
+        }
+        request.log.error({ err }, 'Failed to provision device');
         return reply.status(500).send(formatError('CREATION_FAILED', 'Failed to create device'));
       }
-
-      // 3. Insert claim code hash into device_secrets
-      const { error: insertSecretError } = await supabase
-        .from('device_secrets')
-        .insert({
-          device_id: normalizedDeviceId,
-          claim_code_hash: claimCodeHash,
-        });
-
-      if (insertSecretError) {
-        request.log.error({ err: insertSecretError }, 'Failed to insert device secret hash');
-        // Rollback device row
-        await supabase.from('devices').delete().eq('id', normalizedDeviceId);
-        return reply.status(500).send(formatError('CREATION_FAILED', 'Failed to provision device secret'));
-      }
-
-      // 4. Return plaintext claim code ONCE
-      return reply.status(201).send({
-        deviceId: normalizedDeviceId,
-        claimCode: plaintextClaimCode,
-        customName,
-        locationTag: locationTag || null,
-        tariffPerKwhLkr,
-        maxMembers,
-        createdAt: new Date().toISOString(),
-      });
     }
   );
 
@@ -296,38 +253,21 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRouteOptions)
 
       const deviceId = parseParams.data.id.toLowerCase();
 
-      // Check device existence
-      const { data: dev } = await supabase
-        .from('devices')
-        .select('id')
-        .eq('id', deviceId)
-        .single();
-
-      if (!dev) {
-        return reply.status(404).send(formatError('DEVICE_NOT_FOUND', 'Device does not exist'));
-      }
-
-      const plaintextCode = generateClaimCode();
-      const normalized = normalizeClaimCode(plaintextCode);
-      const newHash = hashClaimCode(normalized, claimCodePepper);
-
-      const { error: upsertError } = await supabase
-        .from('device_secrets')
-        .upsert({
-          device_id: deviceId,
-          claim_code_hash: newHash,
+      try {
+        const result = await rotateDeviceClaimCode({
+          supabase,
+          claimCodePepper,
+          deviceId,
+          logger: request.log,
         });
-
-      if (upsertError) {
-        request.log.error({ err: upsertError }, 'Admin failed to rotate claim code');
+        return reply.status(200).send(result);
+      } catch (err: any) {
+        if (err instanceof AppError) {
+          return reply.status(err.statusCode).send(formatError(err.code, err.message));
+        }
+        request.log.error({ err }, 'Admin failed to rotate claim code');
         return reply.status(500).send(formatError('ROTATION_FAILED', 'Failed to rotate claim code'));
       }
-
-      return reply.status(200).send({
-        deviceId,
-        claimCode: plaintextCode,
-        message: 'Claim code rotated by administrator. Store this code securely; it will not be displayed again.',
-      });
     }
   );
 }

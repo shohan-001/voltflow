@@ -82,7 +82,9 @@ export class TelemetryIngestService {
   private nextFlushAllowedAt = 0;
   private droppedRetryCount = 0;
   private lastHandlerErrorLoggedAt = 0;
+  private lastSchemaErrorLoggedAt = 0;
   private lastReceivedAtMs = 0;
+  private ingestHealthy = true;
 
   constructor(options: TelemetryIngestOptions) {
     this.supabase = options.supabase;
@@ -115,6 +117,10 @@ export class TelemetryIngestService {
 
   public getDevicesSeenCount(): number {
     return this.devicesSeenSet.size;
+  }
+
+  public isIngestHealthy(): boolean {
+    return this.ingestHealthy;
   }
 
   public getLatest(deviceId: string): MeterTelemetry | null {
@@ -230,9 +236,16 @@ export class TelemetryIngestService {
 
   private async handleTelemetry(topicDeviceId: string, payload: Buffer): Promise<boolean> {
     const currentMs = Date.now();
-    const uniqueMs = Math.max(currentMs, this.lastReceivedAtMs + 1);
-    this.lastReceivedAtMs = uniqueMs;
-    const serverReceivedAt = new Date(uniqueMs);
+    let effectiveMs = currentMs;
+    // Tie-breaking: if consecutive telemetry arrives within the identical millisecond,
+    // advance by 1 ms up to a strict maximum tolerance of 5 ms from real clock.
+    // This prevents unique index (device_id, received_at) collisions during burst replays
+    // or automated test loops while ensuring received_at stays true server receive time.
+    if (currentMs <= this.lastReceivedAtMs && this.lastReceivedAtMs - currentMs < 5) {
+      effectiveMs = this.lastReceivedAtMs + 1;
+    }
+    this.lastReceivedAtMs = effectiveMs;
+    const serverReceivedAt = new Date(effectiveMs);
 
     // 1. Payload size check (max 2 KB = 2048 bytes)
     if (payload.length > 2048) {
@@ -622,24 +635,40 @@ export class TelemetryIngestService {
         }
       }
 
+      // Helper to identify missing unique constraint error
+      const isMissingConstraintError = (err: any) =>
+        Boolean(
+          err &&
+            (err.code === '42P10' ||
+              err.message?.includes('no unique or exclusion constraint') ||
+              err.message?.includes('ON CONFLICT'))
+        );
+
       // 3. Attempt batch upsert (with ON CONFLICT (device_id, received_at) DO NOTHING)
       let batchSuccess = false;
+      let missingConstraint = false;
       try {
-        let { error } = await this.supabase
+        const { error } = await this.supabase
           .from('readings_raw')
           .upsert(allRows, {
             onConflict: 'device_id,received_at',
             ignoreDuplicates: true,
           });
 
-        // Fallback to plain insert if unique constraint migration is pending in database
-        if (error && (error.code === '42P10' || error.message?.includes('ON CONFLICT'))) {
-          const insertRes = await this.supabase.from('readings_raw').insert(allRows);
-          error = insertRes.error;
-        }
-
         if (!error) {
           batchSuccess = true;
+          this.ingestHealthy = true;
+        } else if (isMissingConstraintError(error)) {
+          missingConstraint = true;
+          this.ingestHealthy = false;
+          this.dropCounters.increment('schema_not_migrated');
+          const nowMs = Date.now();
+          if (nowMs - this.lastSchemaErrorLoggedAt > 30000) {
+            this.lastSchemaErrorLoggedAt = nowMs;
+            this.logger?.error(
+              'readings_raw unique index missing: apply supabase/migrations/20261110000100_readings_raw_unique.sql'
+            );
+          }
         } else {
           this.logger?.warn({ err: error.message, code: error.code }, 'Batch write to readings_raw failed');
         }
@@ -656,6 +685,30 @@ export class TelemetryIngestService {
         return;
       }
 
+      if (missingConstraint) {
+        // Schema constraint missing: retain rows in bounded retry buffer without trying alternate paths
+        for (const [deviceId, items] of candidateMap.entries()) {
+          const failedItems: RetryItem[] = [];
+          for (const item of items) {
+            const nextAttempts = item.attempts + 1;
+            const rowTime = new Date(item.row.received_at).getTime();
+            if (nextAttempts >= 5 || rowTime < tenMinutesAgoMs) {
+              this.droppedRetryCount++;
+            } else {
+              failedItems.push({ row: item.row, attempts: nextAttempts });
+            }
+          }
+          while (failedItems.length > 500) {
+            failedItems.shift();
+            this.droppedRetryCount++;
+          }
+          this.retryBuffers.set(deviceId, failedItems);
+        }
+        this.nextFlushAllowedAt = Date.now() + this.retryBackoffMs;
+        this.retryBackoffMs = Math.min(this.retryBackoffMs * 2, 30000);
+        return;
+      }
+
       // 4. Poison-batch isolation: batch flush failed, retry each device individually
       this.logger?.warn(
         { count: allRows.length },
@@ -669,20 +722,25 @@ export class TelemetryIngestService {
         let singleSuccess = false;
 
         try {
-          let { error } = await this.supabase
+          const { error } = await this.supabase
             .from('readings_raw')
             .upsert(deviceRows, {
               onConflict: 'device_id,received_at',
               ignoreDuplicates: true,
             });
 
-          if (error && (error.code === '42P10' || error.message?.includes('ON CONFLICT'))) {
-            const insertRes = await this.supabase.from('readings_raw').insert(deviceRows);
-            error = insertRes.error;
-          }
-
           if (!error) {
             singleSuccess = true;
+          } else if (isMissingConstraintError(error)) {
+            this.ingestHealthy = false;
+            this.dropCounters.increment('schema_not_migrated');
+            const nowMs = Date.now();
+            if (nowMs - this.lastSchemaErrorLoggedAt > 30000) {
+              this.lastSchemaErrorLoggedAt = nowMs;
+              this.logger?.error(
+                'readings_raw unique index missing: apply supabase/migrations/20261110000100_readings_raw_unique.sql'
+              );
+            }
           }
         } catch {
           singleSuccess = false;

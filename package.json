@@ -13,6 +13,7 @@
     "test:api": "npm --workspace=@smartmeter/api run test",
     "smoke:api": "npm --workspace=@smartmeter/api run smoke",
     "smoke:live": "npm --workspace=@smartmeter/api run smoke:live",
+    "register-device": "npm --workspace=@smartmeter/api run register-device --",
     "sim:api": "npm --workspace=@smartmeter/api run sim",
     "build": "npm --workspace=@smartmeter/web run build",
     "mobile": "npm --workspace=@smartmeter/mobile run start",

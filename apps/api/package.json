@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "smoke": "tsx scripts/smoke.ts",
     "smoke:live": "tsx scripts/smoke-live.ts",
+    "register-device": "tsx scripts/register-device.ts",
     "sim": "tsx scripts/simulator.ts",
     "typecheck": "tsc --noEmit"
   },
