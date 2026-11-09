@@ -62,11 +62,22 @@ cp apps/api/.env.example apps/api/.env
 | `MQTT_USERNAME` | `string` | *Conditional* | MQTT client username (required when `MQTT_ENABLED=true`) |
 | `MQTT_PASSWORD` | `string` | *Conditional* | MQTT client password (redacted from all logs; required when `MQTT_ENABLED=true`) |
 | `MQTT_CA_PATH` | `string` | *Optional* | Path to custom broker CA certificate PEM file (fails fast if unreadable) |
+| `MQTT_CA_BASE64` | `string` | *Optional* | Base64-encoded broker CA certificate PEM (takes precedence over `MQTT_CA_PATH`). Must be stored as a secret, never committed. |
 | `DB_FLUSH_INTERVAL_MS` | `number` | `5000` | Telemetry downsampling database flush cadence in milliseconds (min 1000) |
 | `ROLLUP_ENABLED` | `boolean` | `true` | Enable periodic background rollup timer |
 | `ROLLUP_INTERVAL_MS` | `number` | `60000` | Background rollup interval in milliseconds (min 10000) |
 | `WS_MAX_UNAUTH` | `number` | `200` | Maximum concurrent unauthenticated WebSocket connections before rejecting with close code 1013 |
 | `WS_MAX_PER_IP` | `number` | `20` | Maximum concurrent WebSocket connections per IP before rejecting with close code 4429 |
+
+### Providing CA Certificate via `MQTT_CA_BASE64`
+When deploying to cloud environments like Northflank where mounting local certificate files is inconvenient, encode the broker's CA certificate (`.crt` or `.pem`) to Base64 and supply it as `MQTT_CA_BASE64`.
+
+Generate the Base64 value directly to clipboard in PowerShell without echoing secrets or certificate content:
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("apps\api\certs\emqx-ca.crt")) | Set-Clipboard
+```
+> [!IMPORTANT]
+> `MQTT_CA_BASE64` takes precedence over `MQTT_CA_PATH`. Store this value strictly as a Northflank **Secret Group** secret or CI/CD secret, never commit it to source control. Startup will fail fast if the string is not valid Base64 or does not decode to a valid certificate containing `BEGIN CERTIFICATE`. Certificate validation stays strictly on (`rejectUnauthorized: true`).
 
 ### Reverse Proxy Configuration (`TRUST_PROXY_HOPS`)
 When deployed behind reverse proxies or PaaS ingress controllers (such as Northflank, Railway, or AWS ALB), Fastify must inspect client IPs from the `X-Forwarded-For` chain according to exact hop count:

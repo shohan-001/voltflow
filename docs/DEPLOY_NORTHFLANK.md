@@ -20,33 +20,45 @@ Because VoltFlow is a monorepo utilizing npm workspaces, the Docker build contex
 
 ---
 
-## 2. Environment Variables & Secret Groups
+## 2. Environment Variables & Secret Configuration
 
 Configure environment variables in Northflank. For sensitive credentials, create a **Northflank Secret Group** and link it to this service.
 
-### 2.1 Sensitive Secrets (Store in Northflank Secret Group)
-| Variable Name | Description | Example / Target Value |
-|---|---|---|
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Service Role JWT (bypasses RLS for API operations) | `eyJhbGciOi...` (From Supabase Project API Settings) |
-| `CLAIM_CODE_PEPPER` | Cryptographic pepper for HMAC-SHA256 device claim code hashing | Minimum 32 random characters (e.g. generated via `openssl rand -hex 32`) |
-| `MQTT_PASSWORD` | Password for managed MQTT broker (e.g. EMQX Cloud Serverless) | Secret generated in broker console for `voltflow-backend` |
+### 2.1 Complete Production Environment Variable Table
 
-### 2.2 Standard Environment Variables (Service Configuration)
-| Variable Name | Required | Default | Recommended Northflank Value |
-|---|---|---|---|
-| `NODE_ENV` | Yes | `development` | `production` |
-| `PORT` | Yes | `4000` | `4000` |
-| `SUPABASE_URL` | Yes | - | `https://<your-project-ref>.supabase.co` |
-| `CORS_ORIGINS` | Yes | `http://localhost:5173` | `https://voltflow.vercel.app,https://voltflow-*.vercel.app` (comma-separated Vercel production & preview domains) |
-| `TRUST_PROXY_HOPS` | Yes | `0` | `1` (**Essential for Northflank reverse proxy**) |
-| `REQUIRE_EMAIL_CONFIRMATION`| No | `false` | `true` (enforces email confirmation on signup) |
-| `MQTT_ENABLED` | No | `true` | `true` |
-| `MQTT_URL` | If MQTT on | - | `mqtts://<your-emqx-host>.emqx.cloud:8883` (must start with `mqtts://` in production) |
-| `MQTT_USERNAME` | If MQTT on | - | `voltflow-backend` |
-| `MQTT_CA_PATH` | No | - | Path to custom broker CA certificate PEM (optional) |
-| `DB_FLUSH_INTERVAL_MS` | No | `5000` | `5000` (flush buffered 1 Hz telemetry to Postgres every 5 s) |
-| `ROLLUP_ENABLED` | No | `true` | `true` |
-| `ROLLUP_INTERVAL_MS` | No | `60000` | `60000` (generate 1-minute time-bucket rollups) |
+| Variable Name | Secret? | Example Non-Secret Value / Recommendation | Purpose |
+|---|:---:|---|---|
+| `PORT` | No | `4000` | Port listened by Fastify in container |
+| `NODE_ENV` | No | `production` | Enforces production security checks and disables dev mocks |
+| `SUPABASE_URL` | No | `https://your-project-id.supabase.co` | Target Supabase Postgres REST endpoint |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Yes** | *(Secret JWT from Supabase settings)* | Supabase Service Role key (bypasses RLS for backend operations) |
+| `CLAIM_CODE_PEPPER` | **Yes** | *(Secret min 32-character hex/random string)* | Cryptographic pepper for HMAC-SHA256 device claim code hashing |
+| `CORS_ORIGINS` | No | `https://voltflow.vercel.app,https://voltflow-*.vercel.app` | Allowed frontend web domains. Empty or `*` disallowed in production |
+| `REQUIRE_EMAIL_CONFIRMATION` | No | `false` | Whether user signup requires prior email confirmation |
+| `TRUST_PROXY_HOPS` | No | `1` | Strips 1 upstream hop from Northflank edge proxy to get real client IP |
+| `MQTT_ENABLED` | No | `true` | Enables background MQTT broker ingestion and command dispatch |
+| `MQTT_URL` | No | `mqtts://u188a222.ala.asia-southeast1.emqxsl.com:8883` | Managed broker URL (must begin with `mqtts://` in production) |
+| `MQTT_USERNAME` | No | `voltflow-backend` | Dedicated broker username for API backend |
+| `MQTT_PASSWORD` | **Yes** | *(Secret broker user password)* | Dedicated broker password for API backend |
+| `MQTT_CA_BASE64` | **Yes** | *(Base64 string of broker CA PEM)* | Base64-encoded broker CA certificate (overrides `MQTT_CA_PATH`) |
+| `DB_FLUSH_INTERVAL_MS` | No | `5000` | Telemetry downsampling buffer flush cadence to Postgres (ms) |
+| `ROLLUP_ENABLED` | No | `true` | Enables automated 1-minute historical rollups in database |
+| `ROLLUP_INTERVAL_MS` | No | `60000` | Rollup RPC trigger cadence (ms) |
+| `WS_MAX_UNAUTH` | No | `200` | Global concurrent unauthenticated WebSocket socket limit |
+| `WS_MAX_PER_IP` | No | `20` | Concurrent WebSocket socket limit per client IP |
+
+### 2.2 Providing Broker CA Certificate via `MQTT_CA_BASE64`
+
+In cloud environments such as Northflank, avoid file mounting by supplying the broker's CA certificate via `MQTT_CA_BASE64`.
+
+Generate the Base64 value directly to your clipboard in PowerShell without echoing secrets or certificates into console history:
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("apps\api\certs\emqx-ca.crt")) | Set-Clipboard
+```
+
+> [!IMPORTANT]
+> `MQTT_CA_BASE64` takes precedence over `MQTT_CA_PATH`. Store this value strictly as a Northflank **Secret Group** secret, and **never commit it** to git.
+> Startup fails fast with an unrevealing error message if the value is not valid Base64 or does not decode to a valid PEM certificate containing `BEGIN CERTIFICATE`. Certificate verification remains strictly enforced (`rejectUnauthorized: true`).
 
 ---
 

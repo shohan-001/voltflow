@@ -150,11 +150,13 @@ const char* MQTT_PASS     = "DEVICE_PRESHARED_TOKEN_HERE";
 // Default is 1000 ms (1 s); recommended 2000 ms (2 s) for production deployments under free tier.
 const unsigned long PUBLISH_INTERVAL_MS = 2000;
 
-// Root CA Certificate of your MQTT broker (PEM format)
-const char* ROOT_CA_CERT = R"EOF(
------BEGIN CERTIFICATE-----
-... [Your Broker CA Certificate] ...
------END CERTIFICATE-----
+// Root CA Certificate: Use the CA certificate file downloaded from the broker console
+// (EMQX deployment overview, CA Certificate download). Do NOT use a certificate from another provider.
+// Put the PEM text into your git-ignored secrets header as a raw string literal
+// (e.g. const char* MQTT_CA_CERT = R"EOF( ...paste PEM... )EOF";) and call setCACert(MQTT_CA_CERT)
+// on the secure client. Never use setInsecure().
+const char* MQTT_CA_CERT = R"EOF(
+[...paste CA PEM from EMQX broker console...]
 )EOF";
 ```
 
@@ -169,11 +171,9 @@ Every physical meter deployed requires three prerequisites configured across the
    - `subscribe` DENY `#`
 2. **Database Device Record & Claim Code**: A row in Supabase `devices` (`id`, `name`, `claim_code_hash`).
 3. **User Accounts & Device Memberships**: One or more user accounts in Supabase Auth linked via `device_memberships` in `approved` status.
-)EOF";
-```
 
 ### Step 3: Switch to Secure TLS (`WiFiClientSecure` on Port 8883)
-Replace plain `WiFiClient` with `WiFiClientSecure` and load the root CA certificate. **Never use `setInsecure()` in production.**
+Replace plain `WiFiClient` with `WiFiClientSecure` and load the broker CA certificate downloaded from the console. **Never use `setInsecure()` in production.**
 
 ```cpp
 #include <WiFiClientSecure.h>
@@ -184,12 +184,21 @@ WiFiClientSecure tlsClient;
 PubSubClient mqttClient(tlsClient);
 
 void setupMqtt() {
-  tlsClient.setCACert(ROOT_CA_CERT);
+  tlsClient.setCACert(MQTT_CA_CERT);
   mqttClient.setServer(MQTT_HOST, MQTT_PORT);
   mqttClient.setCallback(onMqttMessage);
   mqttClient.setBufferSize(512); // Ensure buffer fits JSON payload
 }
 ```
+
+> [!TIP]
+> **TLS & Connectivity Troubleshooting**:
+> If TLS fails or messages are not arriving:
+> - **Device Clock & NTP**: Certificate validation strictly requires an accurate date and time; if the ESP32 clock is uninitialized (e.g. Unix epoch 0), verification will fail. Synchronize time via NTP (`configTime()`) before opening the TLS connection.
+> - **Console CA Certificate**: Ensure the CA file is the exact one downloaded from the broker console (EMQX deployment overview, CA Certificate download). Do NOT use a certificate from another provider or generic web root store.
+> - **Port**: Ensure port `8883` is used (mandatory for MQTTS).
+> - **Credentials**: Confirm that username (`meter-<deviceId>`) and password match the broker user configured in EMQX Access Control.
+> - **Silent Drops on ACL Rejection**: The broker silently drops publishes to unauthorized topics without closing the socket. A symptom of "connected but no data" usually indicates a topic mismatch or an omitted ACL allow rule.
 
 ### Step 4: Configure Clean Session, Last Will (LWT), Birth, and Relay State
 Firmware **must connect with a CLEAN SESSION** (`cleanSession = true`) so that stale offline command queues are not replayed on reconnection.

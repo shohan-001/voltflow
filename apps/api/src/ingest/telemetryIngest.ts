@@ -46,6 +46,7 @@ export interface TelemetryIngestOptions {
   dbFlushIntervalMs?: number;
   staleCheckIntervalMs?: number;
   staleTimeoutMs?: number;
+  now?: () => number;
 }
 
 const TELEMETRY_TOPIC_REGEX = /^meters\/([0-9a-f]{12})\/telemetry$/;
@@ -58,6 +59,7 @@ export class TelemetryIngestService {
   private readonly dbFlushIntervalMs: number;
   private readonly staleCheckIntervalMs: number;
   private readonly staleTimeoutMs: number;
+  private readonly now: () => number;
 
   private deviceCache: DeviceExistenceCache;
   private dropCounters: IngestionDropCounters;
@@ -83,7 +85,6 @@ export class TelemetryIngestService {
   private droppedRetryCount = 0;
   private lastHandlerErrorLoggedAt = 0;
   private lastSchemaErrorLoggedAt = 0;
-  private lastReceivedAtMs = 0;
   private ingestHealthy = true;
 
   constructor(options: TelemetryIngestOptions) {
@@ -92,6 +93,7 @@ export class TelemetryIngestService {
     this.dbFlushIntervalMs = options.dbFlushIntervalMs ?? 5000;
     this.staleCheckIntervalMs = options.staleCheckIntervalMs ?? 2500;
     this.staleTimeoutMs = options.staleTimeoutMs ?? 15000;
+    this.now = options.now ?? Date.now;
 
     this.deviceCache = new DeviceExistenceCache(this.supabase);
     this.dropCounters = new IngestionDropCounters(this.logger);
@@ -222,7 +224,7 @@ export class TelemetryIngestService {
       return false;
     } catch (err: any) {
       this.dropCounters.increment('handler_error');
-      const now = Date.now();
+      const now = this.now();
       if (now - this.lastHandlerErrorLoggedAt > 5000) {
         this.lastHandlerErrorLoggedAt = now;
         this.logger?.error(
@@ -235,17 +237,8 @@ export class TelemetryIngestService {
   }
 
   private async handleTelemetry(topicDeviceId: string, payload: Buffer): Promise<boolean> {
-    const currentMs = Date.now();
-    let effectiveMs = currentMs;
-    // Tie-breaking: if consecutive telemetry arrives within the identical millisecond,
-    // advance by 1 ms up to a strict maximum tolerance of 5 ms from real clock.
-    // This prevents unique index (device_id, received_at) collisions during burst replays
-    // or automated test loops while ensuring received_at stays true server receive time.
-    if (currentMs <= this.lastReceivedAtMs && this.lastReceivedAtMs - currentMs < 5) {
-      effectiveMs = this.lastReceivedAtMs + 1;
-    }
-    this.lastReceivedAtMs = effectiveMs;
-    const serverReceivedAt = new Date(effectiveMs);
+    const currentMs = this.now();
+    const serverReceivedAt = new Date(currentMs);
 
     // 1. Payload size check (max 2 KB = 2048 bytes)
     if (payload.length > 2048) {
@@ -528,7 +521,7 @@ export class TelemetryIngestService {
   }
 
   public async checkStaleDevices(): Promise<void> {
-    const nowMs = Date.now();
+    const nowMs = this.now();
     const promises: Promise<any>[] = [];
 
     for (const [deviceId, state] of this.deviceStates.entries()) {
@@ -563,7 +556,7 @@ export class TelemetryIngestService {
   public async flushToDatabase(force = false): Promise<void> {
     if (this.isFlushing) return;
 
-    const now = Date.now();
+    const now = this.now();
     if (!force && now < this.nextFlushAllowedAt) {
       return;
     }
@@ -662,7 +655,7 @@ export class TelemetryIngestService {
           missingConstraint = true;
           this.ingestHealthy = false;
           this.dropCounters.increment('schema_not_migrated');
-          const nowMs = Date.now();
+          const nowMs = this.now();
           if (nowMs - this.lastSchemaErrorLoggedAt > 30000) {
             this.lastSchemaErrorLoggedAt = nowMs;
             this.logger?.error(
@@ -704,7 +697,7 @@ export class TelemetryIngestService {
           }
           this.retryBuffers.set(deviceId, failedItems);
         }
-        this.nextFlushAllowedAt = Date.now() + this.retryBackoffMs;
+        this.nextFlushAllowedAt = this.now() + this.retryBackoffMs;
         this.retryBackoffMs = Math.min(this.retryBackoffMs * 2, 30000);
         return;
       }
@@ -734,7 +727,7 @@ export class TelemetryIngestService {
           } else if (isMissingConstraintError(error)) {
             this.ingestHealthy = false;
             this.dropCounters.increment('schema_not_migrated');
-            const nowMs = Date.now();
+            const nowMs = this.now();
             if (nowMs - this.lastSchemaErrorLoggedAt > 30000) {
               this.lastSchemaErrorLoggedAt = nowMs;
               this.logger?.error(
@@ -776,7 +769,7 @@ export class TelemetryIngestService {
 
       // 5. Backoff logic
       if (anyDeviceFailed) {
-        this.nextFlushAllowedAt = Date.now() + this.retryBackoffMs;
+        this.nextFlushAllowedAt = this.now() + this.retryBackoffMs;
         this.retryBackoffMs = Math.min(this.retryBackoffMs * 2, 30000);
       } else {
         this.retryBackoffMs = 1000;

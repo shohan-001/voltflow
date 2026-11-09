@@ -171,8 +171,25 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   let mqttClient = options.mqttClient;
   if (!mqttClient && env.MQTT_ENABLED && env.MQTT_URL) {
-    let caBuffer: Buffer | undefined;
-    if (env.MQTT_CA_PATH) {
+    let caBuffer: Buffer | undefined = env.mqttCaBuffer;
+    if (!caBuffer && env.MQTT_CA_BASE64 && env.MQTT_CA_BASE64.trim() !== '') {
+      const raw = env.MQTT_CA_BASE64.replace(/\s+/g, '');
+      const base64Regex = /^[A-Za-z0-9+/]+={0,2}$/;
+      if (raw.length === 0 || raw.length % 4 !== 0 || !base64Regex.test(raw)) {
+        throw new Error(
+          '[VoltFlow API Configuration Error] Invalid MQTT_CA_BASE64: value is not valid base64.'
+        );
+      }
+      const decoded = Buffer.from(raw, 'base64');
+      const decodedText = decoded.toString('utf-8');
+      if (!decodedText.includes('BEGIN CERTIFICATE')) {
+        throw new Error(
+          '[VoltFlow API Configuration Error] Invalid MQTT_CA_BASE64: decoded certificate does not contain "BEGIN CERTIFICATE".'
+        );
+      }
+      caBuffer = decoded;
+    }
+    if (!caBuffer && env.MQTT_CA_PATH) {
       try {
         caBuffer = fs.readFileSync(env.MQTT_CA_PATH);
       } catch (caErr: any) {

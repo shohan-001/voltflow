@@ -25,6 +25,7 @@ export const EnvSchema = z.object({
   MQTT_USERNAME: z.string().optional(),
   MQTT_PASSWORD: z.string().optional(),
   MQTT_CA_PATH: z.string().optional(),
+  MQTT_CA_BASE64: z.string().optional(),
 
   // DB Telemetry Write Policy & Rollup Engine
   DB_FLUSH_INTERVAL_MS: z.coerce.number().int().min(1000).default(5000),
@@ -46,6 +47,7 @@ export type EnvConfig = Omit<
   'MQTT_ENABLED' | 'DB_FLUSH_INTERVAL_MS' | 'ROLLUP_ENABLED' | 'ROLLUP_INTERVAL_MS'
 > & {
   corsOriginsList: string[];
+  mqttCaBuffer?: Buffer;
   MQTT_ENABLED?: boolean;
   DB_FLUSH_INTERVAL_MS?: number;
   ROLLUP_ENABLED?: boolean;
@@ -118,8 +120,29 @@ export function loadEnv(envInput: Record<string, string | undefined> = process.e
     }
   }
 
+  // Base64 CA Certificate validation and decoding (precedence: MQTT_CA_BASE64 over MQTT_CA_PATH)
+  let mqttCaBuffer: Buffer | undefined;
+  if (result.data.MQTT_CA_BASE64 !== undefined && result.data.MQTT_CA_BASE64.trim() !== '') {
+    const raw = result.data.MQTT_CA_BASE64.replace(/\s+/g, '');
+    const base64Regex = /^[A-Za-z0-9+/]+={0,2}$/;
+    if (raw.length === 0 || raw.length % 4 !== 0 || !base64Regex.test(raw)) {
+      throw new Error(
+        '[VoltFlow API Configuration Error] Invalid MQTT_CA_BASE64: value is not valid base64.'
+      );
+    }
+    const decoded = Buffer.from(raw, 'base64');
+    const decodedText = decoded.toString('utf-8');
+    if (!decodedText.includes('BEGIN CERTIFICATE')) {
+      throw new Error(
+        '[VoltFlow API Configuration Error] Invalid MQTT_CA_BASE64: decoded certificate does not contain "BEGIN CERTIFICATE".'
+      );
+    }
+    mqttCaBuffer = decoded;
+  }
+
   return {
     ...result.data,
     corsOriginsList: origins,
+    ...(mqttCaBuffer ? { mqttCaBuffer } : {}),
   };
 }

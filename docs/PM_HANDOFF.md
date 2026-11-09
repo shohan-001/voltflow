@@ -52,7 +52,7 @@ echo 'AA:BB:CC:DD:EE:FF' | tr -d ':-' | tr '[:upper:]' '[:lower:]'
 Follow these steps sequentially during bench validation:
 
 1. **WiFi Connection**: Connect to 2.4 GHz Wi-Fi and obtain a valid DHCP IPv4 lease with DNS.
-2. **TLS Broker Handshake**: Establish TLS connection on port `8883` using credentials `meter-<id>` and the provisioned password. Verify TLS certificate chain (ISRG Root X1 / system trust store).
+2. **TLS Broker Handshake**: Establish TLS connection on port `8883` using credentials `meter-<id>` and the provisioned password. Set the broker CA certificate downloaded from the EMQX deployment console (see [docs/firmware-spec.md § Step 3](./firmware-spec.md#step-3-switch-to-secure-tls-wificlientsecure-on-port-8883) for the code snippet; use `setCACert()`, never `setInsecure()`).
 3. **Status & Last Will (LWT)**:
    - Configure MQTT Last Will and Testament (LWT) topic: `meters/<id>/status`, QoS 1, Retain `true`, payload ASCII `"offline"`.
    - Immediately upon MQTT connect, publish retained status `"online"` to `meters/<id>/status` (QoS 1, Retain `true`).
@@ -84,3 +84,9 @@ Follow these steps sequentially during bench validation:
    - `meters/+/status`
    - `meters/<id>/telemetry`
    - `meters/<id>/relay/state`
+7. **TLS Troubleshooting**:
+   If TLS fails:
+   - Verify that the device clock is valid (certificate validation requires the correct date; synchronize via NTP before connecting).
+   - Verify that the CA file is the one downloaded from the broker console (EMQX deployment overview, CA Certificate download), not a generic root certificate from another provider.
+   - Verify port `8883` is used and username/password match the broker user.
+   - Remember the broker silently drops forbidden publishes: "connected but no data" usually means an unauthorized topic or an ACL configuration mistake.

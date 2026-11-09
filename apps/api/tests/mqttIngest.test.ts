@@ -89,9 +89,11 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
     });
 
     it('batches multiple distinct devices independently in the same window', async () => {
+      let simulatedTime = 1762476900000;
       const ingest = new TelemetryIngestService({
         supabase: mockSupabase.client,
         dbFlushIntervalMs: 60000,
+        now: () => simulatedTime++,
       });
 
       const makePayload = (id: string, power: number) => ({
@@ -316,9 +318,11 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
 
   describe('3. Clock Drift & Authoritative Timestamping', () => {
     it('stores bad device ts (year 2000) into device_ts while received_at is server time', async () => {
+      let simulatedTime = 1762476900000;
       const ingest = new TelemetryIngestService({
         supabase: mockSupabase.client,
         dbFlushIntervalMs: 60000,
+        now: () => simulatedTime++,
       });
 
       const badTsYear2000 = 946684800; // 2000-01-01T00:00:00Z
@@ -438,9 +442,11 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
 
   describe('5. Database Retry Buffer & 500-Row Bound', () => {
     it('retains rows in retry buffer during DB error, flushes on recovery, and caps at 500', async () => {
+      let simulatedTime = 1762476900000;
       const ingest = new TelemetryIngestService({
         supabase: mockSupabase.client,
         dbFlushIntervalMs: 60000,
+        now: () => simulatedTime++,
       });
 
       // Simulate database failure for readings_raw
@@ -496,9 +502,11 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
     });
 
     it('retried batch upsert does not create duplicate rows when (device_id, received_at) matches', async () => {
+      let simulatedTime = 1762476900000;
       const ingest = new TelemetryIngestService({
         supabase: mockSupabase.client,
         dbFlushIntervalMs: 60000,
+        now: () => simulatedTime++,
       });
 
       const fixedReceivedAt = '2026-11-10T12:00:00.000Z';
@@ -540,9 +548,11 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
     });
 
     it('a simulated 42P10 missing-constraint error marks ingestHealthy false, buffers rows and does NOT insert them via any other path', async () => {
+      let simulatedTime = 1762476900000;
       const ingest = new TelemetryIngestService({
         supabase: mockSupabase.client,
         dbFlushIntervalMs: 60000,
+        now: () => simulatedTime++,
       });
 
       const fixedReceivedAt = '2026-11-10T12:05:00.000Z';
@@ -794,9 +804,11 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
 
   describe('9. Timestamp Safety', () => {
     it('handles ts = 1e18, -5, 0, and normal value without throwing or dropping the reading', async () => {
+      let simulatedTime = 1762476900000;
       const ingest = new TelemetryIngestService({
         supabase: mockSupabase.client,
         dbFlushIntervalMs: 60000,
+        now: () => simulatedTime++,
       });
 
       const basePayload = {
@@ -966,9 +978,11 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
 
   describe('12. Flush/Retry Correctness & Poison Batch Isolation', () => {
     it('failure then recovery inserts each row exactly once (no duplicates)', async () => {
+      let simulatedTime = 1762476900000;
       const ingest = new TelemetryIngestService({
         supabase: mockSupabase.client,
         dbFlushIntervalMs: 60000,
+        now: () => simulatedTime++,
       });
 
       const makePayload = (seq: number) =>
@@ -1228,6 +1242,129 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
           fs.unlinkSync(tempCaFile);
         }
       }
+    });
+
+    it('successfully decodes and uses valid MQTT_CA_BASE64 certificate', async () => {
+      const mockCertContent = '-----BEGIN CERTIFICATE-----\nVALIDBASE64CERT\n-----END CERTIFICATE-----';
+      const validBase64 = Buffer.from(mockCertContent, 'utf-8').toString('base64');
+
+      const app = await buildApp({
+        env: {
+          MQTT_ENABLED: true,
+          MQTT_URL: 'mqtt://localhost:1883',
+          MQTT_USERNAME: 'test-user',
+          MQTT_PASSWORD: 'test-password',
+          MQTT_CA_BASE64: validBase64,
+        },
+        supabase: mockSupabase.client,
+      });
+
+      const mqttClient = (app as any).mqttClient;
+      expect(mqttClient).toBeDefined();
+      expect((mqttClient as any).options.ca).toBeDefined();
+      expect((mqttClient as any).options.ca.toString('utf-8')).toBe(mockCertContent);
+      await app.close();
+    });
+
+    it('fails fast on startup when MQTT_CA_BASE64 is invalid base64 (no secrets leaked)', async () => {
+      await expect(
+        buildApp({
+          env: {
+            MQTT_ENABLED: true,
+            MQTT_URL: 'mqtt://localhost:1883',
+            MQTT_USERNAME: 'test-user',
+            MQTT_PASSWORD: 'test-password',
+            MQTT_CA_BASE64: 'not-valid-base64!@#$',
+          },
+          supabase: mockSupabase.client,
+        })
+      ).rejects.toThrow(/Invalid MQTT_CA_BASE64: value is not valid base64/);
+    });
+
+    it('fails fast on startup when MQTT_CA_BASE64 is valid base64 but does not contain BEGIN CERTIFICATE', async () => {
+      const nonPemBase64 = Buffer.from('just some random text without pem headers', 'utf-8').toString('base64');
+
+      await expect(
+        buildApp({
+          env: {
+            MQTT_ENABLED: true,
+            MQTT_URL: 'mqtt://localhost:1883',
+            MQTT_USERNAME: 'test-user',
+            MQTT_PASSWORD: 'test-password',
+            MQTT_CA_BASE64: nonPemBase64,
+          },
+          supabase: mockSupabase.client,
+        })
+      ).rejects.toThrow(/Invalid MQTT_CA_BASE64: decoded certificate does not contain "BEGIN CERTIFICATE"/);
+    });
+
+    it('precedence: MQTT_CA_BASE64 overrides MQTT_CA_PATH', async () => {
+      const base64CertContent = '-----BEGIN CERTIFICATE-----\nFROM_BASE64\n-----END CERTIFICATE-----';
+      const base64Val = Buffer.from(base64CertContent, 'utf-8').toString('base64');
+
+      const tempCaFile = path.join(os.tmpdir(), `test-file-ca-${Date.now()}.pem`);
+      const fileCertContent = '-----BEGIN CERTIFICATE-----\nFROM_FILE\n-----END CERTIFICATE-----';
+      fs.writeFileSync(tempCaFile, fileCertContent, 'utf-8');
+
+      try {
+        const app = await buildApp({
+          env: {
+            MQTT_ENABLED: true,
+            MQTT_URL: 'mqtt://localhost:1883',
+            MQTT_USERNAME: 'test-user',
+            MQTT_PASSWORD: 'test-password',
+            MQTT_CA_BASE64: base64Val,
+            MQTT_CA_PATH: tempCaFile,
+          },
+          supabase: mockSupabase.client,
+        });
+
+        const mqttClient = (app as any).mqttClient;
+        expect(mqttClient).toBeDefined();
+        // CA buffer must match the Base64 value, not the file content
+        expect((mqttClient as any).options.ca.toString('utf-8')).toBe(base64CertContent);
+        await app.close();
+      } finally {
+        if (fs.existsSync(tempCaFile)) {
+          fs.unlinkSync(tempCaFile);
+        }
+      }
+    });
+  });
+
+  describe('13. Clock Injectability & Server Receive Time', () => {
+    it('sets received_at to exact injected clock time without monotonic tie-breaking', async () => {
+      const fixedTime = 1762476900000; // 2025-11-07T00:55:00.000Z
+      const fixedIso = new Date(fixedTime).toISOString();
+
+      const ingest = new TelemetryIngestService({
+        supabase: mockSupabase.client,
+        dbFlushIntervalMs: 60000,
+        now: () => fixedTime,
+      });
+
+      const payload = {
+        device_id: TEST_DEVICE_1,
+        ts: Math.floor(fixedTime / 1000),
+        seq: 1,
+        voltage: 230.0,
+        current: 1.0,
+        frequency: 50.0,
+        active_power: 230.0,
+        apparent_power: 230.0,
+        reactive_power: 0.0,
+        power_factor: 1.0,
+        active_energy: 1.0,
+        reactive_energy: 0.0,
+        relay: 'ON',
+      };
+
+      await ingest.handleMessage(`meters/${TEST_DEVICE_1}/telemetry`, JSON.stringify(payload));
+      await ingest.flushToDatabase(true);
+
+      expect(store.readingsRaw.length).toBe(1);
+      expect(store.readingsRaw[0].received_at).toBe(fixedIso);
+      await ingest.close();
     });
   });
 });

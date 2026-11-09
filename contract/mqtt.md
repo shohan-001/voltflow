@@ -195,7 +195,15 @@ sequenceDiagram
 ### 4.1 Connection & Transport Security
 - **Port**: `8883` with mandatory TLS v1.2 / v1.3.
 - **Port 1883 (plaintext)**: Must be closed or disabled in production. Plaintext `mqtt://` is permitted strictly in local development/test environments.
-- **Certificate Verification**: Backend and microcontroller firmware must enforce strict TLS certificate validation (`rejectUnauthorized: true`, `client.setCACert(ROOT_CA_CERT)`). Disabling verification (`rejectUnauthorized: false` or `client.setInsecure()`) is strictly prohibited.
+- **Certificate Verification**: Backend and microcontroller firmware must enforce strict TLS certificate validation (`rejectUnauthorized: true`, `client.setCACert(MQTT_CA_CERT)`). Use the CA certificate file downloaded from the broker console (EMQX deployment overview, CA Certificate download). Do NOT use a certificate from another provider. Disabling verification (`rejectUnauthorized: false` or `client.setInsecure()`) is strictly prohibited.
+
+> [!TIP]
+> **TLS & Authorization Troubleshooting**:
+> If TLS fails:
+> - Check that the device clock is valid (certificate validation requires the correct date; synchronize via NTP before connecting).
+> - Check that the CA file is the exact one downloaded from the broker console, not a generic provider certificate.
+> - Verify port `8883` is targeted and username/password match the broker user credentials.
+> - Remember the broker silently drops forbidden publishes: "connected but no data" usually indicates a topic name error or an ACL rule misconfiguration.
 
 ### 4.2 Broker Environments & Authorization Model
 
