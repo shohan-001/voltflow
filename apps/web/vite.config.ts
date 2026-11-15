@@ -1,23 +1,60 @@
 /// <reference types="vitest" />
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
 // https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@smartmeter/shared': path.resolve(__dirname, '../../packages/shared/src'),
+export default defineConfig(({ mode, command }) => {
+  const env = { ...process.env, ...loadEnv(mode, __dirname, '') };
+
+  if (command === 'build' && mode === 'production') {
+    if (env.VITE_USE_MOCK === 'true') {
+      throw new Error(
+        'Production build failed: VITE_USE_MOCK cannot be "true" in production mode. Set VITE_USE_MOCK=false.'
+      );
+    }
+
+    const requiredEnv = [
+      'VITE_SUPABASE_URL',
+      'VITE_SUPABASE_ANON_KEY',
+      'VITE_API_URL',
+      'VITE_WS_URL',
+    ];
+    const missing = requiredEnv.filter((key) => !env[key] || env[key].trim() === '');
+    if (missing.length > 0) {
+      throw new Error(
+        `Production build failed: Missing required environment variable(s): ${missing.join(', ')}.`
+      );
+    }
+
+    if (!env.VITE_API_URL.startsWith('https://')) {
+      throw new Error(
+        `Production build failed: VITE_API_URL must start with "https://" in production mode (got "${env.VITE_API_URL}"). Localhost exceptions are only allowed outside production mode.`
+      );
+    }
+
+    if (!env.VITE_WS_URL.startsWith('wss://')) {
+      throw new Error(
+        `Production build failed: VITE_WS_URL must start with "wss://" in production mode (got "${env.VITE_WS_URL}"). Localhost exceptions are only allowed outside production mode.`
+      );
+    }
+  }
+
+  return {
+    plugins: [react()],
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, './src'),
+        '@smartmeter/shared': path.resolve(__dirname, '../../packages/shared/src'),
+      },
     },
-  },
-  server: {
-    port: 5173,
-  },
-  test: {
-    environment: 'jsdom',
-    globals: true,
-    setupFiles: ['./src/test/setup.ts'],
-  },
+    server: {
+      port: 5173,
+    },
+    test: {
+      environment: 'jsdom',
+      globals: true,
+      setupFiles: ['./src/test/setup.ts'],
+    },
+  };
 });
