@@ -1,5 +1,56 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildApp } from './app';
 import { loadEnv } from './config/env';
+
+// Auto-load .env file if environment variables are not set in the shell
+function autoLoadEnv(): void {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const candidates = [
+    path.resolve(process.cwd(), '.env'),
+    path.resolve(__dirname, '../.env'),
+    path.resolve(__dirname, '../../.env'),
+  ];
+  for (const envPath of candidates) {
+    if (fs.existsSync(envPath)) {
+      if (typeof (process as any).loadEnvFile === 'function') {
+        try {
+          (process as any).loadEnvFile(envPath);
+          return;
+        } catch {
+          // fallback to manual parsing
+        }
+      }
+      try {
+        const content = fs.readFileSync(envPath, 'utf-8');
+        for (const line of content.split(/\r?\n/)) {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith('#')) continue;
+          const eqIdx = trimmed.indexOf('=');
+          if (eqIdx === -1) continue;
+          const key = trimmed.slice(0, eqIdx).trim();
+          let val = trimmed.slice(eqIdx + 1).trim();
+          if (
+            (val.startsWith('"') && val.endsWith('"')) ||
+            (val.startsWith("'") && val.endsWith("'"))
+          ) {
+            val = val.slice(1, -1);
+          }
+          if (process.env[key] === undefined) {
+            process.env[key] = val;
+          }
+        }
+        return;
+      } catch {
+        // continue
+      }
+    }
+  }
+}
+
+autoLoadEnv();
 
 let activeApp: any = null;
 

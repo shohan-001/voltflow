@@ -1,124 +1,200 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { UserProfile } from '@smartmeter/shared';
-import { api } from '../lib/api';
-import { IS_MOCK_MODE } from '../lib/config';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Session, User } from '@supabase/supabase-js';
+import { supabase as defaultSupabase } from '../lib/supabase';
 
 interface AuthContextValue {
-  user: UserProfile | null;
+  user: User | null;
+  session: Session | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
   isLoading: boolean;
+  signInWithPassword: (email: string, pass: string) => Promise<{ error: Error | null }>;
+  signOut: () => Promise<void>;
   login: (email: string, pass: string) => Promise<void>;
-  register: (email: string, pass: string, fullName: string, role?: 'admin' | 'user') => Promise<void>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<UserProfile | null>(() => {
-    const saved = localStorage.getItem('smart_meter_user');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return null;
-      }
-    }
-    // Default demo user if in mock mode and no tokens set yet
-    if (IS_MOCK_MODE && !localStorage.getItem('access_token')) {
-      return {
-        id: '7b284e31-9a72-4d51-8e5b-30234a5d841b',
-        email: 'student@university.ac.lk',
-        fullName: 'Kasun Perera',
-        role: 'user',
-        createdAt: '2026-10-01T00:00:00.000Z',
-      };
-    }
-    return null;
-  });
-
+export function AuthProvider({
+  children,
+  supabaseClient = defaultSupabase,
+}: {
+  children: React.ReactNode;
+  supabaseClient?: typeof defaultSupabase;
+}) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Restore session
+  const adminFetchedUserIdRef = useRef<string | null>(null);
+
+  // 1. Initial Session Load & auth subscription
   useEffect(() => {
-    async function initAuth() {
-      const token = localStorage.getItem('access_token');
-      if (token) {
-        try {
-          const profile = await api.auth.me();
-          setUser(profile);
-          localStorage.setItem('smart_meter_user', JSON.stringify(profile));
-        } catch {
-          // Token expired or invalid
-          setUser(null);
-          localStorage.removeItem('smart_meter_user');
-          localStorage.removeItem('access_token');
-          localStorage.removeItem('refresh_token');
+    let isCancelled = false;
+
+    // Initial session load
+    supabaseClient.auth
+      .getSession()
+      .then(async ({ data: { session: initialSession } }) => {
+        if (isCancelled) return;
+        setSession(initialSession);
+        setUser(initialSession?.user ?? null);
+
+        if (initialSession?.user) {
+          try {
+            const { data, error } = await supabaseClient
+              .from('profiles')
+              .select('is_admin')
+              .eq('id', initialSession.user.id)
+              .single();
+
+            if (!isCancelled) {
+              setIsAdmin(!error && Boolean(data?.is_admin));
+              adminFetchedUserIdRef.current = initialSession.user.id;
+            }
+          } catch {
+            if (!isCancelled) {
+              setIsAdmin(false);
+              adminFetchedUserIdRef.current = initialSession.user.id;
+            }
+          }
+        } else {
+          setIsAdmin(false);
         }
+
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    // 2. Auth State Change Listener
+    // CRITICAL: The onAuthStateChange callback must be strictly synchronous and must NOT
+    // await or call any other supabase method inside it (to prevent auth lock deadlocks).
+    const {
+      data: { subscription },
+    } = supabaseClient.auth.onAuthStateChange((event, newSession) => {
+      setSession(newSession);
+      setUser(newSession?.user ?? null);
+
+      if (event === 'SIGNED_OUT' || !newSession?.user) {
+        setIsAdmin(false);
+        adminFetchedUserIdRef.current = null;
+        try {
+          localStorage.removeItem('smart_meter_active_device_id');
+        } catch {}
       }
-      setIsLoading(false);
+    });
+
+    return () => {
+      isCancelled = true;
+      subscription.unsubscribe();
+    };
+  }, [supabaseClient]);
+
+  // 3. Admin status lookup outside auth callback, keyed on user?.id
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) {
+      setIsAdmin(false);
+      adminFetchedUserIdRef.current = null;
+      return;
     }
 
-    initAuth();
+    if (adminFetchedUserIdRef.current === userId) {
+      return;
+    }
 
-    // Listen for unauthorized events dispatched from ApiClient
-    const handleUnauthorized = () => {
-      setUser(null);
-      localStorage.removeItem('smart_meter_user');
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('refresh_token');
+    let isCancelled = false;
+
+    // Execute outside the auth callback on a fresh macrotask
+    const timer = setTimeout(async () => {
+      try {
+        const { data, error } = await supabaseClient
+          .from('profiles')
+          .select('is_admin')
+          .eq('id', userId)
+          .single();
+
+        if (!isCancelled) {
+          setIsAdmin(!error && Boolean(data?.is_admin));
+          adminFetchedUserIdRef.current = userId;
+        }
+      } catch {
+        if (!isCancelled) {
+          setIsAdmin(false);
+          adminFetchedUserIdRef.current = userId;
+        }
+      }
+    }, 0);
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
     };
+  }, [user?.id, supabaseClient]);
 
-    window.addEventListener('auth:unauthorized', handleUnauthorized);
-    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
-  }, []);
-
-  const login = async (email: string, pass: string) => {
-    setIsLoading(true);
+  // signInWithPassword must NOT toggle the global isLoading (the login form tracks its own spinner)
+  const signInWithPassword = async (email: string, pass: string) => {
     try {
-      const res = await api.auth.login({ email, password: pass });
-      localStorage.setItem('access_token', res.tokens.accessToken);
-      localStorage.setItem('refresh_token', res.tokens.refreshToken);
-      localStorage.setItem('smart_meter_user', JSON.stringify(res.user));
-      setUser(res.user);
-    } finally {
-      setIsLoading(false);
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password: pass,
+      });
+      if (error) {
+        return { error };
+      }
+      setSession(data.session);
+      setUser(data.user);
+      return { error: null };
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err : new Error(String(err)) };
     }
   };
 
-  const register = async (email: string, pass: string, fullName: string, role?: 'admin' | 'user') => {
-    setIsLoading(true);
+  const signOut = async () => {
     try {
-      const res = await api.auth.register({ email, password: pass, fullName, role });
-      localStorage.setItem('access_token', res.tokens.accessToken);
-      localStorage.setItem('refresh_token', res.tokens.refreshToken);
-      localStorage.setItem('smart_meter_user', JSON.stringify(res.user));
-      setUser(res.user);
-    } finally {
-      setIsLoading(false);
+      await supabaseClient.auth.signOut();
+    } catch {}
+    setSession(null);
+    setUser(null);
+    setIsAdmin(false);
+    adminFetchedUserIdRef.current = null;
+    try {
+      localStorage.removeItem('smart_meter_active_device_id');
+    } catch {}
+  };
+
+  const login = async (email: string, pass: string) => {
+    const { error } = await signInWithPassword(email, pass);
+    if (error) {
+      throw error;
     }
   };
 
   const logout = () => {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    localStorage.removeItem('smart_meter_user');
-    setUser(null);
+    signOut().catch(() => {});
   };
 
-  const isAuthenticated = Boolean(user);
-  const isAdmin = user?.role === 'admin';
+  const isAuthenticated = Boolean(session?.user);
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        session,
         isAuthenticated,
         isAdmin,
         isLoading,
+        signInWithPassword,
+        signOut,
         login,
-        register,
         logout,
       }}
     >

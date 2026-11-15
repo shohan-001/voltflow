@@ -15,6 +15,7 @@
     "smoke:live": "npm --workspace=@smartmeter/api run smoke:live",
     "register-device": "npm --workspace=@smartmeter/api run register-device --",
     "sim:api": "npm --workspace=@smartmeter/api run sim",
+    "sim:live": "npm --workspace=@smartmeter/api run sim:live --",
     "build": "npm --workspace=@smartmeter/web run build",
     "mobile": "npm --workspace=@smartmeter/mobile run start",
     "mobile:apk": "npm --workspace=@smartmeter/mobile run build:apk",

@@ -3,13 +3,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Gauge, KeyRound, Lock, Mail, ShieldCheck, User } from 'lucide-react';
+import { Gauge, KeyRound, Lock, Mail, User } from 'lucide-react';
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { signInWithPassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/';
+  const from = location.state?.from?.pathname || (typeof location.state?.from === 'string' ? location.state.from : '/');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,10 +21,45 @@ export function LoginPage() {
     setErrorMsg(null);
     setSubmitting(true);
     try {
-      await login(email, password);
+      const { error } = await signInWithPassword(email.trim(), password);
+      if (error) {
+        const msg = error.message || '';
+        const lower = msg.toLowerCase();
+        if (
+          lower.includes('failed to fetch') ||
+          lower.includes('networkerror') ||
+          lower.includes('network error')
+        ) {
+          setErrorMsg('Network error: Unable to connect to authentication server. Please check your connection.');
+        } else if (
+          lower.includes('too many requests') ||
+          lower.includes('rate limit') ||
+          lower.includes('rate_limit')
+        ) {
+          setErrorMsg('Too many failed sign-in attempts. Please wait a moment and try again.');
+        } else if (lower.includes('email not confirmed')) {
+          setErrorMsg('Your email address has not been confirmed yet. Please verify your email.');
+        } else if (lower.includes('invalid') || lower.includes('credentials')) {
+          setErrorMsg('Incorrect email or password');
+        } else {
+          setErrorMsg('Incorrect email or password');
+        }
+        return;
+      }
       navigate(from, { replace: true });
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Invalid credentials');
+      if (err instanceof Error) {
+        const lower = err.message.toLowerCase();
+        if (
+          lower.includes('failed to fetch') ||
+          lower.includes('networkerror') ||
+          lower.includes('network error')
+        ) {
+          setErrorMsg('Network error: Unable to connect to authentication server. Please check your connection.');
+          return;
+        }
+      }
+      setErrorMsg('Incorrect email or password');
     } finally {
       setSubmitting(false);
     }
@@ -76,6 +111,8 @@ export function LoginPage() {
                 <input
                   type="email"
                   required
+                  autoComplete="email"
+                  inputMode="email"
                   placeholder="student@university.ac.lk"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -93,6 +130,7 @@ export function LoginPage() {
                 <input
                   type="password"
                   required
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -131,16 +169,16 @@ export function LoginPage() {
                 onClick={() => handleQuickFill('admin@smartmeter.ceb.lk')}
                 className="p-2 rounded bg-surface-elevated hover:bg-border text-foreground flex items-center justify-center gap-1.5 transition-colors border border-border"
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-neon" />
-                <span>Admin Eng</span>
+                <User className="h-3.5 w-3.5 text-primary" />
+                <span>CEB Admin</span>
               </button>
             </div>
           </div>
 
-          <div className="text-center text-xs text-muted-foreground font-mono">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-primary hover:underline font-semibold">
-              Register here
+          <div className="text-center pt-2 border-t border-border">
+            <span className="text-xs text-muted-foreground">Don't have an account? </span>
+            <Link to="/register" className="text-xs text-primary font-semibold hover:underline">
+              Claim or Join a Meter
             </Link>
           </div>
         </Card>

@@ -6,16 +6,14 @@ import {
   WsInboundMessage,
   WsOutboundEvent,
   WsReadingEvent,
-  WsWaveformEvent,
 } from '@smartmeter/shared';
-import { generateWaveform, mockDevices, mockReadings } from './mockData';
+import { mockDevices, mockReadings } from './mockData';
 
 export type MockWsListener = (event: WsOutboundEvent) => void;
 
 class MockWebSocketManager {
   private listeners = new Set<MockWsListener>();
   private timer: ReturnType<typeof setInterval> | null = null;
-  private waveformTimer: ReturnType<typeof setInterval> | null = null;
   private activeSubscriptions = new Map<string, Set<string>>();
   private simulatedScenario: 'HEATER' | 'LOW_PF' | 'HEAVY_3_5KW' | 'VOLTAGE_SAG' | 'VOLTAGE_SURGE' = 'HEATER';
   private seq = 10000;
@@ -38,7 +36,7 @@ class MockWebSocketManager {
 
   public send(msg: WsInboundMessage): void {
     if (msg.type === 'subscribe') {
-      const channels = new Set(msg.channels || ['telemetry', 'device_status', 'alert', 'waveform']);
+      const channels = new Set(msg.channels || ['telemetry', 'device_status', 'alert']);
       this.activeSubscriptions.set(msg.deviceId, channels);
 
       // Ack
@@ -55,8 +53,6 @@ class MockWebSocketManager {
       this.emitTelemetryForDevice(msg.deviceId);
     } else if (msg.type === 'unsubscribe') {
       this.activeSubscriptions.delete(msg.deviceId);
-    } else if (msg.type === 'request_waveform') {
-      this.emitWaveformForDevice(msg.deviceId, 'ON_DEMAND');
     } else if (msg.type === 'ping') {
       this.broadcast({
         event: 'pong',
@@ -85,7 +81,6 @@ class MockWebSocketManager {
 
   private startStreaming(): void {
     if (this.timer) clearInterval(this.timer);
-    if (this.waveformTimer) clearInterval(this.waveformTimer);
 
     // 1 Hz telemetry stream
     this.timer = setInterval(() => {
@@ -95,15 +90,6 @@ class MockWebSocketManager {
         }
       }
     }, 1000);
-
-    // Every 5 seconds: periodic waveform capture
-    this.waveformTimer = setInterval(() => {
-      for (const [deviceId, channels] of this.activeSubscriptions.entries()) {
-        if (channels.has('waveform')) {
-          this.emitWaveformForDevice(deviceId, 'PERIODIC');
-        }
-      }
-    }, 5000);
   }
 
   private emitTelemetryForDevice(deviceId: string): void {
@@ -127,7 +113,7 @@ class MockWebSocketManager {
 
     switch (this.simulatedScenario) {
       case 'HEAVY_3_5KW':
-        vRms = 226.4 + vJitter; // wiring line drop
+        vRms = 226.4 + vJitter;
         iRms = isRelayOn ? 15.52 + iJitter : 0;
         pf = 0.996;
         activeW = isRelayOn ? 3501.2 : 0;
@@ -166,7 +152,6 @@ class MockWebSocketManager {
         break;
       case 'HEATER':
       default:
-        // Already initialized
         break;
     }
 
@@ -202,7 +187,6 @@ class MockWebSocketManager {
 
     this.broadcast(event);
 
-    // If sag or surge, emit alert event
     if (gridStatus === 'VOLTAGE_SAG' || gridStatus === 'VOLTAGE_SURGE') {
       const alertEv: WsAlertEvent = {
         event: 'alert',
@@ -225,35 +209,6 @@ class MockWebSocketManager {
       };
       this.broadcast(alertEv);
     }
-  }
-
-  private emitWaveformForDevice(
-    deviceId: string,
-    triggerSource: 'PERIODIC' | 'ON_DEMAND' = 'PERIODIC'
-  ): void {
-    const capture = generateWaveform(
-      deviceId,
-      this.currentVRms,
-      this.currentIRms,
-      this.simulatedScenario === 'LOW_PF' ? 0.381 : 0.999
-    );
-    capture.triggerSource = triggerSource;
-
-    const event: WsWaveformEvent = {
-      event: 'waveform',
-      deviceId,
-      timestamp: new Date().toISOString(),
-      payload: {
-        sampleRateHz: capture.sampleRateHz,
-        samplesCount: capture.samplesCount,
-        cyclesCaptured: capture.cyclesCaptured,
-        triggerSource: capture.triggerSource,
-        voltage: capture.voltage,
-        current: capture.current,
-      },
-    };
-
-    this.broadcast(event);
   }
 
   private broadcast(event: WsOutboundEvent): void {

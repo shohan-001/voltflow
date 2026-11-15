@@ -24,7 +24,7 @@ import { ReportFormat, ReportJob, ReportRequest } from '@smartmeter/shared';
 type PeriodPreset = '24h' | '7d' | '30d' | 'custom';
 
 export function ReportsPage() {
-  const { devices, activeDeviceId, activeDevice } = useDevice();
+  const { approvedDevices, activeDeviceId, activeDevice } = useDevice();
   const queryClient = useQueryClient();
 
   // Selected device
@@ -109,7 +109,7 @@ export function ReportsPage() {
     });
   };
 
-  const currentDevice = devices.find((d) => d.deviceId === targetDeviceId) || activeDevice;
+  const currentDevice = approvedDevices.find((d) => d.deviceId === targetDeviceId) || activeDevice;
 
   const csvDownloadUrl = api.reports.getCsvExportUrl(targetDeviceId, {
     from: fromIso,
@@ -165,7 +165,7 @@ export function ReportsPage() {
                   onChange={(e) => setTargetDeviceId(e.target.value)}
                   className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-foreground font-mono"
                 >
-                  {devices.map((d) => (
+                  {approvedDevices.map((d) => (
                     <option key={d.deviceId} value={d.deviceId}>
                       {d.customName} ({d.deviceId}) · {d.locationTag || 'Wall Outlet'}
                     </option>

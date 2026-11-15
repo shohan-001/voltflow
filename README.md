@@ -19,3 +19,19 @@
 
 ## Versioning Rule
 **Breaking contract changes require mutual agreement and sign-off from both Developer A (Backend/Embedded) and Developer B (Frontend/Mobile).**
+
+## Essential Commands
+
+```bash
+# Run web dashboard
+npm run dev
+
+# Run API backend
+npm run dev:api
+
+# Run live hardware simulator against EMQX Cloud broker
+npm run sim:live -- --ids aabbccddeeff --scenario heater
+
+# Run device registration CLI
+npm run register-device -- --id aabbccddeeff --name "Test Outlet" --confirm-project <project-ref>
+```

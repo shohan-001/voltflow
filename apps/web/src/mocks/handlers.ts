@@ -1,7 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import {
   generateHistoryData,
-  generateWaveform,
   getMockEnergySummary,
   mockAlertEvents,
   mockAlertRules,
@@ -205,31 +204,6 @@ export const handlers = [
   }),
 
   // ==========================================
-  // WAVEFORM
-  // ==========================================
-  http.get('/api/v1/devices/:deviceId/waveform/latest', ({ params }) => {
-    const deviceId = (params.deviceId as string).toUpperCase();
-    const reading = mockReadings[deviceId] || mockReadings['A0B7651234AB'];
-    const capture = generateWaveform(
-      deviceId,
-      reading.vRms,
-      reading.iRms,
-      reading.powerFactor
-    );
-    return HttpResponse.json(capture);
-  }),
-
-  http.post('/api/v1/devices/:deviceId/waveform/request', () => {
-    return HttpResponse.json(
-      {
-        commandId: crypto.randomUUID(),
-        message: 'Waveform capture requested from ESP32',
-      },
-      { status: 202 }
-    );
-  }),
-
-  // ==========================================
   // ENERGY SUMMARY
   // ==========================================
   http.get('/api/v1/devices/:deviceId/energy/summary', ({ params, request }) => {
@@ -393,10 +367,19 @@ export const handlers = [
 
   http.get('/api/v1/admin/devices', () => {
     const adminDevices: AdminDeviceSummary[] = mockDevices.map((d, i) => ({
-      ...d,
+      deviceId: d.deviceId,
+      customName: d.customName,
+      locationTag: d.locationTag || null,
+      tariffPerKwhLkr: d.tariffPerKwhLkr ?? 35,
+      maxMembers: d.maxMembers ?? 10,
+      memberCount: 1,
+      ownerId: i === 2 ? '8a91e452-4401-44b2-a9b0-918237418293' : '7b284e31-9a72-4d51-8e5b-30234a5d841b',
       ownerEmail: i === 2 ? 'chathura.s@university.ac.lk' : 'student@university.ac.lk',
       ownerName: i === 2 ? 'Chathura Samaraweera' : 'Kasun Perera',
-      currentPowerW: mockReadings[d.deviceId]?.activePowerW ?? 0,
+      online: d.isOnline,
+      relayState: d.relayState,
+      lastSeenAt: d.lastSeenAt || null,
+      claimedAt: d.claimedAt || null,
     }));
     return HttpResponse.json(adminDevices);
   }),

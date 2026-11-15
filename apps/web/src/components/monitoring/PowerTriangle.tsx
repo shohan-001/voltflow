@@ -107,11 +107,11 @@ export function PowerTriangle({
             </span>
           </div>
 
-          {/* Base Right Q Label (Bottom Right) */}
+          {/* Base Right |Q| Label (Bottom Right) */}
           <div className="absolute bottom-0 right-4 translate-y-1 flex flex-col items-center pointer-events-none">
-            <span className="text-xs font-bold text-foreground">Q</span>
+            <span className="text-xs font-bold text-foreground">|Q|</span>
             <span className="text-[11px] font-mono text-foreground font-semibold tabular-nums leading-tight">
-              {formatReactivePower(qReactive)}
+              {formatReactivePower(Math.abs(qReactive))}
             </span>
           </div>
 

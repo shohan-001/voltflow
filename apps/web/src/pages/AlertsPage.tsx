@@ -61,7 +61,7 @@ const METRIC_HINTS: Record<AlertMetric, { label: string; unit: string; defaultVa
     label: 'Power Factor',
     unit: '',
     defaultVal: 0.85,
-    hint: 'Inductive surcharge threshold below 0.850 lagging.',
+    hint: 'Surcharge threshold below 0.850 power factor.',
   },
 };
 

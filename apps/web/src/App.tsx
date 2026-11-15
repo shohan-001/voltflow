@@ -11,7 +11,6 @@ import { AppShell } from './components/layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { WaveformPage } from './pages/WaveformPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { EnergyPage } from './pages/EnergyPage';
 import { AlertsPage } from './pages/AlertsPage';
@@ -45,7 +44,6 @@ export function App() {
                   <Route element={<ProtectedRoute />}>
                     <Route element={<AppShell />}>
                       <Route index element={<DashboardPage />} />
-                      <Route path="waveform" element={<WaveformPage />} />
                       <Route path="history" element={<HistoryPage />} />
                       <Route path="energy" element={<EnergyPage />} />
                       <Route path="alerts" element={<AlertsPage />} />

@@ -51,3 +51,10 @@ certs/
 apps/api/certs/
 *.pem
 *.crt
+
+# Firmware Secrets
+secrets.h
+firmware/**/secrets.h
+firmware/.device-id
+
+

@@ -29,8 +29,8 @@ interface TopBarProps {
 }
 
 export function TopBar({ onToggleMobileNav }: TopBarProps) {
-  const { activeDevice, activeDeviceId, toggleActiveRelay } = useDevice();
-  const { connectionStatus, setScenario } = useWebSocket();
+  const { activeDevice, activeDeviceId } = useDevice();
+  const { connectionStatus, relayState, setScenario } = useWebSocket();
   const { theme, toggleTheme } = useTheme();
   const { user, logout, isAdmin } = useAuth();
   const queryClient = useQueryClient();
@@ -40,16 +40,17 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
   const [bellOpen, setBellOpen] = useState(false);
   const isMock = IS_MOCK_MODE;
 
-  const isRelayOn = activeDevice?.relayState === 'ON';
+  const isRelayOn = relayState ? relayState === 'ON' : activeDevice?.relayState === 'ON';
 
   // Query active alerts for notification bell
   const { data: alertEvents } = useQuery({
     queryKey: ['alert-events', activeDeviceId],
-    queryFn: () => api.alerts.listEvents({ deviceId: activeDeviceId }),
+    queryFn: () => (activeDeviceId ? api.alerts.listEvents({ deviceId: activeDeviceId }) : Promise.resolve([])),
+    enabled: Boolean(activeDeviceId),
     refetchInterval: 5000,
   });
 
-  const activeAlerts = (alertEvents || []).filter((e) => e.status === 'ACTIVE');
+  const activeAlerts = (Array.isArray(alertEvents) ? alertEvents : []).filter((e) => e.status === 'ACTIVE');
 
   // Acknowledge alert mutation
   const ackMutation = useMutation({
@@ -147,32 +148,53 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
           </div>
         )}
 
-        {/* Master 16 A Relay Quick Toggle */}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={toggleActiveRelay}
-          className={`font-mono text-xs gap-1.5 border-border bg-surface-elevated/40 hover:bg-surface-elevated transition-colors ${
-            isRelayOn ? 'text-primary border-primary/40' : 'text-foreground'
+        {/* Physical 16 A Relay Status (Read-only) */}
+        <div
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono border ${
+            isRelayOn
+              ? 'bg-primary/10 text-primary border-primary/30'
+              : 'bg-muted-foreground/10 text-muted-foreground border-border'
           }`}
-          title="Toggle Physical 16A Outlet Latching Relay"
+          title="Physical 16A Outlet Relay Status (Read-only)"
         >
           <Power className={`h-3.5 w-3.5 ${isRelayOn ? 'text-primary' : 'text-muted-foreground'}`} />
           <span>Relay {isRelayOn ? 'ON' : 'OFF'}</span>
-        </Button>
+        </div>
 
         {/* Live WebSocket Status Beacon */}
         <div
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono border ${
-            connectionStatus === 'CONNECTED'
+            connectionStatus === 'LIVE'
               ? 'bg-emerald-neon/10 text-emerald-neon border-emerald-neon/30'
-              : 'bg-primary/10 text-primary border-primary/30'
+              : connectionStatus === 'CONNECTING'
+              ? 'bg-cyan-electric/10 text-cyan-electric border-cyan-electric/30'
+              : connectionStatus === 'RECONNECTING'
+              ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+              : connectionStatus === 'DEVICE_OFFLINE'
+              ? 'bg-crimson-alert/10 text-crimson-alert border-crimson-alert/30'
+              : connectionStatus === 'NO_DATA'
+              ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+              : 'bg-surface-elevated text-muted-foreground border-border'
           }`}
           title="Live WebSocket Stream (1 Hz Continuous Telemetry)"
         >
-          <Radio className="h-3 w-3 animate-pulse" />
+          <Radio
+            className={`h-3 w-3 ${
+              connectionStatus === 'LIVE' ? 'animate-pulse text-emerald-neon' : ''
+            }`}
+          />
           <span className="hidden sm:inline font-semibold">
-            {connectionStatus === 'CONNECTED' ? 'Live 1Hz' : connectionStatus}
+            {connectionStatus === 'LIVE'
+              ? 'Live'
+              : connectionStatus === 'CONNECTING'
+              ? 'Connecting'
+              : connectionStatus === 'RECONNECTING'
+              ? 'Reconnecting'
+              : connectionStatus === 'DEVICE_OFFLINE'
+              ? 'Device offline'
+              : connectionStatus === 'NO_DATA'
+              ? 'No data'
+              : 'Disconnected'}
           </span>
         </div>
 
@@ -249,60 +271,72 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
 
         {/* User Profile Dropdown */}
         <div className="relative">
-          <button
-            onClick={() => setProfileOpen(!profileOpen)}
-            className="flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-surface-elevated transition-colors border border-transparent hover:border-border"
-          >
-            <div className="h-8 w-8 rounded-full bg-surface-elevated border border-border flex items-center justify-center text-foreground font-bold text-xs">
-              {user?.fullName ? user.fullName[0].toUpperCase() : 'K'}
-            </div>
-            <div className="hidden lg:flex flex-col text-left">
-              <span className="text-xs font-semibold text-foreground leading-tight">
-                {user?.fullName || 'Kasun Perera'}
-              </span>
-              <span className="text-[10px] text-muted-foreground leading-tight">
-                {isAdmin ? 'Admin Eng' : 'Student'}
-              </span>
-            </div>
-            <ChevronDown className="hidden lg:block h-3.5 w-3.5 text-muted-foreground" />
-          </button>
-
-          {profileOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setProfileOpen(false)}
-              />
-              <div className="absolute right-0 mt-2 w-64 rounded-xl bg-surface border border-border shadow-xl z-50 p-3 space-y-3 font-mono text-xs">
-                <div className="border-b border-border pb-2.5">
-                  <span className="font-bold text-foreground text-sm font-sans block">
-                    {user?.fullName || 'Kasun Perera'}
-                  </span>
-                  <span className="text-muted-foreground text-[11px] block">{user?.email || 'student@university.ac.lk'}</span>
-                  <span
-                    className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                      isAdmin
-                        ? 'bg-emerald-neon/15 text-emerald-neon border border-emerald-neon/30'
-                        : 'bg-surface-elevated text-muted-foreground border border-border'
-                    }`}
-                  >
-                    Role: {user?.role || 'student'}
-                  </span>
-                </div>
-
+          {(() => {
+            const displayName =
+              (user?.user_metadata as any)?.full_name ||
+              (user?.user_metadata as any)?.fullName ||
+              user?.email?.split('@')[0] ||
+              'User';
+            const initial = displayName[0]?.toUpperCase() || 'U';
+            return (
+              <>
                 <button
-                  onClick={() => {
-                    setProfileOpen(false);
-                    logout();
-                  }}
-                  className="w-full flex items-center gap-2 p-2 rounded-lg text-crimson-alert hover:bg-crimson-alert/10 transition-colors font-medium"
+                  onClick={() => setProfileOpen(!profileOpen)}
+                  className="flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-surface-elevated transition-colors border border-transparent hover:border-border"
                 >
-                  <LogOut className="h-4 w-4" />
-                  Sign Out
+                  <div className="h-8 w-8 rounded-full bg-surface-elevated border border-border flex items-center justify-center text-foreground font-bold text-xs">
+                    {initial}
+                  </div>
+                  <div className="hidden lg:flex flex-col text-left">
+                    <span className="text-xs font-semibold text-foreground leading-tight">
+                      {displayName}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground leading-tight">
+                      {isAdmin ? 'Admin Eng' : 'User'}
+                    </span>
+                  </div>
+                  <ChevronDown className="hidden lg:block h-3.5 w-3.5 text-muted-foreground" />
                 </button>
-              </div>
-            </>
-          )}
+
+                {profileOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setProfileOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-64 rounded-xl bg-surface border border-border shadow-xl z-50 p-3 space-y-3 font-mono text-xs">
+                      <div className="border-b border-border pb-2.5">
+                        <span className="font-bold text-foreground text-sm font-sans block">
+                          {displayName}
+                        </span>
+                        <span className="text-muted-foreground text-[11px] block">{user?.email || ''}</span>
+                        <span
+                          className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            isAdmin
+                              ? 'bg-emerald-neon/15 text-emerald-neon border border-emerald-neon/30'
+                              : 'bg-primary/15 text-primary border border-primary/30'
+                          }`}
+                        >
+                          {isAdmin ? 'Admin' : 'Member'}
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          setProfileOpen(false);
+                          logout();
+                        }}
+                        className="w-full flex items-center gap-2 p-2 rounded-lg text-crimson-alert hover:bg-crimson-alert/10 transition-colors font-medium"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Sign Out
+                      </button>
+                    </div>
+                  </>
+                )}
+              </>
+            );
+          })()}
         </div>
       </div>
     </header>

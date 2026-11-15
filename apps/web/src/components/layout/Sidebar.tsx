@@ -14,23 +14,29 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
+import { usePendingOwnerRequests } from '../../hooks/usePendingOwnerRequests';
 
 interface SidebarProps {
   onNavigate?: () => void;
 }
 
-const baseNavItems = [
-  { to: '/', label: 'Dashboard', icon: Home },
-  { to: '/waveform', label: 'Waveform Scope', icon: Activity },
-  { to: '/history', label: 'Historical Data', icon: LineChart },
-  { to: '/energy', label: 'Energy & Billing', icon: Receipt },
-  { to: '/alerts', label: 'Alert Monitor', icon: Bell, badge: '2' },
-  { to: '/devices', label: 'Device Management', icon: Settings },
-  { to: '/reports', label: 'Audit & Export', icon: FileText },
-];
-
 export function Sidebar({ onNavigate }: SidebarProps) {
   const { isAdmin } = useAuth();
+  const pendingRequestsCount = usePendingOwnerRequests();
+
+  const navItems = [
+    { to: '/', label: 'Dashboard', icon: Home },
+    { to: '/history', label: 'Historical Data', icon: LineChart },
+    { to: '/energy', label: 'Energy & Billing', icon: Receipt },
+    { to: '/alerts', label: 'Alert Monitor', icon: Bell, badge: '2' },
+    {
+      to: '/devices',
+      label: 'Device Management',
+      icon: Settings,
+      badge: pendingRequestsCount > 0 ? String(pendingRequestsCount) : undefined,
+    },
+    { to: '/reports', label: 'Audit & Export', icon: FileText },
+  ];
 
   return (
     <aside className="w-64 flex flex-col justify-between border-r border-border bg-surface h-full relative overflow-hidden select-none">
@@ -52,7 +58,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
 
         {/* Navigation items */}
         <nav className="p-3 space-y-1.5 mt-2">
-          {baseNavItems.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink

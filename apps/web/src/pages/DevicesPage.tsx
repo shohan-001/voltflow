@@ -8,6 +8,8 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
+import { JoinDeviceModal } from '../components/devices/JoinDeviceModal';
+import { DeviceMembersCard } from '../components/devices/DeviceMembersCard';
 import {
   AdminDeviceSummary,
   AdminUserSummary,
@@ -20,6 +22,7 @@ import {
   Activity,
   AlertCircle,
   Check,
+  Clock,
   Cpu,
   Edit2,
   Gauge,
@@ -36,23 +39,28 @@ import {
 } from 'lucide-react';
 
 export function DevicesPage() {
-  const { devices, activeDeviceId, setActiveDeviceId, isLoading, error, refetchDevices } = useDevice();
+  const {
+    devices,
+    approvedDevices,
+    pendingDevices,
+    activeDeviceId,
+    setActiveDeviceId,
+    isLoading,
+    error,
+    refetchDevices,
+  } = useDevice();
   const { isAdmin } = useAuth();
 
   // Modals state
-  const [showClaimModal, setShowClaimModal] = useState(false);
+  const [showJoinModal, setShowJoinModal] = useState(false);
   const [editingDevice, setEditingDevice] = useState<Device | null>(null);
   const [deletingDeviceId, setDeletingDeviceId] = useState<string | null>(null);
+  const [selectedMembersDeviceId, setSelectedMembersDeviceId] = useState<string | null>(null);
 
-  // Claim form states
-  const [macAddress, setMacAddress] = useState('');
-  const [claimCode, setClaimCode] = useState('');
-  const [customName, setCustomName] = useState('');
-  const [locationTag, setLocationTag] = useState('');
-  const [qrInput, setQrInput] = useState('');
-  const [qrParsedNotice, setQrParsedNotice] = useState<string | null>(null);
-  const [claimError, setClaimError] = useState<string | null>(null);
-  const [claiming, setClaiming] = useState(false);
+  const activeDeviceForMembers =
+    approvedDevices.find((d) => d.deviceId === (selectedMembersDeviceId || activeDeviceId)) ||
+    approvedDevices[0] ||
+    null;
 
   // Active sub-view tab: 'portal' or 'admin'
   const [activeTab, setActiveTab] = useState<'portal' | 'admin'>('portal');
@@ -72,10 +80,10 @@ export function DevicesPage() {
 
   // Query latest readings for all devices to show live overview grid
   const { data: latestReadings } = useQuery({
-    queryKey: ['devices-latest-readings', devices.map((d) => d.deviceId)],
+    queryKey: ['devices-latest-readings', approvedDevices.map((d) => d.deviceId)],
     queryFn: async () => {
       const results: Record<string, { vRms: number; iRms: number; activePowerW: number }> = {};
-      for (const d of devices) {
+      for (const d of approvedDevices) {
         try {
           const r = await api.telemetry.getLatest(d.deviceId);
           results[d.deviceId] = {
@@ -89,7 +97,7 @@ export function DevicesPage() {
       }
       return results;
     },
-    enabled: devices.length > 0,
+    enabled: approvedDevices.length > 0,
     refetchInterval: 5000,
   });
 
@@ -98,63 +106,9 @@ export function DevicesPage() {
     (acc, val) => acc + (val.activePowerW || 0),
     0
   );
-  const onlineCount = devices.filter((d) => d.isOnline).length;
-  const maxPossibleCapacityW = devices.length * 4000;
+  const onlineCount = approvedDevices.filter((d) => d.isOnline).length;
+  const maxPossibleCapacityW = approvedDevices.length * 4000;
   const totalCapacityPercent = maxPossibleCapacityW > 0 ? (totalPowerW / maxPossibleCapacityW) * 100 : 0;
-
-  // QR Code Scanner / Paste parser: format METER:<MAC>:PIN:<PIN>:<NAME> or CSV
-  const handleQrParse = (input: string) => {
-    setQrInput(input);
-    if (!input.trim()) return;
-
-    // Pattern 1: METER:A0B7651234AB:PIN:883921:Living Room
-    const match = input.match(/METER:([0-9A-Fa-f]{12}):PIN:([0-9]{4,8})(?::(.*))?/i);
-    if (match) {
-      setMacAddress(match[1].toUpperCase());
-      setClaimCode(match[2]);
-      if (match[3]) setCustomName(match[3]);
-      setQrParsedNotice(`✓ QR Decoded: Meter ${match[1].toUpperCase()}`);
-      return;
-    }
-
-    // Pattern 2: Comma separated: A0B7651234AB,883921,Custom Name
-    const parts = input.split(',').map((s) => s.trim());
-    if (parts.length >= 2 && parts[0].length === 12) {
-      setMacAddress(parts[0].toUpperCase());
-      setClaimCode(parts[1]);
-      if (parts[2]) setCustomName(parts[2]);
-      setQrParsedNotice(`✓ Decoded MAC: ${parts[0].toUpperCase()}`);
-      return;
-    }
-
-    setQrParsedNotice(null);
-  };
-
-  const handleClaim = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setClaimError(null);
-    setClaiming(true);
-    try {
-      await api.devices.claim({
-        deviceId: macAddress.toUpperCase().replace(/[^0-9A-F]/g, ''),
-        claimCode,
-        customName: customName || `Smart Socket ${macAddress.slice(-4)}`,
-        locationTag: locationTag || 'Wall Outlet',
-      });
-      setShowClaimModal(false);
-      setMacAddress('');
-      setClaimCode('');
-      setCustomName('');
-      setLocationTag('');
-      setQrInput('');
-      setQrParsedNotice(null);
-      await refetchDevices();
-    } catch (err: unknown) {
-      setClaimError(err instanceof Error ? err.message : 'Failed to claim meter');
-    } finally {
-      setClaiming(false);
-    }
-  };
 
   const handleRename = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -227,11 +181,11 @@ export function DevicesPage() {
           <Button
             variant="primary"
             size="sm"
-            onClick={() => setShowClaimModal(true)}
+            onClick={() => setShowJoinModal(true)}
             className="font-mono text-xs gap-1.5"
           >
             <Plus className="h-4 w-4" />
-            Claim Outlet
+            Join Outlet
           </Button>
         </div>
       </div>
@@ -336,7 +290,7 @@ export function DevicesPage() {
                       <th className="py-3 px-4">Registered Owner</th>
                       <th className="py-3 px-4">Status</th>
                       <th className="py-3 px-4">Relay</th>
-                      <th className="py-3 px-4">Live Wattage</th>
+                      <th className="py-3 px-4">Members</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -352,15 +306,15 @@ export function DevicesPage() {
                           <span className="text-[10px] text-muted-foreground block">{d.ownerEmail}</span>
                         </td>
                         <td className="py-3 px-4">
-                          <StatusBadge type="online" status={d.isOnline ? 'ONLINE' : 'OFFLINE'} size="sm" />
+                          <StatusBadge type="online" status={d.online ? 'ONLINE' : 'OFFLINE'} size="sm" />
                         </td>
                         <td className="py-3 px-4">
                           <span className={d.relayState === 'ON' ? 'text-primary font-bold' : 'text-muted-foreground'}>
                             {d.relayState}
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-bold text-primary">
-                          {d.currentPowerW ? `${d.currentPowerW.toFixed(1)} W` : '0.0 W'}
+                        <td className="py-3 px-4 font-bold text-primary tabular-nums">
+                          {d.memberCount ?? 1} / {d.maxMembers ?? 10}
                         </td>
                       </tr>
                     ))}
@@ -439,19 +393,21 @@ export function DevicesPage() {
               <Skeleton className="h-64" />
               <Skeleton className="h-64" />
             </div>
-          ) : devices.length === 0 ? (
+          ) : approvedDevices.length === 0 && pendingDevices.length === 0 ? (
             /* EMPTY STATE */
             <EmptyState
               icon={<Cpu className="h-10 w-10 text-primary" />}
-              title="No Smart Energy Meters Claimed"
-              description="Claim your first wall outlet energy meter using its 12-character MAC address and 6-digit PIN label or scan its QR code."
-              actionLabel="Claim Your First Meter"
-              onAction={() => setShowClaimModal(true)}
+              title="No Smart Energy Meters Linked"
+              description="Join a smart energy meter using its 12-character Device ID and 10-character claim code."
+              actionLabel="Join an Outlet"
+              onAction={() => setShowJoinModal(true)}
             />
           ) : (
             /* MULTI-DEVICE GRID */
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {devices.map((device) => {
+            <div className="space-y-6">
+              {approvedDevices.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {approvedDevices.map((device) => {
                 const isActive = device.deviceId === activeDeviceId;
                 const reading = latestReadings?.[device.deviceId];
                 const v = reading?.vRms ?? 230;
@@ -572,6 +528,18 @@ export function DevicesPage() {
                           <Power className="h-3 w-3" />
                           {device.relayState}
                         </Button>
+
+                        {/* Members section trigger */}
+                        <Button
+                          variant={activeDeviceForMembers?.deviceId === device.deviceId ? 'primary' : 'outline'}
+                          size="sm"
+                          onClick={() => setSelectedMembersDeviceId(device.deviceId)}
+                          className="text-xs font-mono gap-1"
+                          title="View and manage outlet members"
+                        >
+                          <Users className="h-3 w-3" />
+                          <span>Members</span>
+                        </Button>
                       </div>
 
                       <div className="flex items-center gap-1">
@@ -596,147 +564,64 @@ export function DevicesPage() {
               })}
             </div>
           )}
-        </div>
-      )}
 
-      {/* ===================================================================== */}
-      {/* CLAIM DEVICE MODAL (WITH QR SCAN SIMULATOR) */}
-      {/* ===================================================================== */}
-      {showClaimModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-surface border border-border rounded-2xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                  <QrCode className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-foreground">Provision Smart Outlet</h3>
-                  <p className="text-xs text-muted-foreground">Claim hardware via QR scanner or manual PIN</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowClaimModal(false)}
-                className="text-muted-foreground hover:text-foreground text-sm font-mono"
-              >
-                ✕
-              </button>
-            </div>
-
-            {claimError && (
-              <div className="p-3 rounded-lg bg-crimson-alert/15 border border-crimson-alert/30 text-crimson-alert font-mono text-xs">
-                {claimError}
-              </div>
-            )}
-
-            {/* QR Scanner / Paste Field */}
-            <div className="p-3.5 rounded-xl bg-surface-elevated border border-dashed border-primary/40 space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="font-semibold text-primary flex items-center gap-1.5">
-                  <QrCode className="h-4 w-4" /> QR Code Scan / Paste Input
-                </span>
-                <span className="text-[10px] text-muted-foreground">Auto-Parser</span>
-              </div>
-              <input
-                type="text"
-                placeholder="Paste QR payload (e.g. METER:A0B7651234AB:PIN:883921:Living Room)"
-                value={qrInput}
-                onChange={(e) => handleQrParse(e.target.value)}
-                className="w-full p-2.5 rounded-lg bg-surface border border-border text-foreground font-mono text-xs focus:outline-none focus:border-primary"
+          {/* Device Members & Access Control Section */}
+          {activeDeviceForMembers && (
+            <div className="pt-2">
+              <DeviceMembersCard
+                deviceId={activeDeviceForMembers.deviceId}
+                deviceName={activeDeviceForMembers.customName}
+                isOwner={activeDeviceForMembers.memberRole === 'owner'}
+                maxMembers={activeDeviceForMembers.maxMembers ?? 10}
               />
-              {qrParsedNotice && (
-                <div className="text-[11px] font-mono text-emerald-neon font-semibold">
-                  {qrParsedNotice}
-                </div>
-              )}
-              {/* Quick sample chips */}
-              <div className="flex items-center gap-2 pt-1 text-[10px] font-mono text-muted-foreground">
-                <span>Sample QR:</span>
-                <button
-                  type="button"
-                  onClick={() => handleQrParse('METER:E5F6789012CD:PIN:449102:Master Bedroom AC')}
-                  className="px-2 py-0.5 rounded bg-surface hover:bg-border text-primary"
-                >
-                  AC Outlet
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQrParse('METER:F1E2D3C4B5A6:PIN:772183:Laboratory Bench 4')}
-                  className="px-2 py-0.5 rounded bg-surface hover:bg-border text-primary"
-                >
-                  Lab Bench
-                </button>
+            </div>
+          )}
+
+          {/* Pending Approvals Section */}
+          {pendingDevices.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
+                <Clock className="h-4 w-4 text-amber-500" />
+                <span>Pending Owner Approval</span>
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {pendingDevices.map((pending) => (
+                  <div
+                    key={pending.deviceId}
+                    className="p-4 rounded-xl bg-surface-elevated border border-border flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                        <Clock className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="font-mono text-xs font-semibold text-foreground">
+                          {pending.deviceId}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">
+                          Awaiting owner approval
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                      Pending
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
-
-            <form onSubmit={handleClaim} className="space-y-3 font-mono text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-muted-foreground mb-1">12-Char MAC Address</label>
-                  <input
-                    type="text"
-                    maxLength={12}
-                    placeholder="e.g. A0B7651234AB"
-                    value={macAddress}
-                    onChange={(e) => setMacAddress(e.target.value.toUpperCase())}
-                    className="w-full p-2.5 rounded-lg bg-surface-elevated border border-border text-foreground tracking-widest font-bold"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-muted-foreground mb-1">6-Digit Claim PIN</label>
-                  <input
-                    type="text"
-                    maxLength={8}
-                    placeholder="e.g. 883921"
-                    value={claimCode}
-                    onChange={(e) => setClaimCode(e.target.value)}
-                    className="w-full p-2.5 rounded-lg bg-surface-elevated border border-border text-foreground tracking-widest font-bold"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-muted-foreground mb-1">Outlet Alias</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Kitchen Microwave Socket"
-                  value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
-                  className="w-full p-2.5 rounded-lg bg-surface-elevated border border-border text-foreground font-sans"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-muted-foreground mb-1">Location Room Tag</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Kitchen or Electrical Lab"
-                  value={locationTag}
-                  onChange={(e) => setLocationTag(e.target.value)}
-                  className="w-full p-2.5 rounded-lg bg-surface-elevated border border-border text-foreground font-sans"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-border">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowClaimModal(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" variant="primary" size="sm" disabled={claiming}>
-                  {claiming ? 'Verifying Hardware...' : 'Claim & Register'}
-                </Button>
-              </div>
-            </form>
-          </div>
+          )}
         </div>
       )}
+    </div>
+  )}
+
+      {/* JOIN DEVICE MODAL */}
+      <JoinDeviceModal
+        isOpen={showJoinModal}
+        onClose={() => setShowJoinModal(false)}
+        onSuccess={() => refetchDevices()}
+      />
 
       {/* ===================================================================== */}
       {/* RENAME MODAL */}

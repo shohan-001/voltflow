@@ -217,9 +217,39 @@ The API employs a multi-tier rate limiting strategy:
 
 ---
 
-## 7. Device Simulator (`scripts/simulator.ts`)
+## 7. Device Simulator (`scripts/sim-live.ts` & `scripts/simulator.ts`)
 
-A full-fidelity ESP32 + PZEM-004T hardware simulator is provided for end-to-end integration testing and frontend verification without physical hardware:
+A full-fidelity ESP32 + PZEM-004T hardware simulator is provided for end-to-end integration testing and frontend verification without physical hardware.
+
+### Live EMQX Cloud Simulator (`sim:live`)
+Loads `MQTT_URL` and `MQTT_CA_PATH`/`MQTT_CA_BASE64` from `apps/api/.env`, and credentials `SMOKE_SIM_MQTT_USERNAME`/`SMOKE_SIM_MQTT_PASSWORD` from `apps/api/.env.smoke` with certificate verification enforced:
+
+```bash
+# Run live simulator against real broker for target devices
+npm run sim:live -- --ids aabbccddeeff --scenario heater
+
+# Available scenarios
+npm run sim:live -- --ids aabbccddeeff --scenario motor    # Low power factor induction load
+npm run sim:live -- --ids aabbccddeeff --scenario heavy    # 3.5 kW high active load
+npm run sim:live -- --ids aabbccddeeff --scenario sag      # Voltage sag (174.5 V)
+npm run sim:live -- --ids aabbccddeeff --scenario surge    # Voltage surge (269.8 V)
+npm run sim:live -- --ids aabbccddeeff --scenario mixed    # Alternating scenarios
+
+# All supported simulator flags:
+#   --ids <list>             Comma-separated 12-char hex device IDs
+#   --scenario <type>        heater | motor | heavy | sag | surge | mixed (default: heater)
+#   --count <n>              Number of simulated devices (default: 1)
+#   --broker <url>           Override MQTT broker URL
+#   --publish-interval <ms>  Publish interval in ms (default: 1000)
+#   --relay-delay-ms <ms>    Relay command response delay in ms (default: 250)
+#   --bad-clock              Simulate drifting/unsynchronized device RTC
+#   --drop-commands          Simulate dropped relay control commands
+#   --iterations <n>         Exit after N ticks (useful for automated testing)
+#   --help                   Display help and usage
+```
+
+### Local / Embedded Broker Simulator (`sim:api`)
+For local standalone simulation without external credentials:
 
 ```bash
 # Run simulator with default heater profile (1 device, 1 Hz)
@@ -227,16 +257,6 @@ npm run sim:api
 
 # Run simulator with 3 mixed load devices
 npm run sim:api -- --devices 3 --scenario mixed
-
-# Simulate grid anomalies
-npm run sim:api -- --scenario sag    # Voltage sag down to 174.5 V
-npm run sim:api -- --scenario surge  # Voltage surge up to 269.8 V
-npm run sim:api -- --scenario heavy  # 3.5 kW high active power
-
-# Fault injection flags
-npm run sim:api -- --bad-clock          # Simulates RTC drift / uncalibrated timestamp
-npm run sim:api -- --drop-commands      # Simulates lost downlink relay commands
-npm run sim:api -- --relay-delay-ms 500 # Simulates 500 ms mechanical relay latency
 ```
 
 ---
@@ -249,7 +269,10 @@ Execute commands from the monorepo root:
 # Start API in development mode with hot reload (tsx)
 npm run dev:api
 
-# Run device simulator
+# Run live EMQX cloud simulator for target device
+npm run sim:live -- --ids aabbccddeeff --scenario heater
+
+# Run local standalone simulator
 npm run sim:api
 
 # Run comprehensive test suite with Vitest (embedded Aedes broker + mock Supabase)

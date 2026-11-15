@@ -1,13 +1,16 @@
 /**
  * Environment & Runtime Configuration
  *
- * Defaults to Mock Mode so static / cloud demo deployments (e.g. Vercel, Netlify)
- * run with fully functional in-browser MSW mocks and simulated WebSocket streams
- * out of the box, without requiring manual environment variable configuration.
+ * NOTE: VITE_USE_MOCK now defaults to FALSE (connects to real Fastify & Supabase).
+ * Mock mode is active only when VITE_USE_MOCK is explicitly set to 'true'.
  *
- * Set VITE_USE_MOCK=false to connect to a real Fastify backend and live WebSocket gateway.
+ * The service role key must NEVER appear in apps/web. Only the publishable anon key is used.
  */
-export const IS_MOCK_MODE: boolean = import.meta.env.VITE_USE_MOCK !== 'false';
+
+export const IS_MOCK_MODE: boolean = import.meta.env.VITE_USE_MOCK === 'true';
+
+export const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL || '';
+export const SUPABASE_ANON_KEY: string = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 export const API_BASE_URL: string = IS_MOCK_MODE
   ? ''

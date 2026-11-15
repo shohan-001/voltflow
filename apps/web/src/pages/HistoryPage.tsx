@@ -730,7 +730,7 @@ export function HistoryPage() {
                 {(energySummary?.reactiveEnergyKvarh || 0).toFixed(4)} kVArh
               </div>
               <div className="text-[10px] text-muted-foreground mt-1">
-                Quadrature inductive power integral
+                Quadrature reactive power integral
               </div>
             </div>
 

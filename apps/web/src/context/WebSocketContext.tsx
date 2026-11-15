@@ -1,113 +1,202 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import {
-  SmartMeterWsClient,
-  WsAlertEvent,
-  WsConnectionStatus,
-  WsReadingPayload,
-  WsWaveformPayload,
-} from '@smartmeter/shared';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { MeterTelemetry, RelayState } from '@smartmeter/shared';
+import { useAuth } from './AuthContext';
 import { useDevice } from './DeviceContext';
-import { mockWsManager } from '../mocks/mockWebSocket';
 import { IS_MOCK_MODE, WS_BASE_URL } from '../lib/config';
+import { supabase } from '../lib/supabase';
+import { mockWsManager } from '../mocks/mockWebSocket';
+import { RollingTelemetryPoint, VoltFlowWsClient, WsConnectionStatus } from '../lib/wsClient';
 
-const isMock = IS_MOCK_MODE;
-
-interface WebSocketContextValue {
+export interface WebSocketContextValue {
   connectionStatus: WsConnectionStatus;
-  reading: WsReadingPayload | null;
-  waveform: WsWaveformPayload | null;
-  lastAlert: WsAlertEvent | null;
-  requestWaveform: () => void;
+  reading: MeterTelemetry | null;
+  serverTime: string | null;
+  relayState: RelayState | null;
+  isDeviceOnline: boolean;
+  rollingBuffer: RollingTelemetryPoint[];
+  accessRevokedDeviceId: string | null;
+  clearAccessRevoked: () => void;
   setScenario: (scenario: 'HEATER' | 'LOW_PF' | 'HEAVY_3_5KW' | 'VOLTAGE_SAG' | 'VOLTAGE_SURGE') => void;
 }
 
 const WebSocketContext = createContext<WebSocketContextValue | undefined>(undefined);
 
 export function WebSocketProvider({ children }: { children: React.ReactNode }) {
-  const { activeDeviceId } = useDevice();
+  const { isAuthenticated, logout } = useAuth();
+  const { activeDeviceId, hasApprovedDevice } = useDevice();
+
   const [connectionStatus, setConnectionStatus] = useState<WsConnectionStatus>('CONNECTING');
-  const [reading, setReading] = useState<WsReadingPayload | null>(null);
-  const [waveform, setWaveform] = useState<WsWaveformPayload | null>(null);
-  const [lastAlert, setLastAlert] = useState<WsAlertEvent | null>(null);
+  const [reading, setReading] = useState<MeterTelemetry | null>(null);
+  const [serverTime, setServerTime] = useState<string | null>(null);
+  const [relayState, setRelayState] = useState<RelayState | null>(null);
+  const [isDeviceOnline, setIsDeviceOnline] = useState<boolean>(true);
+  const [accessRevokedDeviceId, setAccessRevokedDeviceId] = useState<string | null>(null);
 
+  const clientRef = useRef<VoltFlowWsClient | null>(null);
+
+  // Clear reading when switching devices
   useEffect(() => {
-    if (!activeDeviceId) return;
-
-    if (isMock) {
-      setConnectionStatus('CONNECTED');
-      // Subscribe to active device
-      mockWsManager.send({
-        type: 'subscribe',
-        deviceId: activeDeviceId,
-        channels: ['telemetry', 'waveform', 'device_status', 'alert'],
-      });
-
-      const unsubscribe = mockWsManager.subscribe((event) => {
-        if (event.event === 'reading' && event.deviceId === activeDeviceId) {
-          setReading(event.payload);
-        } else if (event.event === 'waveform' && event.deviceId === activeDeviceId) {
-          setWaveform(event.payload);
-        } else if (event.event === 'alert' && event.deviceId === activeDeviceId) {
-          setLastAlert(event);
-        }
-      });
-
-      return () => {
-        unsubscribe();
-        mockWsManager.send({
-          type: 'unsubscribe',
-          deviceId: activeDeviceId,
-        });
-      };
-    } else {
-      const wsUrl = WS_BASE_URL || 'ws://localhost:4000/api/v1/ws';
-      const client = new SmartMeterWsClient({
-        url: wsUrl,
-        getToken: () => localStorage.getItem('access_token'),
-        onStatusChange: (s) => setConnectionStatus(s),
-        onReading: (e) => {
-          if (e.deviceId === activeDeviceId) setReading(e.payload);
-        },
-        onWaveform: (e) => {
-          if (e.deviceId === activeDeviceId) setWaveform(e.payload);
-        },
-        onAlert: (e) => {
-          if (e.deviceId === activeDeviceId) setLastAlert(e);
-        },
-      });
-
-      client.connect();
-      client.subscribe(activeDeviceId);
-
-      return () => {
-        client.disconnect();
-      };
-    }
+    setReading(null);
+    setServerTime(null);
+    setRelayState(null);
+    setIsDeviceOnline(true);
+    setAccessRevokedDeviceId(null);
   }, [activeDeviceId]);
 
-  const requestWaveform = () => {
-    if (isMock) {
-      mockWsManager.send({
-        type: 'request_waveform',
-        deviceId: activeDeviceId,
-      });
+  // Main client lifecycle
+  useEffect(() => {
+    if (!isAuthenticated) {
+      if (clientRef.current) {
+        clientRef.current.dispose();
+        clientRef.current = null;
+      }
+      setConnectionStatus('DISCONNECTED');
+      setReading(null);
+      return;
     }
-  };
+
+    if (IS_MOCK_MODE) {
+      setConnectionStatus('LIVE');
+      if (activeDeviceId) {
+        mockWsManager.send({
+          type: 'subscribe',
+          deviceId: activeDeviceId,
+          channels: ['telemetry', 'device_status', 'alert'],
+        });
+
+        const unsubscribe = mockWsManager.subscribe((event) => {
+          if (event.event === 'reading' && event.deviceId === activeDeviceId) {
+            const p = event.payload;
+            const mockTelemetry: MeterTelemetry = {
+              deviceId: event.deviceId,
+              timestamp: (event as any).timestamp || new Date().toISOString(),
+              seq: p.seq ?? 0,
+              vRms: p.vRms,
+              iRms: p.iRms,
+              frequencyHz: p.frequencyHz,
+              activePowerW: p.activePowerW,
+              apparentPowerVa: p.apparentPowerVa,
+              reactivePowerVar: Math.abs(p.reactivePowerVar),
+              powerFactor: Math.abs(p.powerFactor),
+              activeEnergyKwh: p.activeEnergyKwh,
+              reactiveEnergyKvarh: p.reactiveEnergyKvarh,
+              relayState: p.relayState || 'ON',
+              gridStatus: p.gridStatus || 'NORMAL',
+            };
+            setReading(mockTelemetry);
+            setServerTime(new Date().toISOString());
+            setRelayState(p.relayState || 'ON');
+          }
+        });
+
+        return () => {
+          unsubscribe();
+          mockWsManager.send({
+            type: 'unsubscribe',
+            deviceId: activeDeviceId,
+          });
+        };
+      }
+      return;
+    }
+
+    // Real Mode: single VoltFlowWsClient
+    const wsUrl = WS_BASE_URL || 'ws://localhost:4000/api/v1/ws';
+
+    const client = new VoltFlowWsClient({
+      url: wsUrl,
+      getToken: async () => {
+        const { data } = await supabase.auth.getSession();
+        return data.session?.access_token ?? null;
+      },
+      onTelemetry: (devId, telemetry, sTime) => {
+        if (devId.toLowerCase() === activeDeviceId.toLowerCase()) {
+          setReading(telemetry);
+          setServerTime(sTime);
+          setRelayState(telemetry.relayState);
+        }
+      },
+      onDeviceStatus: (devId, online) => {
+        if (devId.toLowerCase() === activeDeviceId.toLowerCase()) {
+          setIsDeviceOnline(online);
+        }
+      },
+      onRelayState: (devId, rState) => {
+        if (devId.toLowerCase() === activeDeviceId.toLowerCase()) {
+          setRelayState(rState);
+        }
+      },
+      onStatusChange: (status) => {
+        setConnectionStatus(status);
+      },
+      onAccessRevoked: (devId) => {
+        if (devId.toLowerCase() === activeDeviceId.toLowerCase()) {
+          setAccessRevokedDeviceId(devId);
+          setReading(null);
+        }
+      },
+      onAuthError: async () => {
+        const { data, error } = await supabase.auth.refreshSession();
+        if (error || !data.session) return null;
+        return data.session.access_token;
+      },
+      onSignOut: () => {
+        logout();
+      },
+    });
+
+    clientRef.current = client;
+    client.connect();
+
+    if (activeDeviceId && hasApprovedDevice) {
+      client.subscribe(activeDeviceId);
+    }
+
+    // Supabase auth subscription for TOKEN_REFRESHED & SIGNED_OUT
+    const { data: authSub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'TOKEN_REFRESHED' && session?.access_token) {
+        client.updateToken(session.access_token);
+      } else if (event === 'SIGNED_OUT') {
+        client.disconnect();
+        setConnectionStatus('DISCONNECTED');
+        setReading(null);
+      }
+    });
+
+    return () => {
+      authSub.subscription.unsubscribe();
+      client.dispose();
+      clientRef.current = null;
+    };
+  }, [isAuthenticated, logout]);
+
+  // Subscribe / unsubscribe when activeDeviceId changes
+  useEffect(() => {
+    if (IS_MOCK_MODE || !clientRef.current || !activeDeviceId || !hasApprovedDevice) return;
+    clientRef.current.subscribe(activeDeviceId);
+  }, [activeDeviceId, hasApprovedDevice]);
 
   const setScenario = (scenario: 'HEATER' | 'LOW_PF' | 'HEAVY_3_5KW' | 'VOLTAGE_SAG' | 'VOLTAGE_SURGE') => {
-    if (isMock) {
+    if (IS_MOCK_MODE) {
       mockWsManager.setScenario(scenario);
     }
   };
+
+  const rollingBuffer = activeDeviceId && clientRef.current
+    ? clientRef.current.getRollingBuffer(activeDeviceId)
+    : [];
 
   return (
     <WebSocketContext.Provider
       value={{
         connectionStatus,
         reading,
-        waveform,
-        lastAlert,
-        requestWaveform,
+        serverTime,
+        relayState,
+        isDeviceOnline,
+        rollingBuffer,
+        accessRevokedDeviceId,
+        clearAccessRevoked: () => setAccessRevokedDeviceId(null),
         setScenario,
       }}
     >

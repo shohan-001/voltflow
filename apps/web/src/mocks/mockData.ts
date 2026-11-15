@@ -9,7 +9,6 @@ import {
   ReportJob,
   TelemetryReading,
   UserProfile,
-  WaveformCapture,
 } from '@smartmeter/shared';
 
 export const mockUser: UserProfile = {
@@ -124,7 +123,7 @@ export const mockReadings: Record<string, TelemetryReading> = {
     relayState: 'ON',
     gridStatus: 'NORMAL',
   },
-  // Scenario 3: Low PF Inductive Motor
+  // Scenario 3: Low Power Factor Load
   D98A771200FF: {
     deviceId: 'D98A771200FF',
     timestamp: new Date().toISOString(),
@@ -143,46 +142,7 @@ export const mockReadings: Record<string, TelemetryReading> = {
   },
 };
 
-/**
- * Generate 128 synchronized 50 Hz waveform points (~2 mains cycles at 3200 Hz).
- */
-export function generateWaveform(
-  deviceId: string,
-  vRms = 230.15,
-  iRms = 5.22,
-  pf = 0.999
-): WaveformCapture {
-  const sampleRateHz = 3200;
-  const samplesCount = 128;
-  const f = 50.0;
-  const vPeak = vRms * Math.SQRT2;
-  const iPeak = iRms * Math.SQRT2;
-  const phaseAngle = Math.acos(Math.min(Math.max(pf, -1), 1));
 
-  const voltage: number[] = [];
-  const current: number[] = [];
-
-  for (let n = 0; n < samplesCount; n++) {
-    const t = n / sampleRateHz;
-    // v(t) = Vpeak * sin(2 * pi * f * t)
-    const v = vPeak * Math.sin(2 * Math.PI * f * t);
-    // i(t) = Ipeak * sin(2 * pi * f * t - phaseAngle)
-    const i = iPeak * Math.sin(2 * Math.PI * f * t - phaseAngle);
-    voltage.push(Number(v.toFixed(2)));
-    current.push(Number(i.toFixed(3)));
-  }
-
-  return {
-    deviceId,
-    timestamp: new Date().toISOString(),
-    sampleRateHz,
-    samplesCount,
-    cyclesCaptured: 2.0,
-    triggerSource: 'PERIODIC',
-    voltage,
-    current,
-  };
-}
 
 export const mockAlertRules: AlertRule[] = [
   {
