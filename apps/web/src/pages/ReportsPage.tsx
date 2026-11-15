@@ -1,532 +1,617 @@
-import React, { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useDevice } from '../context/DeviceContext';
-import { api } from '../lib/api';
+import { supabase } from '../lib/supabase';
+import {
+  fetchHistoryRpc,
+  calculateEnergyMetrics,
+  calculateGridQuality,
+  generateHistoryCsv,
+  buildCsvFilename,
+  triggerCsvDownload,
+  HistoryRow,
+} from '../lib/historyService';
 import { Card, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import {
-  Calendar,
-  CheckCircle2,
-  Clock,
+  Printer,
   Download,
-  FileCheck,
-  FileSpreadsheet,
-  FileText,
-  HardDrive,
-  Loader2,
+  Calendar,
+  Zap,
+  Activity,
+  AlertTriangle,
+  Clock,
+  ShieldCheck,
+  Building,
+  Coins,
   RefreshCw,
-  Sliders,
 } from 'lucide-react';
-import { ReportFormat, ReportJob, ReportRequest } from '@smartmeter/shared';
+import {
+  formatActiveEnergy,
+  formatActivePower,
+  formatCurrencyLkr,
+  formatPowerFactor,
+  formatReactiveEnergy,
+} from '@smartmeter/shared';
 
-type PeriodPreset = '24h' | '7d' | '30d' | 'custom';
+type ReportPeriod = '24h' | '48h' | '72h' | 'custom';
 
 export function ReportsPage() {
-  const { approvedDevices, activeDeviceId, activeDevice } = useDevice();
-  const queryClient = useQueryClient();
+  const { activeDeviceId, activeDevice } = useDevice();
 
-  // Selected device
-  const [targetDeviceId, setTargetDeviceId] = useState<string>(activeDeviceId);
+  // Period state (default 24 hours)
+  const [period, setPeriod] = useState<ReportPeriod>('24h');
 
-  // Form states
-  const [format, setFormat] = useState<ReportFormat>('PDF');
-  const [preset, setPreset] = useState<PeriodPreset>('30d');
-  const [reportTitle, setReportTitle] = useState<string>('CEB Grid Compliance & Energy Audit Report');
-  const [customFrom, setCustomFrom] = useState<string>(
-    new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
-  );
-  const [customTo, setCustomTo] = useState<string>(
-    new Date().toISOString().slice(0, 10)
-  );
-
-  // Status simulation state
-  const [generationJob, setGenerationJob] = useState<ReportJob | null>(null);
-  const [generationProgress, setGenerationProgress] = useState<number>(0);
-
-  // Query historical generated reports
-  const { data: reports, isLoading: loadingReports, refetch: refetchReports } = useQuery({
-    queryKey: ['reports', targetDeviceId],
-    queryFn: () => api.reports.list(targetDeviceId),
+  // Custom range datetime-local inputs (up to 3 days for 1-minute rollups)
+  const [customFrom, setCustomFrom] = useState<string>(() => {
+    const d = new Date(Date.now() - 24 * 3600 * 1000);
+    const offset = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - offset).toISOString().slice(0, 16);
+  });
+  const [customTo, setCustomTo] = useState<string>(() => {
+    const d = new Date();
+    const offset = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - offset).toISOString().slice(0, 16);
   });
 
-  // Calculate actual timestamps
-  const { fromIso, toIso, periodLabel } = React.useMemo(() => {
+  // Calculate actual Date objects
+  const { fromDate, toDate, periodLabel, isRangeValid, rangeError } = useMemo(() => {
     const now = new Date();
-    let fDate: Date;
-    let tDate = now;
-    let label = 'Last 30 Days';
+    let f: Date;
+    let t: Date = now;
+    let label = 'Last 24 Hours';
+    let valid = true;
+    let err: string | null = null;
 
-    if (preset === '24h') {
-      fDate = new Date(now.getTime() - 24 * 3600 * 1000);
-      label = 'Last 24 Hours';
-    } else if (preset === '7d') {
-      fDate = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
-      label = 'Past 7 Days';
-    } else if (preset === '30d') {
-      fDate = new Date(now.getTime() - 30 * 24 * 3600 * 1000);
-      label = 'Past 30 Days';
+    if (period === '24h') {
+      f = new Date(now.getTime() - 24 * 3600 * 1000);
+      label = 'Past 24 Hours';
+    } else if (period === '48h') {
+      f = new Date(now.getTime() - 48 * 3600 * 1000);
+      label = 'Past 48 Hours';
+    } else if (period === '72h') {
+      f = new Date(now.getTime() - 72 * 3600 * 1000);
+      label = 'Past 72 Hours (3 Days)';
     } else {
-      fDate = new Date(customFrom);
-      tDate = new Date(customTo);
-      label = `${customFrom} to ${customTo}`;
+      f = new Date(customFrom);
+      t = new Date(customTo);
+      label = `${f.toLocaleDateString()} to ${t.toLocaleDateString()}`;
+
+      if (isNaN(f.getTime()) || isNaN(t.getTime())) {
+        valid = false;
+        err = 'Please select a valid start and end date.';
+      } else if (f >= t) {
+        valid = false;
+        err = 'Start time must be strictly before end time.';
+      } else {
+        const spanDays = (t.getTime() - f.getTime()) / (86400 * 1000);
+        if (spanDays > 3.01) {
+          valid = false;
+          err =
+            'For precise 1-minute statutory compliance analysis, custom range cannot exceed 3 days.';
+        }
+      }
     }
 
-    return { fromIso: fDate.toISOString(), toIso: tDate.toISOString(), periodLabel: label };
-  }, [preset, customFrom, customTo]);
+    return {
+      fromDate: f,
+      toDate: t,
+      periodLabel: label,
+      isRangeValid: valid,
+      rangeError: err,
+    };
+  }, [period, customFrom, customTo]);
 
-  // Generate mutation
-  const generateMutation = useMutation({
-    mutationFn: (body: ReportRequest) => api.reports.generate(targetDeviceId, body),
-    onMutate: () => {
-      setGenerationProgress(15);
-      setGenerationJob({
-        reportId: 'job-pending',
-        status: 'PENDING',
-        format,
-        createdAt: new Date().toISOString(),
-      });
-    },
-    onSuccess: (data) => {
-      // Simulate compilation stages
-      setGenerationProgress(65);
-      setTimeout(() => {
-        setGenerationProgress(100);
-        setGenerationJob(data);
-        queryClient.invalidateQueries({ queryKey: ['reports', targetDeviceId] });
-      }, 700);
-    },
+  // Fetch 1-minute rollups for the exact minute compliance calculation
+  const {
+    data: rows,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery({
+    queryKey: [
+      'reports-history-1m',
+      activeDeviceId,
+      fromDate.toISOString(),
+      toDate.toISOString(),
+    ],
+    queryFn: () =>
+      fetchHistoryRpc(supabase, {
+        deviceId: activeDeviceId,
+        from: fromDate,
+        to: toDate,
+        bucket: '1m',
+        userStatus: activeDevice?.memberStatus,
+      }),
+    enabled: Boolean(activeDeviceId && isRangeValid),
+    staleTime: 30000,
   });
 
-  const handleGenerate = (e: React.FormEvent) => {
-    e.preventDefault();
-    generateMutation.mutate({
-      format,
-      from: fromIso,
-      to: toIso,
-      title: reportTitle.trim() || `Energy Audit Report - ${targetDeviceId}`,
-    });
+  const tariffPerKwhLkr = activeDevice?.tariffPerKwhLkr ?? 50.0;
+
+  // Compute energy totals and grid quality metrics
+  const energyMetrics = useMemo(() => {
+    if (!rows || rows.length === 0) return null;
+    return calculateEnergyMetrics(rows, tariffPerKwhLkr);
+  }, [rows, tariffPerKwhLkr]);
+
+  const gridQuality = useMemo(() => {
+    if (!rows || rows.length === 0) return null;
+    return calculateGridQuality(rows);
+  }, [rows]);
+
+  const handlePrint = () => {
+    window.print();
   };
 
-  const currentDevice = approvedDevices.find((d) => d.deviceId === targetDeviceId) || activeDevice;
-
-  const csvDownloadUrl = api.reports.getCsvExportUrl(targetDeviceId, {
-    from: fromIso,
-    to: toIso,
-    resolution: '1m',
-  });
+  const handleExportCsv = () => {
+    if (!rows || rows.length === 0) return;
+    const csv = generateHistoryCsv(rows);
+    const filename = buildCsvFilename(activeDeviceId, fromDate, toDate);
+    triggerCsvDownload(csv, filename);
+  };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6 max-w-5xl mx-auto">
+      {/* Top Action Toolbar (Hidden in Print) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" />
-            Energy Audit Reports & Compliance Archiving
+          <h1 className="text-xl font-bold tracking-tight text-foreground">
+            Printable Compliance & Energy Audit Report
           </h1>
           <p className="text-xs text-muted-foreground font-mono mt-0.5">
-            Compile official CEB statutory compliance summaries and export full telemetry interval records
+            Client-side printable audit summary derived from 1-minute rollups
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refetchReports()}
-          className="font-mono text-xs gap-1.5 self-start sm:self-auto"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh Archive
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Preset Buttons */}
+          <div className="flex rounded-lg bg-surface-elevated border border-border p-1 text-xs font-mono">
+            {(['24h', '48h', '72h', 'custom'] as const).map((p) => (
+              <button
+                key={p}
+                onClick={() => setPeriod(p)}
+                className={`px-3 py-1.5 rounded-md capitalize transition-colors ${
+                  period === p
+                    ? 'bg-primary text-white font-semibold shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {p === '24h'
+                  ? '24 Hours'
+                  : p === '48h'
+                  ? '48 Hours'
+                  : p === '72h'
+                  ? '3 Days'
+                  : 'Custom'}
+              </button>
+            ))}
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={isLoading || !rows || rows.length === 0}
+            className="font-mono text-xs gap-1.5 border-border hover:border-primary"
+          >
+            <Download className="h-3.5 w-3.5 text-primary" />
+            CSV
+          </Button>
+
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handlePrint}
+            disabled={isLoading || !rows || rows.length === 0}
+            className="font-mono text-xs gap-1.5 shadow-sm"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Print / Save as PDF
+          </Button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Generator Form (2 cols wide) */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card className="p-5 space-y-5">
-            <div className="border-b border-border pb-3">
-              <CardTitle className="text-base font-mono flex items-center gap-2">
-                <Sliders className="h-4 w-4 text-primary" />
-                Configure Energy Audit Report
-              </CardTitle>
-              <p className="text-xs text-muted-foreground font-mono mt-0.5">
-                Target outlet: {currentDevice?.customName || targetDeviceId}
+      {/* Custom Range Picker Drawer (Hidden in Print) */}
+      {period === 'custom' && (
+        <Card className="p-3 text-xs font-mono print:hidden">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label htmlFor="report-from" className="text-muted-foreground">
+                From:
+              </label>
+              <input
+                id="report-from"
+                type="datetime-local"
+                value={customFrom}
+                onChange={(e) => setCustomFrom(e.target.value)}
+                className="bg-surface border border-border rounded px-2.5 py-1 text-foreground focus:outline-none focus:border-primary"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor="report-to" className="text-muted-foreground">
+                To:
+              </label>
+              <input
+                id="report-to"
+                type="datetime-local"
+                value={customTo}
+                onChange={(e) => setCustomTo(e.target.value)}
+                className="bg-surface border border-border rounded px-2.5 py-1 text-foreground focus:outline-none focus:border-primary"
+              />
+            </div>
+            <span className="text-[11px] text-muted-foreground">
+              (1-minute statutory rollup analysis supports up to 3 days)
+            </span>
+          </div>
+          {rangeError && (
+            <div className="mt-2 text-crimson-alert text-[11px] font-semibold">{rangeError}</div>
+          )}
+        </Card>
+      )}
+
+      {/* Loading & Error States */}
+      {isLoading ? (
+        <Card className="p-8 space-y-4 print:hidden">
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </Card>
+      ) : isError ? (
+        <Card className="p-6 text-center text-xs font-mono text-crimson-alert print:hidden">
+          Failed to load report data: {error instanceof Error ? error.message : 'Unknown error'}
+        </Card>
+      ) : !activeDeviceId ? (
+        <Card className="p-8 print:hidden">
+          <EmptyState
+            title="No Smart Meter Selected"
+            description="Please select an active smart meter from the top navigation dropdown or register/claim an outlet on the Device Management page."
+            icon={<Calendar className="h-8 w-8 text-muted-foreground" />}
+          />
+        </Card>
+      ) : !rows || rows.length === 0 ? (
+        <Card className="p-8 print:hidden">
+          <EmptyState
+            title="No Telemetry Available for Report"
+            description={`No 1-minute rollups exist for outlet ${activeDeviceId} during ${periodLabel}. Connect your bench meter or start the simulator to collect historical telemetry.`}
+            icon={<Calendar className="h-8 w-8 text-muted-foreground" />}
+          />
+        </Card>
+      ) : (
+        /* Printable Document Paper */
+        <div className="printable-report bg-surface border border-border rounded-xl p-8 sm:p-10 space-y-8 print:p-0 print:border-none print:shadow-none print:bg-white print:text-slate-900">
+          {/* Document Header */}
+          <div className="border-b border-border print:border-slate-300 pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-full bg-primary print:bg-slate-800" />
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary print:text-slate-800">
+                  VoltFlow Energy Instrument Systems
+                </span>
+              </div>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground print:text-slate-900 mt-1">
+                Electrical & Grid Quality Audit Report
+              </h1>
+              <p className="text-xs text-muted-foreground print:text-slate-600 font-mono mt-0.5">
+                Sri Lanka National Grid Standard (CEB / LECO: 230 V ± 6%, 50 Hz ± 1%)
               </p>
             </div>
 
-            <form onSubmit={handleGenerate} className="space-y-4 font-mono text-xs">
-              {/* Device Selector */}
-              <div className="space-y-1.5">
-                <label className="text-muted-foreground font-semibold">Select Outlet / Smart Meter</label>
-                <select
-                  value={targetDeviceId}
-                  onChange={(e) => setTargetDeviceId(e.target.value)}
-                  className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-foreground font-mono"
-                >
-                  {approvedDevices.map((d) => (
-                    <option key={d.deviceId} value={d.deviceId}>
-                      {d.customName} ({d.deviceId}) · {d.locationTag || 'Wall Outlet'}
-                    </option>
-                  ))}
-                </select>
+            <div className="text-right font-mono text-xs text-muted-foreground print:text-slate-600 space-y-1">
+              <div>
+                Outlet ID: <strong className="text-foreground print:text-slate-900 tabular-nums">{activeDeviceId}</strong>
               </div>
-
-              {/* Report Title */}
-              <div className="space-y-1.5">
-                <label className="text-muted-foreground font-semibold">Report Title / Description</label>
-                <input
-                  type="text"
-                  value={reportTitle}
-                  onChange={(e) => setReportTitle(e.target.value)}
-                  placeholder="e.g. Monthly Electrical Safety & Compliance Audit"
-                  className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-foreground font-mono"
-                />
+              <div>
+                Location:{' '}
+                <span className="text-foreground print:text-slate-900">
+                  {activeDevice?.locationTag || 'Default Location'}
+                </span>
               </div>
-
-              {/* Period Selector Tabs */}
-              <div className="space-y-1.5">
-                <label className="text-muted-foreground font-semibold">Audit Period</label>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { id: '24h', label: 'Last 24 Hours' },
-                    { id: '7d', label: 'Past 7 Days' },
-                    { id: '30d', label: 'Past 30 Days' },
-                    { id: 'custom', label: 'Custom Date Range...' },
-                  ].map((p) => (
-                    <button
-                      type="button"
-                      key={p.id}
-                      onClick={() => setPreset(p.id as PeriodPreset)}
-                      className={`px-3 py-1.5 rounded-lg border font-semibold transition-colors ${
-                        preset === p.id
-                          ? 'bg-primary text-white border-primary shadow-sm'
-                          : 'bg-surface-elevated border-border text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Custom Date Pickers */}
-              {preset === 'custom' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-surface-elevated/40 border border-border">
-                  <div className="space-y-1">
-                    <label className="text-muted-foreground">Start Date (From):</label>
-                    <input
-                      type="date"
-                      value={customFrom}
-                      onChange={(e) => setCustomFrom(e.target.value)}
-                      className="w-full bg-surface border border-border rounded px-2.5 py-1.5 text-foreground"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-muted-foreground">End Date (To):</label>
-                    <input
-                      type="date"
-                      value={customTo}
-                      onChange={(e) => setCustomTo(e.target.value)}
-                      className="w-full bg-surface border border-border rounded px-2.5 py-1.5 text-foreground"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Format Selector: PDF vs XLSX */}
-              <div className="space-y-1.5">
-                <label className="text-muted-foreground font-semibold">Report Format</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setFormat('PDF')}
-                    className={`p-3.5 rounded-xl border text-left flex items-start gap-3 transition-colors ${
-                      format === 'PDF'
-                        ? 'bg-primary/10 border-primary text-foreground'
-                        : 'bg-surface-elevated/40 border-border text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <div
-                      className={`p-2 rounded-lg ${
-                        format === 'PDF' ? 'bg-primary text-white' : 'bg-surface text-muted-foreground'
-                      }`}
-                    >
-                      <FileText className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-foreground">Official Audit PDF</div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5">
-                        CEB Grid Compliance & Voltage Excursion log with statutory certifications
-                      </div>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setFormat('XLSX')}
-                    className={`p-3.5 rounded-xl border text-left flex items-start gap-3 transition-colors ${
-                      format === 'XLSX'
-                        ? 'bg-emerald-neon/10 border-emerald-neon text-foreground'
-                        : 'bg-surface-elevated/40 border-border text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <div
-                      className={`p-2 rounded-lg ${
-                        format === 'XLSX' ? 'bg-emerald-neon text-black' : 'bg-surface text-muted-foreground'
-                      }`}
-                    >
-                      <FileSpreadsheet className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-foreground">Excel Spreadsheet (.xlsx)</div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5">
-                        Raw interval data sheet with formulas and electrical rollups
-                      </div>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Live Generation Status Tracker */}
-              {generationJob && (
-                <div className="p-4 rounded-xl bg-surface-elevated border border-border space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-foreground flex items-center gap-2">
-                      {generationProgress < 100 ? (
-                        <>
-                          <Loader2 className="h-4 w-4 text-primary animate-spin" />
-                          Compiling {format} Document ({generationProgress}%)...
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle2 className="h-4 w-4 text-emerald-neon" />
-                          Document Ready for Download
-                        </>
-                      )}
-                    </span>
-                    <span className="text-muted-foreground text-[10px]">
-                      Status: {generationJob.status}
-                    </span>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="w-full h-2 rounded-full bg-surface overflow-hidden">
-                    <div
-                      style={{ width: `${generationProgress}%` }}
-                      className={`h-full transition-all duration-300 ${
-                        generationProgress === 100 ? 'bg-emerald-neon' : 'bg-primary'
-                      }`}
-                    />
-                  </div>
-
-                  {generationProgress === 100 && (
-                    <div className="pt-2 flex items-center justify-between">
-                      <span className="text-[11px] text-muted-foreground">
-                        Job ID: {generationJob.reportId.slice(0, 16)}...
-                      </span>
-                      <a
-                        href={api.reports.getDownloadUrl(targetDeviceId, generationJob.reportId)}
-                        download
-                      >
-                        <Button variant="primary" size="sm" className="font-mono text-xs gap-1.5">
-                          <Download className="h-3.5 w-3.5" />
-                          Download {format}
-                        </Button>
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Submit Button */}
-              <Button
-                variant="primary"
-                type="submit"
-                disabled={generateMutation.isPending}
-                className="w-full gap-2 font-mono text-xs py-2.5"
-              >
-                <FileCheck className="h-4 w-4" />
-                {generateMutation.isPending ? 'Initiating Asynchronous Job...' : `Generate ${format} Report`}
-              </Button>
-            </form>
-          </Card>
-        </div>
-
-        {/* Right Column: Direct CSV Stream Card & Compliance Box */}
-        <div className="space-y-6">
-          {/* Direct CSV Data Stream */}
-          <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <CardTitle className="text-base font-mono flex items-center gap-2">
-                <FileSpreadsheet className="h-4 w-4 text-emerald-neon" />
-                Direct CSV Data Stream
-              </CardTitle>
-            </div>
-
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Export standard RFC 4180 comma-separated telemetry containing timestamps, Vrms,
-              Irms, Active Power (P), Reactive Power (Q), PF, and cumulative energy (kWh).
-            </p>
-
-            <div className="p-3.5 rounded-xl bg-surface-elevated/40 border border-border font-mono text-xs space-y-2">
-              <div className="flex justify-between text-muted-foreground">
-                <span>Selected Outlet:</span>
-                <span className="text-foreground font-semibold">{targetDeviceId}</span>
-              </div>
-              <div className="flex justify-between text-muted-foreground">
-                <span>Time Window:</span>
-                <span className="text-foreground font-semibold">{periodLabel}</span>
-              </div>
-              <div className="flex justify-between text-muted-foreground">
-                <span>Interval Resolution:</span>
-                <span className="text-primary font-semibold">1 Minute (Timescale)</span>
-              </div>
-              <div className="flex justify-between text-muted-foreground">
-                <span>MIME Type:</span>
-                <span className="text-foreground">text/csv</span>
+              <div>
+                Generated on:{' '}
+                <span className="tabular-nums">
+                  {new Date().toLocaleString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                  })}
+                </span>
               </div>
             </div>
-
-            <a href={csvDownloadUrl} download className="block">
-              <Button variant="outline" className="w-full gap-2 font-mono text-xs py-2.5">
-                <Download className="h-4 w-4" />
-                Download CSV Dataset
-              </Button>
-            </a>
-          </Card>
-
-          {/* CEB Statutory Standards Box */}
-          <Card className="p-5 space-y-3 font-mono text-xs">
-            <div className="text-xs font-bold text-foreground flex items-center gap-1.5 uppercase tracking-wide">
-              <HardDrive className="h-4 w-4 text-cyan-electric" />
-              PUCSL / CEB Statutory Limits
-            </div>
-            <div className="space-y-2 text-muted-foreground text-[11px]">
-              <div className="flex justify-between border-b border-border/50 pb-1">
-                <span>Nominal Voltage:</span>
-                <span className="text-cyan-electric font-bold">230.0 V (50 Hz)</span>
-              </div>
-              <div className="flex justify-between border-b border-border/50 pb-1">
-                <span>Statutory Band (±6%):</span>
-                <span className="text-foreground">216.2 V – 243.8 V</span>
-              </div>
-              <div className="flex justify-between border-b border-border/50 pb-1">
-                <span>Extreme Surcharge (±10%):</span>
-                <span className="text-crimson-alert">207.0 V / 253.0 V</span>
-              </div>
-              <div className="flex justify-between border-b border-border/50 pb-1">
-                <span>Frequency Tolerance (±1%):</span>
-                <span className="text-foreground">49.50 Hz – 50.50 Hz</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Outlet Breaker Duty:</span>
-                <span className="text-primary font-bold">16.0 A (4000 W)</span>
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      {/* Generated Reports Archive Section */}
-      <Card className="p-0 overflow-hidden">
-        <CardHeader className="p-5 border-b border-border flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base font-mono">Previously Compiled Reports Archive</CardTitle>
-            <p className="text-xs text-muted-foreground font-mono mt-0.5">
-              Instant download history for compiled audits and compliance sheets
-            </p>
           </div>
-          <span className="text-xs font-mono text-muted-foreground">
-            {reports?.length || 0} Archival Documents
-          </span>
-        </CardHeader>
 
-        {loadingReports ? (
-          <div className="p-5 space-y-3">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
+          {/* Report Scope & Metadata Callout */}
+          <div className="p-4 rounded-lg bg-surface-elevated print:bg-slate-100 border border-border print:border-slate-300 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+            <div>
+              <span className="text-muted-foreground print:text-slate-600">Audit Period: </span>
+              <strong className="text-foreground print:text-slate-900">
+                {fromDate.toLocaleString([], {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}{' '}
+                to{' '}
+                {toDate.toLocaleString([], {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </strong>
+            </div>
+            <div>
+              <span className="text-muted-foreground print:text-slate-600">Rollups Analyzed: </span>
+              <strong className="text-foreground print:text-slate-900 tabular-nums">
+                {rows.length.toLocaleString()} minutes
+              </strong>{' '}
+              <span className="text-[11px] text-muted-foreground print:text-slate-500">
+                (Derived from 1-minute rollups)
+              </span>
+            </div>
           </div>
-        ) : !reports || reports.length === 0 ? (
-          <EmptyState
-            icon={<FileCheck className="h-8 w-8 text-muted-foreground" />}
-            title="No Previous Reports"
-            description="You have not compiled any reports for this meter yet. Use the form above to generate your first audit."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="bg-surface-elevated text-muted-foreground uppercase text-[10px] border-b border-border">
-                <tr>
-                  <th className="py-3 px-4">Document Title</th>
-                  <th className="py-3 px-4">Period</th>
-                  <th className="py-3 px-4">Format</th>
-                  <th className="py-3 px-4">Generated Date</th>
-                  <th className="py-3 px-4">Size</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {reports.map((rep) => {
-                  const isPdf = rep.format === 'PDF';
-                  const sizeKb = rep.fileSizeBytes ? Math.round(rep.fileSizeBytes / 1024) : 240;
 
-                  return (
-                    <tr key={rep.reportId} className="hover:bg-surface-elevated/40 transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-foreground">
-                          {rep.title || `Audit Report - ${rep.reportId.slice(0, 8)}`}
-                        </div>
-                        <div className="text-[10px] text-muted-foreground">
-                          ID: {rep.reportId}
+          {/* Section 1: Executive KPI Summary */}
+          <div className="space-y-3 print-break-inside-avoid">
+            <h2 className="text-sm font-bold font-mono uppercase tracking-wider text-foreground print:text-slate-900 flex items-center gap-2">
+              <Zap className="h-4 w-4 text-primary print:text-slate-800" />
+              1. Electrical Energy & Demand Summary
+            </h2>
+
+            {energyMetrics && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3.5 rounded-lg bg-surface-elevated print:bg-slate-50 border border-border print:border-slate-300">
+                  <span className="text-[11px] font-mono text-muted-foreground print:text-slate-600 block">
+                    Total Active Energy
+                  </span>
+                  <span className="text-xl font-bold font-mono text-foreground print:text-slate-900 tabular-nums">
+                    {formatActiveEnergy(energyMetrics.totalActiveEnergyKwh)}
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground print:text-slate-500 block mt-0.5">
+                    {formatReactiveEnergy(energyMetrics.totalReactiveEnergyKvarh)} reactive
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-lg bg-surface-elevated print:bg-slate-50 border border-border print:border-slate-300">
+                  <span className="text-[11px] font-mono text-muted-foreground print:text-slate-600 block">
+                    Peak Demand Power
+                  </span>
+                  <span className="text-xl font-bold font-mono text-foreground print:text-slate-900 tabular-nums">
+                    {formatActivePower(energyMetrics.peakActivePowerW)}
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground print:text-slate-500 block mt-0.5 truncate">
+                    {energyMetrics.peakActivePowerTime
+                      ? `At ${new Date(energyMetrics.peakActivePowerTime).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}`
+                      : '--'}
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-lg bg-surface-elevated print:bg-slate-50 border border-border print:border-slate-300">
+                  <span className="text-[11px] font-mono text-muted-foreground print:text-slate-600 block">
+                    Average Power Factor
+                  </span>
+                  <span className="text-xl font-bold font-mono text-foreground print:text-slate-900 tabular-nums">
+                    {formatPowerFactor(energyMetrics.avgPowerFactor)}
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground print:text-slate-500 block mt-0.5">
+                    {energyMetrics.avgPowerFactor >= 0.95 ? 'Normal Power Factor' : 'Poor Power Factor'}
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-lg bg-surface-elevated print:bg-slate-50 border border-border print:border-slate-300">
+                  <span className="text-[11px] font-mono text-muted-foreground print:text-slate-600 block">
+                    Estimated Cost (Flat Rate)
+                  </span>
+                  <span className="text-xl font-bold font-mono text-emerald-neon print:text-slate-900 tabular-nums">
+                    {formatCurrencyLkr(energyMetrics.estimatedCostLkr)}
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground print:text-slate-500 block mt-0.5">
+                    Estimate, flat rate @ Rs. {tariffPerKwhLkr.toFixed(2)}/kWh
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Section 2: Statutory Grid Quality Compliance Table */}
+          <div className="space-y-3 print-break-inside-avoid">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <h2 className="text-sm font-bold font-mono uppercase tracking-wider text-foreground print:text-slate-900 flex items-center gap-2">
+                <Activity className="h-4 w-4 text-cyan-electric print:text-slate-800" />
+                2. Grid Quality & Statutory Compliance Table
+              </h2>
+              <span className="text-[11px] font-mono text-muted-foreground print:text-slate-600 italic">
+                Derived from 1-minute rollups (readings_1m)
+              </span>
+            </div>
+
+            {gridQuality && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs font-mono text-left border border-border print:border-slate-300">
+                  <thead className="bg-surface-elevated print:bg-slate-100 text-muted-foreground print:text-slate-700 border-b border-border print:border-slate-300">
+                    <tr>
+                      <th className="py-2.5 px-4 font-semibold">Grid Parameter & Statutory Limit</th>
+                      <th className="py-2.5 px-4 font-semibold text-center">Allowed Threshold</th>
+                      <th className="py-2.5 px-4 font-semibold text-right">Non-Compliant Minutes</th>
+                      <th className="py-2.5 px-4 font-semibold text-right">Compliance Rate</th>
+                      <th className="py-2.5 px-4 font-semibold text-center">Operational Verdict</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border print:divide-slate-300">
+                    {/* Voltage Statutory Band */}
+                    <tr>
+                      <td className="py-3 px-4 font-medium text-foreground print:text-slate-900">
+                        <div>Statutory Voltage Band Excursions</div>
+                        <div className="text-[10px] text-muted-foreground print:text-slate-500">
+                          CEB/LECO statutory limit: 230 V ± 6%
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-muted-foreground">
-                        {rep.period || 'Monthly Window'}
+                      <td className="py-3 px-4 text-center tabular-nums">216.2 V – 243.8 V</td>
+                      <td className="py-3 px-4 text-right font-bold text-foreground print:text-slate-900 tabular-nums">
+                        {gridQuality.voltageOutOfBandMinutes} min
                       </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                            isPdf
-                              ? 'bg-primary/10 text-primary border-primary/30'
-                              : 'bg-emerald-neon/10 text-emerald-neon border-emerald-neon/30'
-                          }`}
-                        >
-                          {rep.format}
-                        </span>
+                      <td className="py-3 px-4 text-right font-bold tabular-nums">
+                        {(
+                          ((gridQuality.totalRollups - gridQuality.voltageOutOfBandMinutes) /
+                            gridQuality.totalRollups) *
+                          100
+                        ).toFixed(1)}
+                        %
                       </td>
-                      <td className="py-3 px-4 text-muted-foreground">
-                        {new Date(rep.createdAt).toLocaleString()}
-                      </td>
-                      <td className="py-3 px-4 text-muted-foreground">
-                        {sizeKb} KB
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="text-[10px] font-bold text-emerald-neon bg-emerald-neon/15 px-2 py-0.5 rounded">
-                          {rep.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <a
-                          href={api.reports.getDownloadUrl(targetDeviceId, rep.reportId)}
-                          download
-                        >
-                          <Button variant="outline" size="sm" className="font-mono text-xs gap-1.5">
-                            <Download className="h-3 w-3" />
-                            Download
-                          </Button>
-                        </a>
+                      <td className="py-3 px-4 text-center">
+                        {gridQuality.voltageOutOfBandMinutes === 0 ? (
+                          <span className="px-2 py-0.5 rounded bg-emerald-neon/15 text-emerald-neon print:text-slate-800 text-[10px] font-bold">
+                            PASS
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-amber-warn/15 text-amber-warn print:text-slate-800 text-[10px] font-bold">
+                            DEVIATION
+                          </span>
+                        )}
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+
+                    {/* Voltage Sag Excursions */}
+                    <tr>
+                      <td className="py-3 px-4 font-medium text-foreground print:text-slate-900">
+                        <div>Severe Voltage Sags (Brownouts)</div>
+                        <div className="text-[10px] text-muted-foreground print:text-slate-500">
+                          Equipment protection bound: -10%
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-center tabular-nums">&lt; 207.0 V</td>
+                      <td className="py-3 px-4 text-right font-bold text-foreground print:text-slate-900 tabular-nums">
+                        {gridQuality.voltageSagMinutes} min
+                      </td>
+                      <td className="py-3 px-4 text-right font-bold tabular-nums">
+                        {(
+                          ((gridQuality.totalRollups - gridQuality.voltageSagMinutes) /
+                            gridQuality.totalRollups) *
+                          100
+                        ).toFixed(1)}
+                        %
+                      </td>
+                      <td className="py-3 px-4 text-center">
+                        {gridQuality.voltageSagMinutes === 0 ? (
+                          <span className="px-2 py-0.5 rounded bg-emerald-neon/15 text-emerald-neon print:text-slate-800 text-[10px] font-bold">
+                            CLEAN
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-crimson-alert/15 text-crimson-alert print:text-slate-800 text-[10px] font-bold">
+                            CRITICAL SAG
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+
+                    {/* Voltage Surge Excursions */}
+                    <tr>
+                      <td className="py-3 px-4 font-medium text-foreground print:text-slate-900">
+                        <div>Severe Voltage Surges (Overvoltage)</div>
+                        <div className="text-[10px] text-muted-foreground print:text-slate-500">
+                          Equipment protection bound: +10%
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-center tabular-nums">&gt; 253.0 V</td>
+                      <td className="py-3 px-4 text-right font-bold text-foreground print:text-slate-900 tabular-nums">
+                        {gridQuality.voltageSurgeMinutes} min
+                      </td>
+                      <td className="py-3 px-4 text-right font-bold tabular-nums">
+                        {(
+                          ((gridQuality.totalRollups - gridQuality.voltageSurgeMinutes) /
+                            gridQuality.totalRollups) *
+                          100
+                        ).toFixed(1)}
+                        %
+                      </td>
+                      <td className="py-3 px-4 text-center">
+                        {gridQuality.voltageSurgeMinutes === 0 ? (
+                          <span className="px-2 py-0.5 rounded bg-emerald-neon/15 text-emerald-neon print:text-slate-800 text-[10px] font-bold">
+                            CLEAN
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-crimson-alert/15 text-crimson-alert print:text-slate-800 text-[10px] font-bold">
+                            CRITICAL SURGE
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+
+                    {/* Grid Frequency */}
+                    <tr>
+                      <td className="py-3 px-4 font-medium text-foreground print:text-slate-900">
+                        <div>Grid Frequency Stability Band</div>
+                        <div className="text-[10px] text-muted-foreground print:text-slate-500">
+                          Statutory limit: 50.00 Hz ± 1%
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-center tabular-nums">49.50 Hz – 50.50 Hz</td>
+                      <td className="py-3 px-4 text-right font-bold text-foreground print:text-slate-900 tabular-nums">
+                        {gridQuality.frequencyOutOfBandMinutes} min
+                      </td>
+                      <td className="py-3 px-4 text-right font-bold tabular-nums">
+                        {(
+                          ((gridQuality.totalRollups - gridQuality.frequencyOutOfBandMinutes) /
+                            gridQuality.totalRollups) *
+                          100
+                        ).toFixed(1)}
+                        %
+                      </td>
+                      <td className="py-3 px-4 text-center">
+                        {gridQuality.frequencyOutOfBandMinutes === 0 ? (
+                          <span className="px-2 py-0.5 rounded bg-emerald-neon/15 text-emerald-neon print:text-slate-800 text-[10px] font-bold">
+                            STABLE
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-amber-warn/15 text-amber-warn print:text-slate-800 text-[10px] font-bold">
+                            UNSTABLE
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        )}
-      </Card>
+
+          {/* Section 3: Statutory Compliance Disclaimer & Sign-off */}
+          <div className="pt-4 border-t border-border print:border-slate-300 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 text-xs font-mono text-muted-foreground print:text-slate-600 print-break-inside-avoid">
+            <div className="max-w-md space-y-1">
+              <div className="font-semibold text-foreground print:text-slate-900">
+                Notice & Statutory Guidance:
+              </div>
+              <p className="text-[11px] leading-relaxed">
+                Cost estimates are calculated using the outlet flat rate of Rs.{' '}
+                {tariffPerKwhLkr.toFixed(2)}/kWh (&quot;Estimate, flat rate&quot;) and do not model
+                CEB/LECO tiered blocks or fixed monthly service charges. Grid compliance statistics are
+                derived from 1-minute aggregated rollups recorded by the PZEM-004T v3 instrumentation
+                frontend.
+              </p>
+            </div>
+
+            <div className="w-48 text-right border-t border-border print:border-slate-400 pt-2 space-y-1">
+              <div className="text-[11px]">Authorized Engineer</div>
+              <div className="h-6" />
+              <div className="text-[10px] text-muted-foreground print:text-slate-500">
+                VoltFlow IoT Smart Meter
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
