@@ -69,8 +69,8 @@ flowchart TD
 ├── apps/
 │   ├── api/                     # Fastify backend (MQTT ingest, rollup, relay, WS gateway, claim-code auth)
 │   │   ├── src/                 # app, routes (auth, devices, admin, health), ingest, mqtt, ws, rollup
-│   │   ├── scripts/             # register-device.ts, smoke-live.ts, sim-live.ts, smoke.ts, simulator.ts
-│   │   └── tests/               # 14 test suites, 173 tests (vitest + aedes mock broker)
+│   │   ├── scripts/             # register-device.ts, smoke-live.ts, smoke-remote.ts, sim-live.ts, smoke.ts, simulator.ts
+│   │   └── tests/               # 14 test suites, 192 tests (vitest + aedes mock broker)
 │   ├── web/                     # React 18 + Vite + Tailwind CSS Dashboard
 │   │   ├── src/                 # components (monitoring, devices, layout), pages, context, hooks, lib
 │   │   └── src/test/            # 8 test suites, 47 tests (vitest + testing-library)
@@ -106,6 +106,7 @@ npm run dev:api              # Start API server in watch mode (tsx watch src/ind
 npm run test:api             # Run API vitest test suite
 npm run smoke:api            # Run API mock smoke suite
 npm run smoke:live           # Run LIVE end-to-end smoke test against real Supabase + real EMQX
+npm run smoke:remote         # Run remote end-to-end smoke test against deployed Northflank stack
 npm run register-device --   # Provision device / rotate claim code (CLI only, run in your terminal)
 npm run sim:api              # Run local simulated meter against in-process broker
 npm run sim:live --          # Run live meter simulator against real EMQX broker
@@ -163,9 +164,9 @@ VoltFlow adheres to a dark **Professional Industrial SaaS** aesthetic:
 ## 8. Known Gaps
 
 The following capabilities are planned or in progress:
-- **Owner Device Settings**: Endpoint to update custom device name, location tag, and power thresholds.
 - **Alerts Engine**: Backend detection of statutory excursions (sags, surges, overcurrent) with notification dispatch.
 - **History & Energy Pages**: Frontend charts and aggregates for historical kWh consumption from `readings_1m`.
 - **Admin Panel & Label Generation**: Fleet administration view and printable QR/claim-code label generator.
 - **Email Notifications**: Transactional emails (Resend) for password reset, approval notices, and critical alert trips.
 - **Mobile Application**: The React Native application in `apps/mobile` is frozen and out of scope for the demo.
+*(Note: Owner Device Settings endpoint `PATCH /api/v1/devices/:id`, Northflank API deployment, and Vercel web readiness are completed and verified).*
