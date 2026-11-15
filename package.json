@@ -20,7 +20,7 @@
     "mobile": "npm --workspace=@smartmeter/mobile run start",
     "mobile:apk": "npm --workspace=@smartmeter/mobile run build:apk",
     "mobile:typecheck": "npm --workspace=@smartmeter/mobile run typecheck",
-    "typecheck": "npm --workspace=@smartmeter/shared run typecheck && npm --workspace=@smartmeter/api run typecheck && npm --workspace=@smartmeter/web run lint && npm --workspace=@smartmeter/mobile run typecheck"
+    "typecheck": "npm --workspace=@smartmeter/shared run typecheck && npm --workspace=@smartmeter/api run typecheck && npm --workspace=@smartmeter/web run lint"
   },
   "devDependencies": {},
   "msw": {

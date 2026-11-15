@@ -5,7 +5,7 @@
 
 ## Monorepo Layout
 - **`apps/web`**: React + Vite + TypeScript web dashboard skeleton.
-- **`apps/mobile`**: Expo / React Native mobile application skeleton.
+- **`apps/mobile`**: Expo / React Native mobile application (FROZEN — out of scope for the current demo; see `apps/mobile/STATUS.md`).
 - **`apps/api`**: Fastify + Node.js + TypeScript REST & WebSocket backend skeleton.
 - **`packages/shared`**: Shared TypeScript types, Zod schemas, constants.
 - **`docs/`**:
