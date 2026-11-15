@@ -296,6 +296,60 @@ describe('Strict Contract & Schema Validation Suite', () => {
     });
   });
 
+  describe('PATCH /api/v1/devices/:id', () => {
+    it('matches DeviceSchema (strict) on successful owner update (200)', async () => {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/devices/${testDeviceId}`,
+        headers: { authorization: `Bearer token_${ownerId}` },
+        payload: {
+          customName: 'Updated Contract Meter',
+          locationTag: 'Bench 2',
+          tariffPerKwhLkr: 48.75,
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const parsed = DeviceSchema.strict().parse(JSON.parse(res.body));
+      expect(parsed.deviceId).toBe(testDeviceId);
+      expect(parsed.customName).toBe('Updated Contract Meter');
+      expect(parsed.locationTag).toBe('Bench 2');
+      expect(parsed.tariffPerKwhLkr).toBe(48.75);
+      expect(parsed.memberRole).toBe('owner');
+      expect(parsed.memberStatus).toBe('approved');
+    });
+
+    it('matches ErrorResponseSchema (strict) when non-owner updates settings (403)', async () => {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/devices/${testDeviceId}`,
+        headers: { authorization: `Bearer token_${memberId}` },
+        payload: {
+          customName: 'Unauthorized Update',
+        },
+      });
+
+      expect(res.statusCode).toBe(403);
+      const parsed = ErrorResponseSchema.strict().parse(JSON.parse(res.body));
+      expect(parsed.error.code).toBe('FORBIDDEN');
+    });
+
+    it('matches ErrorResponseSchema (strict) on validation failure (400)', async () => {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/devices/${testDeviceId}`,
+        headers: { authorization: `Bearer token_${ownerId}` },
+        payload: {
+          tariffPerKwhLkr: 9999,
+        },
+      });
+
+      expect(res.statusCode).toBe(400);
+      const parsed = ErrorResponseSchema.strict().parse(JSON.parse(res.body));
+      expect(parsed.error.code).toBe('VALIDATION_ERROR');
+    });
+  });
+
   describe('GET /api/v1/devices/:id/members', () => {
     it('matches DeviceMemberSchema (strict) for all member items', async () => {
       const res = await app.inject({

@@ -13,9 +13,12 @@ describe('Device & Member Moderation Endpoints', () => {
 
   const ownerToken = 'token-owner-uuid';
   const memberToken = 'token-member-uuid';
+  const applicantToken = 'token-applicant-uuid';
+  const nonMemberToken = 'token-nonmember-uuid';
   const ownerId = '11111111-1111-1111-1111-111111111111';
   const memberId = '22222222-2222-2222-2222-222222222222';
   const applicantId = '33333333-3333-3333-3333-333333333333';
+  const nonMemberId = '55555555-5555-5555-5555-555555555555';
 
   const env: EnvConfig = {
     PORT: 4000,
@@ -38,17 +41,27 @@ describe('Device & Member Moderation Endpoints', () => {
     // Setup Auth Users
     mockSupabase.store.authUsers.set(ownerToken, { id: ownerId, email: 'owner@test.lk' });
     mockSupabase.store.authUsers.set(memberToken, { id: memberId, email: 'member@test.lk' });
+    mockSupabase.store.authUsers.set(applicantToken, { id: applicantId, email: 'applicant@test.lk' });
+    mockSupabase.store.authUsers.set(nonMemberToken, { id: nonMemberId, email: 'nonmember@test.lk' });
 
     // Setup Profiles
     mockSupabase.store.profiles.set(ownerId, { id: ownerId, full_name: 'Owner User', is_admin: false });
     mockSupabase.store.profiles.set(memberId, { id: memberId, full_name: 'Member User', is_admin: false });
+    mockSupabase.store.profiles.set(applicantId, { id: applicantId, full_name: 'Applicant User', is_admin: false });
+    mockSupabase.store.profiles.set(nonMemberId, { id: nonMemberId, full_name: 'Non Member User', is_admin: false });
 
     // Setup Device & Secrets
     mockSupabase.store.devices.set(testDeviceId, {
       id: testDeviceId,
       name: 'Lab Socket',
+      location_tag: 'Lab Bench 1',
+      tariff_per_kwh_lkr: 42.0,
       owner_id: ownerId,
       max_members: 5,
+      online: true,
+      relay_state: 'ON',
+      claimed_at: '2026-11-10T00:00:00.000Z',
+      last_seen_at: '2026-11-10T00:00:00.000Z',
     });
     mockSupabase.store.deviceSecrets.set(testDeviceId, {
       device_id: testDeviceId,
@@ -339,5 +352,300 @@ describe('Device & Member Moderation Endpoints', () => {
     expect(resBlocked.statusCode).toBe(429);
     const body = JSON.parse(resBlocked.body);
     expect(body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+  });
+
+  describe('PATCH /api/v1/devices/:id (Owner Settings Update)', () => {
+    it('allows approved owner to update device settings and returns full approved device shape', async () => {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/devices/${testDeviceId}`,
+        headers: { authorization: `Bearer ${ownerToken}` },
+        payload: {
+          customName: 'Kitchen Power Socket',
+          locationTag: 'Kitchen Counter',
+          tariffPerKwhLkr: 68.5,
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = JSON.parse(res.body);
+
+      expect(body).toEqual({
+        deviceId: testDeviceId,
+        customName: 'Kitchen Power Socket',
+        locationTag: 'Kitchen Counter',
+        isOnline: true,
+        relayState: 'ON',
+        tariffPerKwhLkr: 68.5,
+        maxMembers: 5,
+        memberRole: 'owner',
+        memberStatus: 'approved',
+        claimedAt: '2026-11-10T00:00:00.000Z',
+        lastSeenAt: '2026-11-10T00:00:00.000Z',
+      });
+
+      // Verify DB was updated
+      const updated = mockSupabase.store.devices.get(testDeviceId);
+      expect(updated.name).toBe('Kitchen Power Socket');
+      expect(updated.location_tag).toBe('Kitchen Counter');
+      expect(updated.tariff_per_kwh_lkr).toBe(68.5);
+    });
+
+    it('returns exact approved device shape with NO unexpected fields', async () => {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/devices/${testDeviceId}`,
+        headers: { authorization: `Bearer ${ownerToken}` },
+        payload: {
+          customName: 'Renamed Device',
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = JSON.parse(res.body);
+      const expectedKeys = [
+        'claimedAt',
+        'customName',
+        'deviceId',
+        'isOnline',
+        'lastSeenAt',
+        'locationTag',
+        'maxMembers',
+        'memberRole',
+        'memberStatus',
+        'relayState',
+        'tariffPerKwhLkr',
+      ].sort();
+
+      expect(Object.keys(body).sort()).toEqual(expectedKeys);
+    });
+
+    it('allows owner to update individual optional fields (partial update)', async () => {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/devices/${testDeviceId}`,
+        headers: { authorization: `Bearer ${ownerToken}` },
+        payload: {
+          tariffPerKwhLkr: 52.75,
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = JSON.parse(res.body);
+      expect(body.tariffPerKwhLkr).toBe(52.75);
+      expect(body.customName).toBe('Lab Socket');
+    });
+
+    it('rejects update with 403 when caller is a regular approved member (not owner)', async () => {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/devices/${testDeviceId}`,
+        headers: { authorization: `Bearer ${memberToken}` },
+        payload: {
+          customName: 'Hacked Name',
+        },
+      });
+
+      expect(res.statusCode).toBe(403);
+      const body = JSON.parse(res.body);
+      expect(body.error.code).toBe('FORBIDDEN');
+      expect(body.error.message).toBe('Only the approved device owner can update device settings');
+    });
+
+    it('rejects update with 403 when caller is a pending applicant', async () => {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/devices/${testDeviceId}`,
+        headers: { authorization: `Bearer ${applicantToken}` },
+        payload: {
+          customName: 'Pending Update',
+        },
+      });
+
+      expect(res.statusCode).toBe(403);
+      const body = JSON.parse(res.body);
+      expect(body.error.code).toBe('FORBIDDEN');
+      expect(body.error.message).toBe('Only the approved device owner can update device settings');
+    });
+
+    it('rejects update with 403 for non-members and never leaks device existence', async () => {
+      // Non-member on existing device -> 403
+      const resExisting = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/devices/${testDeviceId}`,
+        headers: { authorization: `Bearer ${nonMemberToken}` },
+        payload: {
+          customName: 'Stranger Edit',
+        },
+      });
+      expect(resExisting.statusCode).toBe(403);
+      const bodyExisting = JSON.parse(resExisting.body);
+      expect(bodyExisting.error.code).toBe('FORBIDDEN');
+
+      // Non-member on non-existent device -> still 403 (does NOT return 404)
+      const resUnknown = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/devices/999999999999',
+        headers: { authorization: `Bearer ${nonMemberToken}` },
+        payload: {
+          customName: 'Probe Edit',
+        },
+      });
+      expect(resUnknown.statusCode).toBe(403);
+      const bodyUnknown = JSON.parse(resUnknown.body);
+      expect(bodyUnknown.error.code).toBe('FORBIDDEN');
+    });
+
+    it('returns 404 when approved owner calls update on an unknown/missing device record', async () => {
+      const orphanDeviceId = 'ffffffffffff';
+      // Register caller as owner in device_members for orphanDeviceId
+      const members = mockSupabase.store.deviceMembers.get(orphanDeviceId) || [];
+      members.push({
+        device_id: orphanDeviceId,
+        user_id: ownerId,
+        role: 'owner',
+        status: 'approved',
+      });
+      mockSupabase.store.deviceMembers.set(orphanDeviceId, members);
+
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/devices/${orphanDeviceId}`,
+        headers: { authorization: `Bearer ${ownerToken}` },
+        payload: {
+          customName: 'Orphan Device',
+        },
+      });
+
+      expect(res.statusCode).toBe(404);
+      const body = JSON.parse(res.body);
+      expect(body.error.code).toBe('DEVICE_NOT_FOUND');
+    });
+
+    describe('Validation Constraints', () => {
+      it('rejects empty customName with 400', async () => {
+        const res = await app.inject({
+          method: 'PATCH',
+          url: `/api/v1/devices/${testDeviceId}`,
+          headers: { authorization: `Bearer ${ownerToken}` },
+          payload: { customName: '' },
+        });
+        expect(res.statusCode).toBe(400);
+        const body = JSON.parse(res.body);
+        expect(body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('rejects customName exceeding 100 characters with 400', async () => {
+        const res = await app.inject({
+          method: 'PATCH',
+          url: `/api/v1/devices/${testDeviceId}`,
+          headers: { authorization: `Bearer ${ownerToken}` },
+          payload: { customName: 'a'.repeat(101) },
+        });
+        expect(res.statusCode).toBe(400);
+        const body = JSON.parse(res.body);
+        expect(body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('rejects locationTag exceeding 50 characters with 400', async () => {
+        const res = await app.inject({
+          method: 'PATCH',
+          url: `/api/v1/devices/${testDeviceId}`,
+          headers: { authorization: `Bearer ${ownerToken}` },
+          payload: { locationTag: 'a'.repeat(51) },
+        });
+        expect(res.statusCode).toBe(400);
+        const body = JSON.parse(res.body);
+        expect(body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('rejects negative tariffPerKwhLkr with 400', async () => {
+        const res = await app.inject({
+          method: 'PATCH',
+          url: `/api/v1/devices/${testDeviceId}`,
+          headers: { authorization: `Bearer ${ownerToken}` },
+          payload: { tariffPerKwhLkr: -0.01 },
+        });
+        expect(res.statusCode).toBe(400);
+        const body = JSON.parse(res.body);
+        expect(body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('rejects tariffPerKwhLkr greater than 1000 with 400', async () => {
+        const res = await app.inject({
+          method: 'PATCH',
+          url: `/api/v1/devices/${testDeviceId}`,
+          headers: { authorization: `Bearer ${ownerToken}` },
+          payload: { tariffPerKwhLkr: 1000.01 },
+        });
+        expect(res.statusCode).toBe(400);
+        const body = JSON.parse(res.body);
+        expect(body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('rejects tariffPerKwhLkr with more than two decimal places with 400', async () => {
+        const res = await app.inject({
+          method: 'PATCH',
+          url: `/api/v1/devices/${testDeviceId}`,
+          headers: { authorization: `Bearer ${ownerToken}` },
+          payload: { tariffPerKwhLkr: 42.125 },
+        });
+        expect(res.statusCode).toBe(400);
+        const body = JSON.parse(res.body);
+        expect(body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('rejects empty payload when no fields are provided with 400', async () => {
+        const res = await app.inject({
+          method: 'PATCH',
+          url: `/api/v1/devices/${testDeviceId}`,
+          headers: { authorization: `Bearer ${ownerToken}` },
+          payload: {},
+        });
+        expect(res.statusCode).toBe(400);
+        const body = JSON.parse(res.body);
+        expect(body.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('rejects unknown fields (e.g. maxMembers, hackerField) with 400', async () => {
+        const resMaxMembers = await app.inject({
+          method: 'PATCH',
+          url: `/api/v1/devices/${testDeviceId}`,
+          headers: { authorization: `Bearer ${ownerToken}` },
+          payload: {
+            customName: 'Allowed Name',
+            maxMembers: 10,
+          },
+        });
+        expect(resMaxMembers.statusCode).toBe(400);
+        const bodyMax = JSON.parse(resMaxMembers.body);
+        expect(bodyMax.error.code).toBe('VALIDATION_ERROR');
+
+        const resUnknown = await app.inject({
+          method: 'PATCH',
+          url: `/api/v1/devices/${testDeviceId}`,
+          headers: { authorization: `Bearer ${ownerToken}` },
+          payload: {
+            customName: 'Allowed Name',
+            unknownProperty: 'test',
+          },
+        });
+        expect(resUnknown.statusCode).toBe(400);
+        const bodyUnknown = JSON.parse(resUnknown.body);
+        expect(bodyUnknown.error.code).toBe('VALIDATION_ERROR');
+      });
+
+      it('rejects malformed device ID format in URL path with 400', async () => {
+        const res = await app.inject({
+          method: 'PATCH',
+          url: '/api/v1/devices/invalid-not-12-hex',
+          headers: { authorization: `Bearer ${ownerToken}` },
+          payload: { customName: 'Valid Name' },
+        });
+        expect(res.statusCode).toBe(400);
+        const body = JSON.parse(res.body);
+        expect(body.error.code).toBe('INVALID_PARAMETER');
+      });
+    });
   });
 });

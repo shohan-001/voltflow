@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { JoinDeviceRequestSchema, RelayControlRequestSchema } from '@smartmeter/shared';
+import { JoinDeviceRequestSchema, RelayControlRequestSchema, UpdateDeviceRequestSchema } from '@smartmeter/shared';
 import { VoltFlowSupabaseClient } from '../lib/supabase';
 import { TelemetryIngestService } from '../ingest/telemetryIngest';
 import { VoltFlowMqttClient } from '../mqtt/client';
@@ -249,6 +249,106 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
       });
 
       return reply.status(200).send(responseDevices);
+    }
+  );
+
+  /**
+   * PATCH /api/v1/devices/:id
+   * Allows the approved device owner to update settings (customName, locationTag, tariffPerKwhLkr).
+   */
+  app.patch(
+    '/api/v1/devices/:id',
+    { preHandler: [authenticate] },
+    async (request, reply) => {
+      const parseParams = DeviceIdParamSchema.safeParse(request.params);
+      if (!parseParams.success) {
+        return reply.status(400).send(formatError('INVALID_PARAMETER', 'Invalid device ID format'));
+      }
+
+      const parseBody = UpdateDeviceRequestSchema.safeParse(request.body);
+      if (!parseBody.success) {
+        return reply.status(400).send(
+          formatError('VALIDATION_ERROR', 'Invalid update device payload', parseBody.error.flatten().fieldErrors)
+        );
+      }
+
+      const deviceId = parseParams.data.id.toLowerCase();
+      const userId = request.user!.userId;
+
+      // 1. Authorization: check caller's membership on this device.
+      // Must be an approved owner. Non-members, pending, rejected, and regular members return 403.
+      // Crucial: checking membership first guarantees device existence is never leaked to non-members.
+      const isOwner = await verifyDeviceOwner(deviceId, userId);
+      if (!isOwner) {
+        return reply.status(403).send(
+          formatError('FORBIDDEN', 'Only the approved device owner can update device settings')
+        );
+      }
+
+      // 2. Device existence check (only approved owners reach here)
+      const { data: existingDevice, error: fetchError } = await supabase
+        .from('devices')
+        .select('id')
+        .eq('id', deviceId)
+        .single();
+
+      if (fetchError || !existingDevice) {
+        return reply.status(404).send(formatError('DEVICE_NOT_FOUND', 'Device not found'));
+      }
+
+      // 3. Build update payload
+      const { customName, locationTag, tariffPerKwhLkr } = parseBody.data;
+      const updates: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+      };
+      if (customName !== undefined) {
+        updates.name = customName;
+      }
+      if (locationTag !== undefined) {
+        updates.location_tag = locationTag;
+      }
+      if (tariffPerKwhLkr !== undefined) {
+        updates.tariff_per_kwh_lkr = tariffPerKwhLkr;
+      }
+
+      const { error: updateError } = await supabase
+        .from('devices')
+        .update(updates)
+        .eq('id', deviceId);
+
+      if (updateError) {
+        request.log.error({ err: updateError, deviceId }, 'Failed to update device settings');
+        return reply.status(500).send(formatError('UPDATE_FAILED', 'Failed to update device settings'));
+      }
+
+      // 4. Invalidate device cache if present
+      (telemetryIngest as any)?.deviceCache?.invalidate(deviceId);
+
+      // 5. Query updated device row and return the approved device shape
+      const { data: updatedDevice, error: reloadError } = await supabase
+        .from('devices')
+        .select('*')
+        .eq('id', deviceId)
+        .single();
+
+      if (reloadError || !updatedDevice) {
+        request.log.error({ err: reloadError, deviceId }, 'Failed to reload updated device');
+        return reply.status(500).send(formatError('QUERY_FAILED', 'Failed to reload device after update'));
+      }
+
+      return reply.status(200).send({
+        deviceId: updatedDevice.id,
+        customName: updatedDevice.name,
+        locationTag: updatedDevice.location_tag || undefined,
+        isOnline: Boolean(updatedDevice.online),
+        relayState: updatedDevice.relay_state || 'ON',
+        tariffPerKwhLkr: updatedDevice.tariff_per_kwh_lkr ? Number(updatedDevice.tariff_per_kwh_lkr) : 42.0,
+        maxMembers: updatedDevice.max_members,
+        memberRole: 'owner' as const,
+        memberStatus: 'approved' as const,
+        claimedAt: updatedDevice.claimed_at,
+        lastSeenAt: updatedDevice.last_seen_at,
+      });
     }
   );
 

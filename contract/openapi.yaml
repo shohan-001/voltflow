@@ -189,8 +189,11 @@ paths:
           $ref: '#/components/responses/NotFound'
 
     patch:
-      summary: Rename device or update local settings
+      summary: Update device settings (approved owner only)
+      description: Allows the approved device owner to update custom name, location tag, and tariff. Non-owners and pending/rejected applicants receive 403. Unknown devices return 404 for owners.
       tags: [Devices]
+      security:
+        - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -199,11 +202,25 @@ paths:
               $ref: '#/components/schemas/UpdateDeviceRequest'
       responses:
         '200':
-          description: Device updated
+          description: Device updated successfully
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Device'
+        '400':
+          description: Validation error or no fields provided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - caller is not the approved owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -1119,15 +1136,24 @@ components:
 
     UpdateDeviceRequest:
       type: object
+      additionalProperties: false
+      minProperties: 1
       properties:
         customName:
           type: string
+          minLength: 1
+          maxLength: 100
           example: Kitchen Microwave Socket
         locationTag:
           type: string
+          maxLength: 50
+          nullable: true
           example: Kitchen
         tariffPerKwhLkr:
           type: number
+          minimum: 0
+          maximum: 1000
+          multipleOf: 0.01
           example: 50.00
 
     RelayControlRequest:
