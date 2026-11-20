@@ -9,21 +9,21 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', children, ...props }, ref) => {
     const base =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] select-none';
+      'vf-button inline-flex min-h-touch min-w-touch items-center justify-center rounded-md border font-sans text-sm font-medium leading-5 select-none disabled:cursor-not-allowed disabled:border-border-control disabled:bg-surface-hover disabled:text-muted-foreground';
 
     const variants = {
-      primary: 'bg-primary text-white hover:bg-primary-hover shadow-sm hover:shadow',
-      secondary: 'bg-surface-elevated text-foreground hover:bg-border border border-border shadow-sm',
-      outline: 'border border-border text-foreground hover:bg-surface-elevated hover:border-border/80',
-      danger: 'bg-crimson-alert text-white hover:bg-crimson-alert/90 shadow-sm',
-      ghost: 'text-muted-foreground hover:text-foreground hover:bg-surface-elevated',
+      primary: 'vf-button-primary border-transparent bg-primary text-white enabled:hover:bg-primary-hover',
+      secondary: 'vf-raised border-border-control bg-surface text-foreground enabled:hover:bg-surface-hover',
+      outline: 'vf-raised border-border-control bg-surface text-foreground enabled:hover:bg-surface-hover',
+      danger: 'vf-raised border-danger bg-surface text-danger-foreground enabled:hover:bg-danger enabled:hover:text-white',
+      ghost: 'border-transparent bg-transparent text-muted-foreground enabled:hover:bg-surface-hover enabled:hover:text-foreground',
     };
 
     const sizes = {
-      sm: 'text-xs px-2.5 py-1.5 h-8 gap-1.5',
-      md: 'text-sm px-4 py-2 h-10 gap-2',
-      lg: 'text-base px-6 py-2.5 h-12 gap-2.5',
-      icon: 'h-9 w-9 p-0',
+      sm: 'px-3 py-2 gap-1.5',
+      md: 'px-4 py-2 gap-2',
+      lg: 'min-h-12 px-6 py-3 text-base gap-2',
+      icon: 'h-11 w-11 shrink-0 p-0',
     };
 
     return (

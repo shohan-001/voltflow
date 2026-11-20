@@ -5,19 +5,12 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   glow?: 'orange' | 'cyan' | 'crimson' | 'none';
 }
 
-export function Card({ className, glow = 'none', children, ...props }: CardProps) {
-  const glowClasses = {
-    orange: 'border-primary/40 shadow-[0_4px_24px_-4px_rgba(255,102,0,0.18)]',
-    cyan: 'border-cyan-electric/40 shadow-[0_4px_24px_-4px_rgba(0,229,255,0.18)]',
-    crimson: 'border-crimson-alert/60 shadow-[0_4px_24px_-4px_rgba(255,23,68,0.22)] ring-1 ring-crimson-alert/30',
-    none: 'border-border shadow-sm hover:border-border/80',
-  };
-
+export function Card({ className, glow: _glow = 'none', children, ...props }: CardProps) {
+  // Retain the legacy glow prop; depth comes from neutral edge lighting.
   return (
     <div
       className={cn(
-        'rounded-xl bg-surface border p-5 transition-all duration-200',
-        glowClasses[glow],
+        'vf-panel min-w-0 rounded-xl border border-border bg-surface p-4 text-foreground sm:p-6',
         className
       )}
       {...props}
@@ -33,7 +26,7 @@ export function CardHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('flex items-center justify-between pb-3', className)} {...props}>
+    <div className={cn('flex flex-wrap items-start justify-between gap-3 pb-4', className)} {...props}>
       {children}
     </div>
   );
@@ -47,7 +40,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        'text-xs font-semibold tracking-wide text-foreground/80 uppercase font-sans',
+        'font-display text-base font-semibold leading-6 text-foreground',
         className
       )}
       {...props}
