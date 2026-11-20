@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Device, MinimalDeviceMembership, RelayState, UserDevice } from '@smartmeter/shared';
-import { api } from '../lib/api';
+import { api, isAuthUnavailableError } from '../lib/api';
 import { useAuth } from './AuthContext';
 
 const STORAGE_KEY = 'smart_meter_active_device_id';
@@ -92,7 +92,11 @@ export function DeviceProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (err: unknown) {
       console.error('Failed to fetch devices:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load device list');
+      if (isAuthUnavailableError(err)) {
+        setError('Service temporarily unavailable, retrying...');
+      } else {
+        setError(err instanceof Error ? err.message : 'Failed to load device list');
+      }
     } finally {
       setIsLoading(false);
     }

@@ -43,6 +43,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     isDeviceOnline: true,
     rollingBuffer: [],
     accessRevokedDeviceId: null,
+    latestAlert: null,
     clearAccessRevoked: vi.fn(),
     setScenario: vi.fn(),
   };

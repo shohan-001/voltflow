@@ -4,14 +4,16 @@ import { useDevice } from '../../context/DeviceContext';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAlerts } from '../../context/AlertContext';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { IS_MOCK_MODE } from '../../lib/config';
+import { getAlertTitle } from '../../lib/alertUtils';
+import { Link } from 'react-router-dom';
 import { Activity, Bell, ChevronDown, LogOut, Menu, Moon, Sun, User } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { LiveIndicator } from '../ui/LiveIndicator';
 import { Popover } from '../ui/Popover';
-import { StatusBadge } from '../ui/StatusBadge';
 import { StatusChip } from '../ui/StatusChip';
 
 interface TopBarProps { onToggleMobileNav: () => void; }
@@ -21,6 +23,7 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
   const { connectionStatus, reading, relayState, isDeviceOnline, setScenario } = useWebSocket();
   const { theme, toggleTheme } = useTheme();
   const { user, logout, isAdmin } = useAuth();
+  const { activeAlerts, unreadCount, markAlertsAsRead, refreshActiveAlerts } = useAlerts();
   const queryClient = useQueryClient();
   const [scenarioOpen, setScenarioOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -38,19 +41,13 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
   const relayLabel = reportedRelayState === 'ON' ? 'Relay On' : reportedRelayState === 'OFF' ? 'Relay Off' : 'Relay no data';
   const displayName = (user?.user_metadata as any)?.full_name || (user?.user_metadata as any)?.fullName || user?.email?.split('@')[0] || 'User';
 
-  // Query active alerts for notification bell; query key, fetch and polling stay unchanged.
-  const { data: alertEvents, isLoading: alertsLoading, isError: alertsFailed } = useQuery({
-    queryKey: ['alert-events', activeDeviceId],
-    queryFn: () => (activeDeviceId ? api.alerts.listEvents({ deviceId: activeDeviceId }) : Promise.resolve([])),
-    enabled: Boolean(activeDeviceId),
-    refetchInterval: 5000,
-  });
-  const activeAlerts = (Array.isArray(alertEvents) ? alertEvents : []).filter((e) => e.status === 'ACTIVE');
-
-  // Acknowledge alert mutation, including its existing query invalidation.
+  // Preserve origin/main's device alert acknowledgement and refresh flow.
   const ackMutation = useMutation({
-    mutationFn: (eventId: string) => api.alerts.acknowledgeEvent(eventId),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['alert-events', activeDeviceId] }); },
+    mutationFn: (eventId: string) => api.devices.ackAlert(activeDeviceId, eventId),
+    onSuccess: () => {
+      refreshActiveAlerts();
+      queryClient.invalidateQueries({ queryKey: ['device-alerts', activeDeviceId] });
+    },
   });
 
   const scenarios: Array<{ value: Parameters<typeof setScenario>[0]; label: string }> = [
@@ -75,9 +72,9 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
           <Button type="button" variant="ghost" size="icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} title={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
             {theme === 'dark' ? <Sun aria-hidden="true" className="h-5 w-5" /> : <Moon aria-hidden="true" className="h-5 w-5" />}
           </Button>
-          <Button ref={bellRef} type="button" variant="ghost" size="icon" onClick={() => setBellOpen(!bellOpen)} aria-label={activeAlerts.length ? `Alerts, ${activeAlerts.length} active` : 'Alerts'} aria-expanded={bellOpen} aria-controls={`${id}-alerts`} className="relative">
+          <Button ref={bellRef} type="button" variant="ghost" size="icon" onClick={() => { setBellOpen(!bellOpen); if (!bellOpen) markAlertsAsRead(); }} aria-label={activeAlerts.length ? `Alerts, ${activeAlerts.length} active` : 'Alerts'} aria-expanded={bellOpen} aria-controls={`${id}-alerts`} className="relative">
             <Bell aria-hidden="true" className="h-5 w-5" />
-            {activeAlerts.length > 0 && <span aria-hidden="true" className="absolute right-0 top-0 min-w-4 rounded border border-danger bg-surface px-1 text-center text-xs leading-4 text-danger-foreground tabular-nums">{activeAlerts.length}</span>}
+            {(unreadCount > 0 || activeAlerts.length > 0) && <span aria-hidden="true" className="absolute right-0 top-0 min-w-4 rounded border border-danger bg-surface px-1 text-center text-xs leading-4 text-danger-foreground tabular-nums">{unreadCount > 0 ? (unreadCount > 99 ? '99+' : unreadCount) : activeAlerts.length}</span>}
           </Button>
           <Button ref={profileRef} type="button" variant="ghost" aria-label="User menu" aria-expanded={profileOpen} aria-controls={`${id}-profile`} onClick={() => setProfileOpen(!profileOpen)} className="gap-2 px-2">
             <User aria-hidden="true" className="h-5 w-5" /><span className="hidden max-w-24 truncate xl:inline">{displayName}</span><ChevronDown aria-hidden="true" className="hidden h-3.5 w-3.5 xl:block" />
@@ -95,15 +92,12 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
       </Popover>}
 
       <Popover open={bellOpen} onClose={() => setBellOpen(false)} triggerRef={bellRef} id={`${id}-alerts`} label="Notifications" width={384}>
-        <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-3"><h2 className="text-sm font-semibold">Alerts</h2>{Array.isArray(alertEvents) && <span className="text-xs text-muted-foreground tabular-nums">{activeAlerts.length} active</span>}</div>
-        {!activeDeviceId ? <p className="px-3 py-4 text-sm text-muted-foreground">Select a device to view alerts.</p>
-          : alertsLoading ? <p role="status" className="px-3 py-4 text-sm text-muted-foreground">Loading alerts…</p>
-          : alertsFailed ? <p role="status" className="px-3 py-4 text-sm text-danger-foreground">Could not load alerts.</p>
-          : activeAlerts.length === 0 ? <p className="px-3 py-4 text-sm text-muted-foreground">No active alerts.</p>
-          : <div className="divide-y divide-border">{activeAlerts.map((ev) => <div key={ev.eventId} className="space-y-2 px-3 py-4">
-            <div className="flex items-center justify-between gap-3"><StatusBadge type="severity" status={ev.severity} /><time dateTime={ev.triggeredAt} className="text-xs text-muted-foreground tabular-nums">{new Date(ev.triggeredAt).toLocaleTimeString()}</time></div>
-            <p className="text-sm leading-relaxed">{ev.message || `${ev.metric.replace(/_/g, ' ').toLowerCase()} alert`}</p>
-            <Button type="button" variant="outline" size="sm" onClick={() => ackMutation.mutate(ev.eventId)}>Acknowledge</Button>
+        <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-3"><h2 className="text-sm font-semibold">Active grid alerts</h2><span className="text-xs text-muted-foreground tabular-nums">{activeAlerts.length} active</span></div>
+        {activeAlerts.length === 0 ? <p className="px-3 py-4 text-sm text-muted-foreground">Grid metrics are currently within statutory limits.</p>
+          : <div className="divide-y divide-border">{activeAlerts.map((ev) => <div key={ev.id} className="space-y-2 px-3 py-4">
+            <div className="flex items-center justify-between gap-3"><StatusChip tone={ev.severity === 'critical' ? 'danger' : 'warning'}>{getAlertTitle(ev.kind)}</StatusChip><time dateTime={ev.startedAt} className="text-xs text-muted-foreground tabular-nums">{new Date(ev.startedAt).toLocaleTimeString()}</time></div>
+            <p className="text-sm leading-relaxed">{ev.message}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">{!ev.acknowledgedAt ? <Button type="button" variant="outline" size="sm" disabled={ackMutation.isPending} onClick={() => ackMutation.mutate(ev.id)}>{ackMutation.isPending ? 'Acknowledging…' : 'Acknowledge'}</Button> : <StatusChip tone="success">Acknowledged</StatusChip>}<Link to="/alerts" onClick={() => setBellOpen(false)} className="inline-flex min-h-touch items-center text-accent-foreground underline">Details</Link></div>
           </div>)}</div>}
       </Popover>
 

@@ -15,6 +15,7 @@ export interface WebSocketContextValue {
   isDeviceOnline: boolean;
   rollingBuffer: RollingTelemetryPoint[];
   accessRevokedDeviceId: string | null;
+  latestAlert: { deviceId: string; alert: import('@smartmeter/shared').AlertEventItem } | null;
   clearAccessRevoked: () => void;
   setScenario: (scenario: 'HEATER' | 'LOW_PF' | 'HEAVY_3_5KW' | 'VOLTAGE_SAG' | 'VOLTAGE_SURGE') => void;
 }
@@ -31,6 +32,10 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   const [relayState, setRelayState] = useState<RelayState | null>(null);
   const [isDeviceOnline, setIsDeviceOnline] = useState<boolean>(true);
   const [accessRevokedDeviceId, setAccessRevokedDeviceId] = useState<string | null>(null);
+  const [latestAlert, setLatestAlert] = useState<{
+    deviceId: string;
+    alert: import('@smartmeter/shared').AlertEventItem;
+  } | null>(null);
 
   const clientRef = useRef<VoltFlowWsClient | null>(null);
 
@@ -126,6 +131,9 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           setRelayState(rState);
         }
       },
+      onAlert: (devId, alertItem) => {
+        setLatestAlert({ deviceId: devId, alert: alertItem });
+      },
       onStatusChange: (status) => {
         setConnectionStatus(status);
       },
@@ -196,6 +204,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         isDeviceOnline,
         rollingBuffer,
         accessRevokedDeviceId,
+        latestAlert,
         clearAccessRevoked: () => setAccessRevokedDeviceId(null),
         setScenario,
       }}

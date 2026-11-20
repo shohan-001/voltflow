@@ -200,4 +200,107 @@ describe('Auth & Registration Endpoints', () => {
     const body = JSON.parse(res.body);
     expect(body.error.code).toBe('DEVICE_RATE_LIMIT_EXCEEDED');
   });
+
+  describe('Authentication PreHandler Hardening (401 vs 503)', () => {
+    it('invalid token gives 401 UNAUTHORIZED', async () => {
+      mockSupabase.client.auth.getUser = vi.fn().mockResolvedValue({
+        data: { user: null },
+        error: { message: 'invalid JWT', status: 401 },
+      });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/devices',
+        headers: { authorization: 'Bearer invalid-token-xyz' },
+      });
+
+      expect(res.statusCode).toBe(401);
+      const body = JSON.parse(res.body);
+      expect(body.error.code).toBe('UNAUTHORIZED');
+      expect(body.error.message).toBe('Invalid or expired session token');
+    });
+
+    it('expired token gives 401 UNAUTHORIZED', async () => {
+      mockSupabase.client.auth.getUser = vi.fn().mockResolvedValue({
+        data: { user: null },
+        error: { message: 'token is expired by 300s', status: 401 },
+      });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/devices',
+        headers: { authorization: 'Bearer expired-token-abc' },
+      });
+
+      expect(res.statusCode).toBe(401);
+      const body = JSON.parse(res.body);
+      expect(body.error.code).toBe('UNAUTHORIZED');
+      expect(body.error.message).toBe('Invalid or expired session token');
+    });
+
+    it('missing authorization header gives 401 UNAUTHORIZED', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/devices',
+      });
+
+      expect(res.statusCode).toBe(401);
+      const body = JSON.parse(res.body);
+      expect(body.error.code).toBe('UNAUTHORIZED');
+      expect(body.error.message).toBe('Missing or malformed Authorization header');
+    });
+
+    it('a failing supabase.auth.getUser with 5xx gives 503 AUTH_UNAVAILABLE and not 401', async () => {
+      mockSupabase.client.auth.getUser = vi.fn().mockResolvedValue({
+        data: { user: null },
+        error: { message: 'Internal Server Error', status: 502 },
+      });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/devices',
+        headers: { authorization: 'Bearer some-bearer-token' },
+      });
+
+      expect(res.statusCode).toBe(503);
+      const body = JSON.parse(res.body);
+      expect(body.error.code).toBe('AUTH_UNAVAILABLE');
+      expect(body.error.message).toBe('Authentication service temporarily unavailable');
+    });
+
+    it('a failing supabase.auth.getUser with network timeout gives 503 and not 401', async () => {
+      mockSupabase.client.auth.getUser = vi.fn().mockRejectedValue(
+        new Error('ETIMEDOUT: Connection timed out after 5000ms')
+      );
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/devices',
+        headers: { authorization: 'Bearer some-bearer-token' },
+      });
+
+      expect(res.statusCode).toBe(503);
+      const body = JSON.parse(res.body);
+      expect(body.error.code).toBe('AUTH_UNAVAILABLE');
+      expect(body.error.message).toBe('Authentication service temporarily unavailable');
+    });
+
+    it('a failing supabase.auth.getUser with invalid service API key gives 503 and not 401', async () => {
+      mockSupabase.client.auth.getUser = vi.fn().mockResolvedValue({
+        data: { user: null },
+        error: { message: 'Invalid API key', status: 401 },
+      });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/devices',
+        headers: { authorization: 'Bearer some-bearer-token' },
+      });
+
+      expect(res.statusCode).toBe(503);
+      const body = JSON.parse(res.body);
+      expect(body.error.code).toBe('AUTH_UNAVAILABLE');
+      expect(body.error.message).toBe('Authentication service temporarily unavailable');
+    });
+  });
 });

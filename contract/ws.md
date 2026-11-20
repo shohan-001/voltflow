@@ -186,6 +186,29 @@ Emitted when the device confirms a relay toggle:
 }
 ```
 
+### 4.7 Alert Notification (`alert`)
+Emitted immediately to subscribed members when an electrical excursion or connectivity event opens or closes:
+```json
+{
+  "type": "alert",
+  "deviceId": "aabbccddeeff",
+  "event": {
+    "id": "c1f7601d-5c8e-4a62-85b2-3b7c4d5e6f7a",
+    "deviceId": "aabbccddeeff",
+    "kind": "voltage_sag",
+    "severity": "critical",
+    "startedAt": "2026-11-15T18:00:00.000Z",
+    "endedAt": null,
+    "peakValue": 198.45,
+    "threshold": 207.0,
+    "message": "RMS Voltage 198.45 V dropped below 207.00 V statutory sag threshold",
+    "acknowledgedAt": null,
+    "acknowledgedBy": null
+  },
+  "serverTime": "2026-11-15T18:00:00.020Z"
+}
+```
+
 ---
 
 ## 5. WebSocket Close Codes Reference

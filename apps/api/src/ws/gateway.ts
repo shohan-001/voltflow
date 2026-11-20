@@ -4,6 +4,7 @@ import { MeterTelemetry, RelayState, WsInboundMessageSchema } from '@smartmeter/
 import { VoltFlowSupabaseClient } from '../lib/supabase';
 import { TokenAuthCache } from '../lib/tokenCache';
 import { TelemetryIngestService } from '../ingest/telemetryIngest';
+import { isAuthServiceFailure, logAuthDiagnostic } from '../plugins/auth';
 
 interface ConnectedClient {
   id: string;
@@ -401,19 +402,70 @@ export class WebSocketGateway {
       // 2. Verify token with cache fallback / Supabase
       let user = this.tokenCache.get(token);
       if (!user) {
-        const { data, error } = await this.supabase.auth.getUser(token);
+        let authResult: { data: any; error: any };
+        try {
+          authResult = await this.supabase.auth.getUser(token);
+        } catch (fetchErr: any) {
+          logAuthDiagnostic(this.logger, fetchErr, 'WebSocket auth network/timeout exception');
+          this.safeSend(client, {
+            type: 'error',
+            code: 'AUTH_UNAVAILABLE',
+            message: 'Authentication service temporarily unavailable',
+          });
+          client.socket.close(1011, 'Authentication service unavailable');
+          return;
+        }
+
+        const { data, error } = authResult;
         if (error || !data?.user) {
+          if (error && isAuthServiceFailure(error)) {
+            logAuthDiagnostic(this.logger, error, 'WebSocket upstream auth service error');
+            this.safeSend(client, {
+              type: 'error',
+              code: 'AUTH_UNAVAILABLE',
+              message: 'Authentication service temporarily unavailable',
+            });
+            client.socket.close(1011, 'Authentication service unavailable');
+            return;
+          }
+
           this.logger?.debug({ clientId: client.id }, 'WebSocket auth rejected: invalid Supabase token');
           const blocked = this.recordIpAuthFailure(client.ip);
           client.socket.close(blocked ? 4429 : 4401, 'Unauthorized');
           return;
         }
 
-        const { data: profile } = await this.supabase
-          .from('profiles')
-          .select('is_admin')
-          .eq('id', data.user.id)
-          .single();
+        let profile: { is_admin?: boolean } | null = null;
+        try {
+          const { data: pData, error: pError } = await this.supabase
+            .from('profiles')
+            .select('is_admin')
+            .eq('id', data.user.id)
+            .single();
+
+          if (pError && isAuthServiceFailure(pError)) {
+            logAuthDiagnostic(this.logger, pError, 'Database error retrieving profile during WebSocket auth');
+            this.safeSend(client, {
+              type: 'error',
+              code: 'AUTH_UNAVAILABLE',
+              message: 'Authentication service temporarily unavailable',
+            });
+            client.socket.close(1011, 'Authentication service unavailable');
+            return;
+          }
+          profile = pData;
+        } catch (pErr: any) {
+          if (isAuthServiceFailure(pErr)) {
+            logAuthDiagnostic(this.logger, pErr, 'Database failure reading profile in WS auth');
+            this.safeSend(client, {
+              type: 'error',
+              code: 'AUTH_UNAVAILABLE',
+              message: 'Authentication service temporarily unavailable',
+            });
+            client.socket.close(1011, 'Authentication service unavailable');
+            return;
+          }
+        }
 
         const userContext = {
           userId: data.user.id,
@@ -495,7 +547,17 @@ export class WebSocketGateway {
           serverTime: new Date().toISOString(),
         });
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (isAuthServiceFailure(err)) {
+        logAuthDiagnostic(this.logger, err, 'Unexpected service error during WebSocket auth');
+        this.safeSend(client, {
+          type: 'error',
+          code: 'AUTH_UNAVAILABLE',
+          message: 'Authentication service temporarily unavailable',
+        });
+        client.socket.close(1011, 'Authentication service unavailable');
+        return;
+      }
       this.logger?.error({ err, clientId: client.id }, 'Unexpected error during WebSocket auth');
       const blocked = this.recordIpAuthFailure(client.ip);
       client.socket.close(blocked ? 4429 : 4401, 'Authentication error');
@@ -685,6 +747,25 @@ export class WebSocketGateway {
           type: 'relay_state',
           deviceId: normDevId,
           relayState,
+          serverTime: new Date().toISOString(),
+        });
+      }
+    }
+  }
+
+  public broadcastAlert(deviceId: string, alert: import('@smartmeter/shared').AlertEventItem): void {
+    const normDevId = deviceId.toLowerCase();
+    for (const client of this.clients) {
+      if (client.userId && client.subscribedDevices.has(normDevId)) {
+        // Backpressure check: skip rather than buffer when client is backed up > 64 KB
+        if (client.socket.bufferedAmount > 64 * 1024) {
+          continue;
+        }
+
+        this.safeSend(client, {
+          type: 'alert',
+          deviceId: normDevId,
+          event: alert,
           serverTime: new Date().toISOString(),
         });
       }

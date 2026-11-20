@@ -400,7 +400,23 @@ void setup() {
   applyRelayHardware(relayState); // Safety initial state: OFF
 
   // Derive hardware identity
+#ifdef DEVICE_ID_OVERRIDE
+  if (strlen(DEVICE_ID_OVERRIDE) > 0) {
+    deviceId = String(DEVICE_ID_OVERRIDE);
+    Serial.println();
+    Serial.println(F("**************************************************"));
+    Serial.println(F("  DEVICE ID OVERRIDE ACTIVE: development only"));
+    Serial.print(F("  Override ID: "));
+    Serial.println(deviceId);
+    Serial.println(F("  WARNING: Two devices must never use the same ID!"));
+    Serial.println(F("**************************************************"));
+    Serial.println();
+  } else {
+    deviceId = deriveDeviceId();
+  }
+#else
   deviceId = deriveDeviceId();
+#endif
   mqttClientId = "voltflow-" + deviceId;
 
   // Resolve MQTT username (format "meter-" + deviceId)

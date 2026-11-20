@@ -9,7 +9,8 @@ export type DropReason =
   | 'out_of_range'
   | 'too_large'
   | 'handler_error'
-  | 'schema_not_migrated';
+  | 'schema_not_migrated'
+  | 'alert_engine_error';
 
 export class IngestionDropCounters {
   private counts: Record<DropReason, number> = {
@@ -22,6 +23,7 @@ export class IngestionDropCounters {
     too_large: 0,
     handler_error: 0,
     schema_not_migrated: 0,
+    alert_engine_error: 0,
   };
 
   private previousReported: Record<DropReason, number> = {
@@ -34,6 +36,7 @@ export class IngestionDropCounters {
     too_large: 0,
     handler_error: 0,
     schema_not_migrated: 0,
+    alert_engine_error: 0,
   };
 
   private reportTimer: NodeJS.Timeout | null = null;
@@ -84,6 +87,7 @@ export class IngestionDropCounters {
       too_large: this.counts.too_large - this.previousReported.too_large,
       handler_error: this.counts.handler_error - this.previousReported.handler_error,
       schema_not_migrated: this.counts.schema_not_migrated - this.previousReported.schema_not_migrated,
+      alert_engine_error: this.counts.alert_engine_error - this.previousReported.alert_engine_error,
     };
     return delta;
   }

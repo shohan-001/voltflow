@@ -1,6 +1,11 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { JoinDeviceRequestSchema, RelayControlRequestSchema } from '@smartmeter/shared';
+import {
+  JoinDeviceRequestSchema,
+  ListAlertsQuerySchema,
+  RelayControlRequestSchema,
+  UpdateDeviceRequestSchema,
+} from '@smartmeter/shared';
 import { VoltFlowSupabaseClient } from '../lib/supabase';
 import { TelemetryIngestService } from '../ingest/telemetryIngest';
 import { VoltFlowMqttClient } from '../mqtt/client';
@@ -21,6 +26,11 @@ const MemberParamSchema = z.object({
 
 const RelayCommandsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+const AlertEventParamSchema = z.object({
+  id: z.string().regex(/^[0-9a-f]{12}$/i, 'Device ID must be 12 lowercase hex characters'),
+  eventId: z.string().uuid('Invalid event UUID parameter'),
 });
 
 export interface DeviceRouteOptions extends FastifyPluginOptions {
@@ -249,6 +259,106 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
       });
 
       return reply.status(200).send(responseDevices);
+    }
+  );
+
+  /**
+   * PATCH /api/v1/devices/:id
+   * Allows the approved device owner to update settings (customName, locationTag, tariffPerKwhLkr).
+   */
+  app.patch(
+    '/api/v1/devices/:id',
+    { preHandler: [authenticate] },
+    async (request, reply) => {
+      const parseParams = DeviceIdParamSchema.safeParse(request.params);
+      if (!parseParams.success) {
+        return reply.status(400).send(formatError('INVALID_PARAMETER', 'Invalid device ID format'));
+      }
+
+      const parseBody = UpdateDeviceRequestSchema.safeParse(request.body);
+      if (!parseBody.success) {
+        return reply.status(400).send(
+          formatError('VALIDATION_ERROR', 'Invalid update device payload', parseBody.error.flatten().fieldErrors)
+        );
+      }
+
+      const deviceId = parseParams.data.id.toLowerCase();
+      const userId = request.user!.userId;
+
+      // 1. Authorization: check caller's membership on this device.
+      // Must be an approved owner. Non-members, pending, rejected, and regular members return 403.
+      // Crucial: checking membership first guarantees device existence is never leaked to non-members.
+      const isOwner = await verifyDeviceOwner(deviceId, userId);
+      if (!isOwner) {
+        return reply.status(403).send(
+          formatError('FORBIDDEN', 'Only the approved device owner can update device settings')
+        );
+      }
+
+      // 2. Device existence check (only approved owners reach here)
+      const { data: existingDevice, error: fetchError } = await supabase
+        .from('devices')
+        .select('id')
+        .eq('id', deviceId)
+        .single();
+
+      if (fetchError || !existingDevice) {
+        return reply.status(404).send(formatError('DEVICE_NOT_FOUND', 'Device not found'));
+      }
+
+      // 3. Build update payload
+      const { customName, locationTag, tariffPerKwhLkr } = parseBody.data;
+      const updates: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+      };
+      if (customName !== undefined) {
+        updates.name = customName;
+      }
+      if (locationTag !== undefined) {
+        updates.location_tag = locationTag;
+      }
+      if (tariffPerKwhLkr !== undefined) {
+        updates.tariff_per_kwh_lkr = tariffPerKwhLkr;
+      }
+
+      const { error: updateError } = await supabase
+        .from('devices')
+        .update(updates)
+        .eq('id', deviceId);
+
+      if (updateError) {
+        request.log.error({ err: updateError, deviceId }, 'Failed to update device settings');
+        return reply.status(500).send(formatError('UPDATE_FAILED', 'Failed to update device settings'));
+      }
+
+      // 4. Invalidate device cache if present
+      (telemetryIngest as any)?.deviceCache?.invalidate(deviceId);
+
+      // 5. Query updated device row and return the approved device shape
+      const { data: updatedDevice, error: reloadError } = await supabase
+        .from('devices')
+        .select('*')
+        .eq('id', deviceId)
+        .single();
+
+      if (reloadError || !updatedDevice) {
+        request.log.error({ err: reloadError, deviceId }, 'Failed to reload updated device');
+        return reply.status(500).send(formatError('QUERY_FAILED', 'Failed to reload device after update'));
+      }
+
+      return reply.status(200).send({
+        deviceId: updatedDevice.id,
+        customName: updatedDevice.name,
+        locationTag: updatedDevice.location_tag || undefined,
+        isOnline: Boolean(updatedDevice.online),
+        relayState: updatedDevice.relay_state || 'ON',
+        tariffPerKwhLkr: updatedDevice.tariff_per_kwh_lkr ? Number(updatedDevice.tariff_per_kwh_lkr) : 42.0,
+        maxMembers: updatedDevice.max_members,
+        memberRole: 'owner' as const,
+        memberStatus: 'approved' as const,
+        claimedAt: updatedDevice.claimed_at,
+        lastSeenAt: updatedDevice.last_seen_at,
+      });
     }
   );
 
@@ -719,6 +829,165 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
           createdAt: row.created_at,
           resolvedAt: row.resolved_at,
         })),
+      });
+    }
+  );
+
+  /**
+   * GET /api/v1/devices/:id/alerts
+   * List historical or open alerts for a device.
+   * Requires approved device membership.
+   */
+  app.get(
+    '/api/v1/devices/:id/alerts',
+    { preHandler: [authenticate] },
+    async (request, reply) => {
+      const parseParams = DeviceIdParamSchema.safeParse(request.params);
+      if (!parseParams.success) {
+        return reply.status(400).send(formatError('INVALID_PARAMETER', 'Invalid device ID parameter'));
+      }
+
+      const parseQuery = ListAlertsQuerySchema.safeParse(request.query);
+      if (!parseQuery.success) {
+        return reply.status(400).send(formatError('INVALID_PARAMETER', 'Invalid query parameters'));
+      }
+
+      const { status, limit } = parseQuery.data;
+      const deviceId = parseParams.data.id.toLowerCase();
+      const userId = request.user!.userId;
+
+      const isApproved = await verifyApprovedMember(deviceId, userId);
+      if (!isApproved) {
+        return reply.status(403).send(
+          formatError('FORBIDDEN', 'Approved device membership required to view alert events')
+        );
+      }
+
+      let query = supabase
+        .from('alert_events')
+        .select('*')
+        .eq('device_id', deviceId)
+        .order('started_at', { ascending: false })
+        .limit(limit);
+
+      if (status === 'open') {
+        query = query.is('ended_at', null);
+      } else if (status === 'closed') {
+        query = query.not('ended_at', 'is', null);
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        request.log.error({ err: error, deviceId }, 'Failed to fetch alert events');
+        return reply.status(500).send(formatError('OPERATION_FAILED', 'Failed to retrieve alert events'));
+      }
+
+      return reply.status(200).send({
+        alerts: (data || []).map((row: any) => ({
+          id: row.id,
+          deviceId: row.device_id,
+          kind: row.kind,
+          severity: row.severity,
+          startedAt: row.started_at,
+          endedAt: row.ended_at,
+          peakValue: Number(row.peak_value ?? 0),
+          threshold: Number(row.threshold ?? 0),
+          message: row.message ?? '',
+          acknowledgedBy: row.acknowledged_by,
+          acknowledgedAt: row.acknowledged_at,
+        })),
+      });
+    }
+  );
+
+  /**
+   * POST /api/v1/devices/:id/alerts/:eventId/ack
+   * Acknowledge an alert event (idempotent).
+   * Requires approved device membership.
+   */
+  app.post(
+    '/api/v1/devices/:id/alerts/:eventId/ack',
+    { preHandler: [authenticate] },
+    async (request, reply) => {
+      const parseParams = AlertEventParamSchema.safeParse(request.params);
+      if (!parseParams.success) {
+        return reply.status(400).send(formatError('INVALID_PARAMETER', 'Invalid parameters'));
+      }
+
+      const { id: deviceIdRaw, eventId } = parseParams.data;
+      const deviceId = deviceIdRaw.toLowerCase();
+      const userId = request.user!.userId;
+
+      const isApproved = await verifyApprovedMember(deviceId, userId);
+      if (!isApproved) {
+        return reply.status(403).send(
+          formatError('FORBIDDEN', 'Approved device membership required to acknowledge alerts')
+        );
+      }
+
+      // Check existing alert
+      const { data: existing, error: findError } = await supabase
+        .from('alert_events')
+        .select('*')
+        .eq('id', eventId)
+        .eq('device_id', deviceId)
+        .single();
+
+      if (findError || !existing) {
+        return reply.status(404).send(formatError('NOT_FOUND', 'Alert event not found'));
+      }
+
+      // Idempotency: if already acknowledged, return existing record
+      if (existing.acknowledged_at) {
+        return reply.status(200).send({
+          alert: {
+            id: existing.id,
+            deviceId: existing.device_id,
+            kind: existing.kind,
+            severity: existing.severity,
+            startedAt: existing.started_at,
+            endedAt: existing.ended_at,
+            peakValue: Number(existing.peak_value ?? 0),
+            threshold: Number(existing.threshold ?? 0),
+            message: existing.message ?? '',
+            acknowledgedBy: existing.acknowledged_by,
+            acknowledgedAt: existing.acknowledged_at,
+          },
+          message: 'Alert already acknowledged',
+        });
+      }
+
+      const nowIso = new Date().toISOString();
+      const { data: updated, error: updateError } = await supabase
+        .from('alert_events')
+        .update({
+          acknowledged_by: userId,
+          acknowledged_at: nowIso,
+        })
+        .eq('id', eventId)
+        .select('*')
+        .single();
+
+      if (updateError || !updated) {
+        request.log.error({ err: updateError, eventId }, 'Failed to acknowledge alert');
+        return reply.status(500).send(formatError('OPERATION_FAILED', 'Failed to acknowledge alert'));
+      }
+
+      return reply.status(200).send({
+        alert: {
+          id: updated.id,
+          deviceId: updated.device_id,
+          kind: updated.kind,
+          severity: updated.severity,
+          startedAt: updated.started_at,
+          endedAt: updated.ended_at,
+          peakValue: Number(updated.peak_value ?? 0),
+          threshold: Number(updated.threshold ?? 0),
+          message: updated.message ?? '',
+          acknowledgedBy: updated.acknowledged_by,
+          acknowledgedAt: updated.acknowledged_at,
+        },
+        message: 'Alert acknowledged successfully',
       });
     }
   );

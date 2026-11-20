@@ -92,11 +92,36 @@ export const ClaimDeviceRequestSchema = z.object({
   locationTag: z.string().max(50).optional(),
 });
 
-export const UpdateDeviceRequestSchema = z.object({
-  customName: z.string().min(1).max(100).optional(),
-  locationTag: z.string().max(50).optional(),
-  tariffPerKwhLkr: z.number().min(0).optional(),
-});
+export const UpdateDeviceRequestSchema = z
+  .object({
+    customName: z
+      .string()
+      .min(1, 'customName must be between 1 and 100 characters')
+      .max(100, 'customName must be between 1 and 100 characters')
+      .optional(),
+    locationTag: z
+      .string()
+      .max(50, 'locationTag cannot exceed 50 characters')
+      .nullable()
+      .optional(),
+    tariffPerKwhLkr: z
+      .number()
+      .min(0, 'tariffPerKwhLkr must be between 0 and 1000')
+      .max(1000, 'tariffPerKwhLkr must be between 0 and 1000')
+      .refine(
+        (val) => Math.round(val * 100) / 100 === val,
+        'tariffPerKwhLkr must have at most two decimal places'
+      )
+      .optional(),
+  })
+  .strict('Unknown fields are not allowed')
+  .refine(
+    (data) =>
+      data.customName !== undefined ||
+      data.locationTag !== undefined ||
+      data.tariffPerKwhLkr !== undefined,
+    { message: 'At least one field must be provided for update' }
+  );
 
 export const AdminRegisterDeviceRequestSchema = z.object({
   deviceId: z

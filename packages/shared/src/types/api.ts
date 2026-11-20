@@ -182,7 +182,7 @@ export interface ClaimDeviceRequest {
 
 export interface UpdateDeviceRequest {
   customName?: string;
-  locationTag?: string;
+  locationTag?: string | null;
   tariffPerKwhLkr?: number;
 }
 

@@ -172,17 +172,7 @@ async function main() {
     caBuffer = fileContent;
   }
 
-  // 5. Wrap mqtt.connect to inject CA and enforce TLS certificate verification
-  const originalConnect = mqtt.connect;
-  mqtt.connect = function (url: any, opts: any) {
-    return originalConnect.call(mqtt, url, {
-      ...opts,
-      rejectUnauthorized: true,
-      ...(caBuffer ? { ca: caBuffer } : {}),
-    });
-  };
-
-  // 6. Log non-secret startup banner
+  // 5. Log non-secret startup banner
   console.log('VoltFlow Live Telemetry Simulator');
   console.log(`Device IDs: ${deviceIds.join(', ')}`);
   console.log(`Scenario: ${scenario}`);
@@ -194,6 +184,7 @@ async function main() {
     brokerUrl,
     username,
     password,
+    ca: caBuffer,
     deviceIds,
     scenario,
     badClock,

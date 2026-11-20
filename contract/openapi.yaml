@@ -115,6 +115,8 @@ paths:
                 $ref: '#/components/schemas/UserProfile'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   # NOTE: User login, session refresh, and logout are handled directly
   # by Supabase Auth client SDK (supabase.auth.signInWithPassword(), supabase.auth.refreshSession()).
@@ -140,6 +142,8 @@ paths:
                     - $ref: '#/components/schemas/MinimalDeviceMembership'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /api/v1/devices/join:
     post:
@@ -189,8 +193,11 @@ paths:
           $ref: '#/components/responses/NotFound'
 
     patch:
-      summary: Rename device or update local settings
+      summary: Update device settings (approved owner only)
+      description: Allows the approved device owner to update custom name, location tag, and tariff. Non-owners and pending/rejected applicants receive 403. Unknown devices return 404 for owners.
       tags: [Devices]
+      security:
+        - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -199,11 +206,27 @@ paths:
               $ref: '#/components/schemas/UpdateDeviceRequest'
       responses:
         '200':
-          description: Device updated
+          description: Device updated successfully
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Device'
+        '400':
+          description: Validation error or no fields provided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '403':
+          description: Forbidden - caller is not the approved owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -355,6 +378,8 @@ paths:
                     type: string
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         '403':
           description: Only the approved device owner may rotate the claim code
         '404':
@@ -389,6 +414,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         '403':
           description: Forbidden - Approved device membership required to actuate relay
           content:
@@ -443,6 +470,8 @@ paths:
                 $ref: '#/components/schemas/RelayCommandAuditListResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         '403':
           description: Forbidden - Approved membership required
           content:
@@ -604,6 +633,90 @@ paths:
       responses:
         '204':
           description: Rule deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/devices/{deviceId}/alerts:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+    get:
+      summary: Fetch alert events for a specific device
+      tags: [Alerts]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [open, closed, all]
+            default: all
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: List of alert events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  alerts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AlertEventItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/devices/{deviceId}/alerts/{eventId}/ack:
+    parameters:
+      - $ref: '#/components/parameters/DeviceIdParam'
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      summary: Acknowledge an alert event (idempotent)
+      tags: [Alerts]
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Event acknowledged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  alert:
+                    $ref: '#/components/schemas/AlertEventItem'
+                  message:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -874,6 +987,8 @@ paths:
                     type: string
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         '403':
           description: Forbidden - Admin role required
         '404':
@@ -921,6 +1036,12 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     Conflict:
       description: Entity already exists or conflict occurred
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ServiceUnavailable:
+      description: Authentication service or upstream dependency is temporarily unavailable
       content:
         application/json:
           schema:
@@ -1119,15 +1240,24 @@ components:
 
     UpdateDeviceRequest:
       type: object
+      additionalProperties: false
+      minProperties: 1
       properties:
         customName:
           type: string
+          minLength: 1
+          maxLength: 100
           example: Kitchen Microwave Socket
         locationTag:
           type: string
+          maxLength: 50
+          nullable: true
           example: Kitchen
         tariffPerKwhLkr:
           type: number
+          minimum: 0
+          maximum: 1000
+          multipleOf: 0.01
           example: 50.00
 
     RelayControlRequest:
@@ -1606,6 +1736,44 @@ components:
         clearedAt:
           type: string
           format: date-time
+
+    AlertEventItem:
+      type: object
+      required: [id, deviceId, kind, severity, startedAt, peakValue, threshold, message]
+      properties:
+        id:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+        kind:
+          type: string
+          enum: [voltage_sag, voltage_surge, frequency_low, frequency_high, overload_warning, overload_critical, current_high, device_offline]
+        severity:
+          type: string
+          enum: [warning, critical]
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+        peakValue:
+          type: number
+        threshold:
+          type: number
+        message:
+          type: string
+        acknowledgedBy:
+          type: string
+          format: uuid
+          nullable: true
+        acknowledgedAt:
+          type: string
+          format: date-time
+          nullable: true
 
     ReportRequest:
       type: object

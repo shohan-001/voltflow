@@ -9,6 +9,7 @@ import {
 import { VoltFlowSupabaseClient } from '../lib/supabase';
 import { DeviceExistenceCache } from './deviceCache';
 import { IngestionDropCounters } from './dropCounters';
+import { AlertEngine } from '../alerts/alertEngine';
 
 export interface RawReadingRow {
   device_id: string;
@@ -47,6 +48,7 @@ export interface TelemetryIngestOptions {
   staleCheckIntervalMs?: number;
   staleTimeoutMs?: number;
   now?: () => number;
+  alertEngine?: AlertEngine;
 }
 
 const TELEMETRY_TOPIC_REGEX = /^meters\/([0-9a-f]{12})\/telemetry$/;
@@ -63,6 +65,7 @@ export class TelemetryIngestService {
 
   private deviceCache: DeviceExistenceCache;
   private dropCounters: IngestionDropCounters;
+  private alertEngine?: AlertEngine;
 
   // In-memory latest state per device
   private latestReadings = new Map<string, MeterTelemetry>();
@@ -97,8 +100,13 @@ export class TelemetryIngestService {
 
     this.deviceCache = new DeviceExistenceCache(this.supabase);
     this.dropCounters = new IngestionDropCounters(this.logger);
+    this.alertEngine = options.alertEngine;
 
     this.startTimers();
+  }
+
+  public setAlertEngine(engine: AlertEngine): void {
+    this.alertEngine = engine;
   }
 
   public getDropCounters(): IngestionDropCounters {
@@ -783,6 +791,13 @@ export class TelemetryIngestService {
   }
 
   private emitTelemetry(deviceId: string, data: MeterTelemetry): void {
+    // Feed alert engine in ingest path (catch, count, continue)
+    try {
+      this.alertEngine?.processTelemetry(data);
+    } catch {
+      this.dropCounters.increment('alert_engine_error');
+    }
+
     const subs = this.telemetrySubscribers.get(deviceId.toLowerCase());
     if (subs) {
       for (const cb of subs) {
@@ -807,6 +822,13 @@ export class TelemetryIngestService {
   }
 
   private emitStatus(deviceId: string, online: boolean): void {
+    // Feed alert engine in ingest path for connectivity changes (catch, count, continue)
+    try {
+      this.alertEngine?.processStatus(deviceId, online);
+    } catch {
+      this.dropCounters.increment('alert_engine_error');
+    }
+
     for (const cb of this.statusSubscribers) {
       try {
         cb(deviceId, online);

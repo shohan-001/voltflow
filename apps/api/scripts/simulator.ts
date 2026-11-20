@@ -18,6 +18,7 @@ export interface SimulatorCoreOptions {
   brokerUrl: string;
   username?: string;
   password?: string;
+  ca?: Buffer;
   deviceIds: string[];
   scenario?: SimulationScenario;
   badClock?: boolean;
@@ -98,6 +99,7 @@ export class DeviceSimulator {
         clean: true,
         keepalive: 30,
         rejectUnauthorized: true,
+        ...(this.options.ca ? { ca: this.options.ca } : {}),
         // Retained QoS 1 Last Will: offline
         will: {
           topic: statusTopic,

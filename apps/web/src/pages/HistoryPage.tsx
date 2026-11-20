@@ -1,583 +1,463 @@
-import { Field } from '../components/ui/Field';
-import { Input } from '../components/ui/Input';
-
-import { SegmentedControl } from '../components/ui/SegmentedControl';
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useDevice } from '../context/DeviceContext';
-import { api } from '../lib/api';
-import { Card } from '../components/ui/Card';
+import { supabase } from '../lib/supabase';
+import {
+  fetchHistoryRpc,
+  selectBucketForRange,
+  formatBucketLabel,
+  generateHistoryCsv,
+  buildCsvFilename,
+  triggerCsvDownload,
+  HistoryBucket,
+  HistoryRow,
+} from '../lib/historyService';
+import { Card, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
-import { ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
-import { formatActiveEnergy, formatActivePower, formatCurrencyLkr, formatCurrent, formatFrequency, formatPowerFactor, formatVoltage } from '@smartmeter/shared';
+import { Banner } from '../components/ui/Banner';
+import { Input } from '../components/ui/Input';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
+import {
+  HistoryTimeSeriesChart,
+  MetricKey,
+  METRIC_DEFINITIONS,
+} from '../components/monitoring/HistoryTimeSeriesChart';
+import {
+  Calendar,
+  Download,
+  RefreshCw,
+  Zap,
+  Activity,
+  AlertTriangle,
+  Clock,
+  Gauge,
+  Sliders,
+} from 'lucide-react';
+import {
+  formatActivePower,
+  formatCurrent,
+  formatFrequency,
+  formatPowerFactor,
+  formatVoltage,
+} from '@smartmeter/shared';
 
-type MetricKey =
-  | 'vRmsAvg'
-  | 'iRmsAvg'
-  | 'activePowerWAvg'
-  | 'reactivePowerVarAvg'
-  | 'apparentPowerVaAvg'
-  | 'powerFactorAvg'
-  | 'frequencyHzAvg';
-
-interface MetricMeta {
-  key: MetricKey;
-  label: string;
-  symbol: string;
-  unit: string;
-  color: string;
-  formatter: (v: number) => string;
-}
-
-const METRICS: MetricMeta[] = [
-  {
-    key: 'activePowerWAvg',
-    label: 'Active power',
-    symbol: 'P',
-    unit: 'W',
-    color: 'rgb(var(--color-accent-fg))',
-    formatter: (v) => formatActivePower(v),
-  },
-  {
-    key: 'vRmsAvg',
-    label: 'RMS voltage',
-    symbol: 'Vrms',
-    unit: 'V',
-    color: 'rgb(var(--color-accent-fg))',
-    formatter: (v) => formatVoltage(v),
-  },
-  {
-    key: 'iRmsAvg',
-    label: 'RMS current',
-    symbol: 'Irms',
-    unit: 'A',
-    color: 'rgb(var(--color-accent-fg))',
-    formatter: (v) => formatCurrent(v),
-  },
-  {
-    key: 'reactivePowerVarAvg',
-    label: 'Reactive power magnitude',
-    symbol: 'Q',
-    unit: 'var',
-    color: 'rgb(var(--color-accent-fg))',
-    formatter: (v) => `${Math.abs(v).toFixed(2)} var`,
-  },
-  {
-    key: 'apparentPowerVaAvg',
-    label: 'Apparent power',
-    symbol: 'S',
-    unit: 'VA',
-    color: 'rgb(var(--color-accent-fg))',
-    formatter: (v) => `${v.toFixed(2)} VA`,
-  },
-  {
-    key: 'powerFactorAvg',
-    label: 'Power factor',
-    symbol: 'PF',
-    unit: '',
-    color: 'rgb(var(--color-accent-fg))',
-    formatter: (v) => formatPowerFactor(v),
-  },
-  {
-    key: 'frequencyHzAvg',
-    label: 'Frequency',
-    symbol: 'f',
-    unit: 'Hz',
-    color: 'rgb(var(--color-accent-fg))',
-    formatter: (v) => formatFrequency(v),
-  },
-];
-
-type PresetRange = '6h' | '24h' | '7d' | '30d' | 'custom';
-type BucketResolution = 'auto' | 'raw' | '1m' | '5m' | '1h' | '1d';
+type RangePreset = '1h' | '6h' | '24h' | '7d' | '30d' | 'custom';
 
 export function HistoryPage() {
-  const { activeDeviceId } = useDevice();
+  const { activeDeviceId, activeDevice } = useDevice();
 
-  // Filters state
-  const [preset, setPreset] = useState<PresetRange>('24h');
-  const [selectedMetric, setSelectedMetric] = useState<MetricKey>('activePowerWAvg');
-  const [bucketSetting, setBucketSetting] = useState<BucketResolution>('auto');
-  const [customFrom, setCustomFrom] = useState<string>(
-    new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 16)
-  );
-  const [customTo, setCustomTo] = useState<string>(
-    new Date().toISOString().slice(0, 16)
-  );
+  // State
+  const [preset, setPreset] = useState<RangePreset>('24h');
+  const [selectedMetric, setSelectedMetric] = useState<MetricKey>('activePower');
+  const [exportError, setExportError] = useState<string | null>(null);
 
-  // Zoom level state (0: normal, 1: 2x zoom, 2: 4x zoom)
-  const [zoomLevel, setZoomLevel] = useState<number>(0);
-  const [panOffset, setPanOffset] = useState<number>(0);
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  // Custom range datetime-local inputs (initialized to past 24 hours in local time)
+  const [customFrom, setCustomFrom] = useState<string>(() => {
+    const d = new Date(Date.now() - 24 * 3600 * 1000);
+    const offset = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - offset).toISOString().slice(0, 16);
+  });
+  const [customTo, setCustomTo] = useState<string>(() => {
+    const d = new Date();
+    const offset = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - offset).toISOString().slice(0, 16);
+  });
 
-  // Energy summary period
-  const [summaryPeriod, setSummaryPeriod] = useState<'day' | 'week' | 'month'>('day');
-
-  // Compute actual date range
-  const { fromIso, toIso, computedBucket } = useMemo(() => {
+  // Calculate actual Date objects and safe automatic bucket
+  const { fromDate, toDate, bucket, isCustomRangeValid } = useMemo(() => {
     const now = new Date();
-    let fromDate: Date;
-    let toDate = now;
+    let f: Date;
+    let t: Date = now;
+    let isValid = true;
 
-    if (preset === '6h') {
-      fromDate = new Date(now.getTime() - 6 * 3600 * 1000);
+    if (preset === '1h') {
+      f = new Date(now.getTime() - 1 * 3600 * 1000);
+    } else if (preset === '6h') {
+      f = new Date(now.getTime() - 6 * 3600 * 1000);
     } else if (preset === '24h') {
-      fromDate = new Date(now.getTime() - 24 * 3600 * 1000);
+      f = new Date(now.getTime() - 24 * 3600 * 1000);
     } else if (preset === '7d') {
-      fromDate = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
+      f = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
     } else if (preset === '30d') {
-      fromDate = new Date(now.getTime() - 30 * 24 * 3600 * 1000);
+      f = new Date(now.getTime() - 30 * 24 * 3600 * 1000);
     } else {
-      fromDate = new Date(customFrom);
-      toDate = new Date(customTo);
+      f = new Date(customFrom);
+      t = new Date(customTo);
+      if (isNaN(f.getTime()) || isNaN(t.getTime()) || f >= t) {
+        isValid = false;
+      }
     }
 
-    const spanHours = (toDate.getTime() - fromDate.getTime()) / (1000 * 3600);
-
-    let effectiveBucket: 'raw' | '1m' | '5m' | '1h' | '1d' = '1h';
-    if (bucketSetting === 'auto') {
-      if (spanHours <= 6) effectiveBucket = '1m';
-      else if (spanHours <= 24) effectiveBucket = '5m';
-      else if (spanHours <= 168) effectiveBucket = '1h';
-      else effectiveBucket = '1d';
-    } else {
-      effectiveBucket = bucketSetting;
-    }
+    const autoBucket = selectBucketForRange(f, t);
 
     return {
-      fromIso: fromDate.toISOString(),
-      toIso: toDate.toISOString(),
-      computedBucket: effectiveBucket,
+      fromDate: f,
+      toDate: t,
+      bucket: autoBucket,
+      isCustomRangeValid: isValid,
     };
-  }, [preset, bucketSetting, customFrom, customTo]);
+  }, [preset, customFrom, customTo]);
 
-  // Query historical time series
-  const { data: historyData, isLoading, refetch, isError } = useQuery({
-    queryKey: ['history', activeDeviceId, fromIso, toIso, computedBucket],
+  // Query Supabase RPC `get_history`
+  const {
+    data: historyRows,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery({
+    queryKey: [
+      'history-rpc',
+      activeDeviceId,
+      fromDate.toISOString(),
+      toDate.toISOString(),
+      bucket,
+    ],
     queryFn: () =>
-      api.telemetry.getHistory(activeDeviceId, {
-        from: fromIso,
-        to: toIso,
-        bucket: computedBucket,
+      fetchHistoryRpc(supabase, {
+        deviceId: activeDeviceId,
+        from: fromDate,
+        to: toDate,
+        bucket,
+        userStatus: activeDevice?.memberStatus,
       }),
+    enabled: Boolean(activeDeviceId && isCustomRangeValid),
+    staleTime: 10000,
   });
 
-  // Query energy summary for active period
-  const { data: energySummary, isLoading: loadingSummary } = useQuery({
-    queryKey: ['energy-summary', activeDeviceId, summaryPeriod],
-    queryFn: () => api.energy.getSummary(activeDeviceId, summaryPeriod),
-  });
-
-  const rawPoints = historyData?.dataPoints || [];
-  const activeMetricMeta = METRICS.find((m) => m.key === selectedMetric) || METRICS[0];
-
-  // Apply zoom and panning window to points
-  const visiblePoints = useMemo(() => {
-    if (rawPoints.length === 0) return [];
-    if (zoomLevel === 0) return rawPoints;
-
-    const sliceFraction = 1 / Math.pow(2, zoomLevel);
-    const windowSize = Math.max(10, Math.floor(rawPoints.length * sliceFraction));
-    const maxOffset = rawPoints.length - windowSize;
-    const clampedOffset = Math.max(0, Math.min(panOffset, maxOffset));
-
-    return rawPoints.slice(clampedOffset, clampedOffset + windowSize);
-  }, [rawPoints, zoomLevel, panOffset]);
-
-  // Compute statistics for visible series
+  // Summary statistics for selected metric
   const stats = useMemo(() => {
-    if (visiblePoints.length === 0) return { min: 0, avg: 0, max: 0, totalKwh: 0 };
-    const values = visiblePoints
-      .map((p) => selectedMetric === 'reactivePowerVarAvg' ? Math.abs(p[selectedMetric] ?? 0) : (p[selectedMetric] as number | undefined) ?? 0)
-      .filter((v) => !isNaN(v));
+    if (!historyRows || historyRows.length === 0) return null;
 
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const sum = values.reduce((a, b) => a + b, 0);
-    const avg = sum / (values.length || 1);
-    const totalKwh = visiblePoints.reduce((acc, p) => acc + (p.energyConsumedKwh || 0), 0);
+    let sum = 0;
+    let count = 0;
+    let minVal = Infinity;
+    let maxVal = -Infinity;
 
-    return { min, avg, max, totalKwh };
-  }, [visiblePoints, selectedMetric]);
+    for (const r of historyRows) {
+      let val: number | null = null;
+      let rMin: number | null = null;
+      let rMax: number | null = null;
 
-  // Chart coordinate mapping
-  const chartRef = useRef<HTMLDivElement>(null);
-  const [chartWidth, setChartWidth] = useState(600);
-  useEffect(() => {
-    if (!chartRef.current) return;
-    const observer = new ResizeObserver(entries => setChartWidth(Math.max(260, entries[0].contentRect.width)));
-    observer.observe(chartRef.current);
-    return () => observer.disconnect();
-  }, [isLoading, visiblePoints.length]);
-  const chartHeight = 240;
-  const padding = { top: 20, right: 30, bottom: 30, left: 60 };
-  const innerWidth = chartWidth - padding.left - padding.right;
-  const innerHeight = chartHeight - padding.top - padding.bottom;
+      if (selectedMetric === 'voltage') {
+        val = r.voltage_avg;
+        rMin = r.voltage_min ?? val;
+        rMax = r.voltage_max ?? val;
+      } else if (selectedMetric === 'current') {
+        val = r.current_avg;
+        rMin = r.current_min ?? val;
+        rMax = r.current_max ?? val;
+      } else if (selectedMetric === 'activePower') {
+        val = r.active_power_avg;
+        rMin = r.active_power_min ?? val;
+        rMax = r.active_power_max ?? val;
+      } else if (selectedMetric === 'reactivePower') {
+        val = r.reactive_power_avg !== null ? Math.abs(r.reactive_power_avg) : null;
+        rMin = val;
+        rMax = val;
+      } else if (selectedMetric === 'powerFactor') {
+        val = r.power_factor_avg;
+        rMin = val;
+        rMax = val;
+      } else if (selectedMetric === 'frequency') {
+        val = r.frequency_avg;
+        rMin = val;
+        rMax = val;
+      }
 
-  const yMin = Math.min(stats.min * 0.95, stats.min - 1);
-  const yMax = Math.max(stats.max * 1.05, stats.max + 1);
-  const yRange = yMax - yMin || 1;
+      if (val !== null) {
+        sum += val;
+        count++;
+      }
+      if (rMin !== null && rMin < minVal) minVal = rMin;
+      if (rMax !== null && rMax > maxVal) maxVal = rMax;
+    }
 
-  const getX = (index: number) =>
-    padding.left + (visiblePoints.length > 1 ? (index / (visiblePoints.length - 1)) * innerWidth : 0);
+    if (count === 0) return null;
 
-  const getY = (val: number) =>
-    padding.top + innerHeight - ((val - yMin) / yRange) * innerHeight;
+    return {
+      avg: sum / count,
+      min: minVal !== Infinity ? minVal : null,
+      max: maxVal !== -Infinity ? maxVal : null,
+      count,
+    };
+  }, [historyRows, selectedMetric]);
 
-  // Build SVG path
-  const pathD = useMemo(() => {
-    if (visiblePoints.length === 0) return '';
-    return visiblePoints.reduce((acc, pt, i) => {
-      const raw = (pt[selectedMetric] as number | undefined) ?? stats.avg;
-      const val = selectedMetric === 'reactivePowerVarAvg' ? Math.abs(raw) : raw;
-      const x = getX(i);
-      const y = getY(val);
-      return i === 0 ? `M ${x} ${y}` : `${acc} L ${x} ${y}`;
-    }, '');
-  }, [visiblePoints, selectedMetric, yMin, yRange, chartWidth]);
+  const activeMeta = METRIC_DEFINITIONS[selectedMetric];
 
-  // Area fill under path
-  const areaD = useMemo(() => {
-    if (visiblePoints.length === 0) return '';
-    const firstX = getX(0);
-    const lastX = getX(visiblePoints.length - 1);
-    const bottomY = padding.top + innerHeight;
-    return `${pathD} L ${lastX} ${bottomY} L ${firstX} ${bottomY} Z`;
-  }, [pathD, visiblePoints, innerHeight]);
+  // Handle client-side CSV download
+  const handleExportCsv = () => {
+    setExportError(null);
+    if (!historyRows || historyRows.length === 0) {
+      setExportError('No rows loaded to export.');
+      return;
+    }
 
-  const csvDownloadUrl = api.reports.getCsvExportUrl(activeDeviceId, {
-    from: fromIso,
-    to: toIso,
-    resolution: computedBucket,
-  });
+    try {
+      const csv = generateHistoryCsv(historyRows, 50000);
+      const filename = buildCsvFilename(activeDeviceId, fromDate, toDate);
+      triggerCsvDownload(csv, filename);
+    } catch (err: unknown) {
+      setExportError(err instanceof Error ? err.message : 'Failed to export CSV');
+    }
+  };
 
-  return <div className="space-y-6">
-
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-headline-lg-mobile sm:text-headline-lg">History</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Explore recorded measurements and energy use.</p>
-      </div>
-      <div className="flex gap-3">
-        <Button variant="outline" onClick={() => refetch()}>Refresh</Button>
-        <a
-          href={csvDownloadUrl}
-          download
-          className="inline-flex min-h-touch items-center rounded border border-border-control px-4 py-2 text-sm hover:bg-surface-hover">Export CSV</a>
-      </div>
-    </div>
-
-    <Card className="space-y-5">
-      <div className="flex flex-wrap gap-5">
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Range</legend>
-          <SegmentedControl
-            label="History range"
-            value={preset}
-            onChange={setPreset}
-            options={(['6h', '24h', '7d', '30d', 'custom'] as PresetRange[]).map(value => ({ value, label: value === 'custom' ? 'Custom' : value }))} />
-        </fieldset>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Resolution</legend>
-          <SegmentedControl
-            label="History resolution"
-            value={bucketSetting}
-            onChange={setBucketSetting}
-            options={(['auto', '1m', '5m', '1h', '1d'] as BucketResolution[]).map(value => ({ value, label: value === 'auto' ? 'Auto (' + computedBucket + ')' : value }))} />
-        </fieldset>
-      </div>
-      {preset === 'custom' && <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="From">{props => <Input {...props} type="datetime-local" value={customFrom} onChange={e => setCustomFrom(e.target.value)} />}</Field>
-        <Field label="To">{props => <Input {...props} type="datetime-local" value={customTo} onChange={e => setCustomTo(e.target.value)} />}</Field>
-      </div>}
-
-      <fieldset className="border-t border-border pt-4">
-        <legend className="text-sm font-medium">Measurement</legend>
-        <div className="mt-2 flex flex-wrap gap-2">{METRICS.map(m => <Button
-          key={m.key}
-          variant="outline"
-          aria-pressed={selectedMetric === m.key}
-          onClick={() => setSelectedMetric(m.key)}
-          className={selectedMetric === m.key ? 'border-foreground bg-surface-hover' : ''}>{m.label}</Button>)}</div>
-      </fieldset>
-
-    </Card>
-
-    <Card className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+  return (
+    <div className="mx-auto max-w-7xl space-y-6">
+      {/* Top Header & Device Status */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-headline-md">{activeMetricMeta.label}</h2>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">Resolution: {computedBucket} · {visiblePoints.length} of {rawPoints.length} points</p>
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-display text-headline-lg-mobile font-medium tracking-tight text-foreground sm:text-headline-lg">
+              Historical Telemetry & Rollup Inspector
+            </h1>
+            <span className="rounded border border-border-control bg-surface px-2 py-1 font-mono text-xs font-medium text-muted-foreground tabular-nums">
+              {activeDeviceId || 'No Device'}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground font-mono mt-1">
+            Permanent 1-minute aggregated rollups via Supabase RPC (<span className="text-primary font-semibold">{formatBucketLabel(bucket)}</span>)
+          </p>
         </div>
+
+        {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs text-muted-foreground">Zoom: {Math.pow(2, zoomLevel)}×</span>
           <Button
             variant="outline"
-            size="icon"
-            aria-label="Zoom in time axis"
-            onClick={() => setZoomLevel(z => Math.min(z + 1, 3))}
-            disabled={zoomLevel >= 3}>
-            <ZoomIn aria-hidden="true" className="h-4 w-4" />
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isLoading || isFetching}
+            className="font-mono text-xs gap-1.5"
+            aria-label="Refresh telemetry history"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+            Refresh
           </Button>
+
           <Button
             variant="outline"
-            size="icon"
-            aria-label="Zoom out"
-            onClick={() => { setZoomLevel(z => Math.max(z - 1, 0)); if (zoomLevel <= 1) setPanOffset(0); }}
-            disabled={zoomLevel === 0}>
-            <ZoomOut aria-hidden="true" className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Reset zoom"
-            onClick={() => { setZoomLevel(0); setPanOffset(0); }}
-            disabled={zoomLevel === 0 && panOffset === 0}>
-            <RotateCcw aria-hidden="true" className="h-4 w-4" />
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={isLoading || !historyRows || historyRows.length === 0}
+            className="font-mono text-xs gap-1.5 border-border hover:border-primary"
+            aria-label="Export history to CSV"
+          >
+            <Download className="h-3.5 w-3.5 text-primary" />
+            Export CSV
           </Button>
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-4 border-y border-border py-4 sm:grid-cols-4">{[['Minimum', activeMetricMeta.formatter(stats.min)], ['Average', activeMetricMeta.formatter(stats.avg)], ['Maximum', activeMetricMeta.formatter(stats.max)], ['Energy in window', formatActiveEnergy(stats.totalKwh)]].map(([label, value]) => <div key={label}>
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="mt-2 text-sm tabular-nums">{visiblePoints.length ? value : '—'}</dd>
-      </div>)}</dl>
-      {isLoading ? <Skeleton className="h-60" /> : isError || visiblePoints.length === 0 ? <EmptyState
-        title={isError ? 'History unavailable' : 'No interval data'}
-        description={isError ? 'Could not load measurements. Try refreshing.' : 'No readings were recorded in the selected period.'} /> : <div ref={chartRef} className="min-w-0">
+      {/* CSV Export Error Notification */}
+      {exportError && (
+        <Banner tone="danger" className="flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{exportError}</span>
+        </Banner>
+      )}
 
-        <svg
-          role="img"
-          aria-label={activeMetricMeta.label + " history in " + activeMetricMeta.unit}
-          viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-          className="w-full h-60 overflow-visible"
-          onMouseLeave={() => setHoverIndex(null)}
-          onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const mouseX = ((e.clientX - rect.left) / rect.width) * chartWidth;
-            const relX = mouseX - padding.left;
-            if (relX >= 0 && relX <= innerWidth && visiblePoints.length > 1) {
-              const idx = Math.round((relX / innerWidth) * (visiblePoints.length - 1));
-              setHoverIndex(Math.max(0, Math.min(idx, visiblePoints.length - 1)));
-            }
-          }}
-        >
-
-
-
-          <text x={padding.left} y={12} fill="rgb(var(--color-fg-muted))" fontSize="12">{activeMetricMeta.unit}</text>{/* Grid Lines */}
-          {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
-            const y = padding.top + innerHeight * pct;
-            const labelVal = yMax - pct * yRange;
-            return (
-              <g key={pct}>
-
-                <line
-                  x1={padding.left}
-                  y1={y}
-                  x2={padding.left + innerWidth}
-                  y2={y}
-                  stroke="rgb(var(--color-border))"
-                  strokeWidth="1"
-                  strokeDasharray="4 4"
-                />
-
-                <text
-                  x={padding.left - 8}
-                  y={y + 3}
-                  fill="rgb(var(--color-fg-muted))"
-                  fontSize="12"
-                  fontFamily="Inter, sans-serif"
-                  textAnchor="end"
-                >
-                  {labelVal.toFixed(selectedMetric === 'powerFactorAvg' ? 2 : 1)}
-                </text>
-
-              </g>
-            );
-          })}
-
-          {/* CEB Statutory Reference Lines for Voltage */}
-          {selectedMetric === 'vRmsAvg' && (
-            <>
-              {/* Nominal 230 V */}
-
-              <line
-                x1={padding.left}
-                y1={getY(230)}
-                x2={padding.left + innerWidth}
-                y2={getY(230)}
-                stroke="rgb(var(--color-fg-muted))"
-                strokeWidth="1"
-                strokeDasharray="2 2"
-              />
-              {/* 216.2 V Sag Limit */}
-              {216.2 >= yMin && 216.2 <= yMax && (
-                <line
-                  x1={padding.left}
-                  y1={getY(216.2)}
-                  x2={padding.left + innerWidth}
-                  y2={getY(216.2)}
-                  stroke="rgb(var(--color-danger))"
-                  strokeWidth="1"
-                  strokeDasharray="4 2"
-                />
-              )}
-              {/* 243.8 V Surge Limit */}
-              {243.8 >= yMin && 243.8 <= yMax && (
-                <line
-                  x1={padding.left}
-                  y1={getY(243.8)}
-                  x2={padding.left + innerWidth}
-                  y2={getY(243.8)}
-                  stroke="rgb(var(--color-danger))"
-                  strokeWidth="1"
-                  strokeDasharray="4 2"
-                />
-              )}
-
-            </>
-          )}
-
-          {/* Area fill */}
-
-
-          {/* Trend Polyline */}
-          {pathD && (
-            <path
-              d={pathD}
-              fill="none"
-              stroke={activeMetricMeta.color}
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+      {/* Control Toolbar: Presets & Metric Selector */}
+      <Card className="p-4 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          {/* Preset Buttons */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-mono text-muted-foreground mr-1 flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5 text-primary" />
+              Range:
+            </span>
+            <SegmentedControl
+              label="History range"
+              value={preset}
+              onChange={setPreset}
+              options={[
+                { value: '1h', label: '1 hour' },
+                { value: '6h', label: '6 hours' },
+                { value: '24h', label: '24 hours' },
+                { value: '7d', label: '7 days' },
+                { value: '30d', label: '30 days' },
+                { value: 'custom', label: 'Custom' },
+              ]}
             />
-          )}
+          </div>
 
-          {/* Hover Crosshair & Tooltip */}
-          {hoverIndex !== null && visiblePoints[hoverIndex] && (
-            <g>
+          {/* Resolution Badge */}
+          <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+            <span className="text-[11px] px-2 py-1 rounded bg-surface-elevated border border-border">
+              Resolution: <strong className="text-foreground">{formatBucketLabel(bucket)}</strong> (Safe Auto-Guard)
+            </span>
+          </div>
+        </div>
 
-              <line
-                x1={getX(hoverIndex)}
-                y1={padding.top}
-                x2={getX(hoverIndex)}
-                y2={padding.top + innerHeight}
-                stroke="rgb(var(--color-fg))"
-                strokeWidth="1"
-                strokeDasharray="3 3"
-                opacity="0.6"
+        {/* Custom Range Picker Drawer */}
+        {preset === 'custom' && (
+          <div className="vf-inset flex flex-wrap items-center gap-4 rounded-lg border border-border-control bg-surface p-3 text-xs">
+            <div className="flex items-center gap-2">
+              <label htmlFor="custom-from" className="text-muted-foreground">
+                From:
+              </label>
+              <Input
+                id="custom-from"
+                type="datetime-local"
+                value={customFrom}
+                onChange={(e) => setCustomFrom(e.target.value)}
+                className="w-auto font-mono tabular-nums"
               />
-
-              <circle
-                cx={getX(hoverIndex)}
-                cy={getY(selectedMetric === 'reactivePowerVarAvg' ? Math.abs(visiblePoints[hoverIndex][selectedMetric] ?? stats.avg) : (visiblePoints[hoverIndex][selectedMetric] as number) ?? stats.avg)}
-                r="5"
-                fill={activeMetricMeta.color}
-                stroke="rgb(var(--color-fg))"
-                strokeWidth="2"
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor="custom-to" className="text-muted-foreground">
+                To:
+              </label>
+              <Input
+                id="custom-to"
+                type="datetime-local"
+                value={customTo}
+                onChange={(e) => setCustomTo(e.target.value)}
+                className="w-auto font-mono tabular-nums"
               />
+            </div>
+            {!isCustomRangeValid && (
+              <span className="text-crimson-alert text-[11px] font-semibold">
+                Start time must be strictly before end time.
+              </span>
+            )}
+          </div>
+        )}
 
-            </g>
-          )}
-
-          {/* Time axis labels */}
-          {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
-            const idx = Math.floor(pct * (visiblePoints.length - 1));
-            const pt = visiblePoints[idx];
-            if (!pt) return null;
-            const d = new Date(pt.bucketTime);
-            const timeStr = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+        {/* Metric Selector Buttons */}
+        <div className="pt-2 border-t border-border flex flex-wrap items-center gap-2">
+          <span className="text-xs font-mono text-muted-foreground mr-1 flex items-center gap-1">
+            <Gauge className="h-3.5 w-3.5 text-primary" />
+            Parameter:
+          </span>
+          {(Object.keys(METRIC_DEFINITIONS) as MetricKey[]).map((key) => {
+            const meta = METRIC_DEFINITIONS[key];
+            const isSelected = selectedMetric === key;
             return (
-              <text
-                key={pct}
-                x={getX(idx)}
-                y={chartHeight - 8}
-                fill="rgb(var(--color-fg-muted))"
-                fontSize="12"
-                fontFamily="Inter, sans-serif"
-                textAnchor="middle"
+              <button
+                key={key}
+                onClick={() => setSelectedMetric(key)}
+                aria-pressed={isSelected}
+                className={`px-3 py-1.5 rounded-md text-xs font-mono flex items-center gap-1.5 transition-colors ${
+                  isSelected
+                    ? 'vf-raised border-border-control bg-surface-hover text-foreground font-semibold'
+                    : 'border-border-control bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+                }`}
               >
-                {timeStr}
-              </text>
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: meta.color }}
+                />
+                <span>{meta.label}</span>
+                <span className="text-[10px] opacity-75">({meta.symbol})</span>
+              </button>
             );
           })}
-
-        </svg>
-
-        <div className="mt-4 min-h-12 border-t border-border pt-3 text-xs text-muted-foreground tabular-nums">{hoverIndex !== null && visiblePoints[hoverIndex] ? <>
-          <time>{new Date(visiblePoints[hoverIndex].bucketTime).toLocaleString()}</time>
-          <span className="ml-3 text-foreground">{activeMetricMeta.formatter((visiblePoints[hoverIndex][selectedMetric] as number) ?? 0)}</span>
-        </> : 'Point details appear here when you inspect the chart. All values are also in the table below.'}</div>
-
-      </div>}
-
-    </Card>
-
-    <Card>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-headline-md">Energy summary</h2>
-        <SegmentedControl
-          label="Summary period"
-          value={summaryPeriod}
-          onChange={setSummaryPeriod}
-          options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} />
-      </div>{loadingSummary ? <Skeleton className="h-24" /> : <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">{[['Active energy', energySummary ? formatActiveEnergy(energySummary.activeEnergyKwh) : '—'], ['Reactive energy', energySummary ? energySummary.reactiveEnergyKvarh.toFixed(4) + ' kvarh' : '—'], ['Peak demand', energySummary ? formatActivePower(energySummary.peakPowerW) : '—'], ['Estimated cost', energySummary ? formatCurrencyLkr(energySummary.estimatedCostLkr) : '—']].map(([label, value]) => <div key={label}>
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="mt-2 text-lg font-light tabular-nums">{value}</dd>
-      </div>)}</dl>}
-
-      <div className="mt-6 border-t border-border pt-5">
-        <h3 className="mb-3 text-sm font-medium">Energy per interval</h3>
-        <div className="overflow-x-auto" role="region" aria-label="Recent interval energy" tabIndex={0}>
-          <table className="vf-table">
-            <caption className="sr-only">Last 12 displayed intervals</caption>
-            <thead>
-              <tr>
-                <th scope="col">Interval</th>
-                <th scope="col" className="text-right">Active (kWh)</th>
-                <th scope="col" className="text-right">Reactive (kvarh)</th>
-              </tr>
-            </thead>
-            <tbody>{visiblePoints.slice(-12).map((point, index) => <tr key={index}>
-              <td>{new Date(point.bucketTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
-              <td className="text-right">{point.energyConsumedKwh?.toFixed(4) ?? '—'}</td>
-              <td className="text-right">{point.reactiveEnergyKvarh?.toFixed(4) ?? '—'}</td>
-            </tr>)}</tbody>
-          </table>
         </div>
-      </div>
+      </Card>
 
-    </Card>
+      {/* Main Chart Card / States */}
+      <Card className="p-5 space-y-4">
+        {/* Metric KPI Summary Row */}
+        {stats && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pb-4 border-b border-border">
+            <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
+              <span className="text-[11px] font-mono text-muted-foreground block">
+                {activeMeta.label} (Average)
+              </span>
+              <span className="text-lg font-bold font-mono text-foreground tabular-nums">
+                {stats.avg.toFixed(
+                  selectedMetric === 'current' || selectedMetric === 'powerFactor' ? 3 : 2
+                )}{' '}
+                <span className="text-xs font-normal text-muted-foreground">{activeMeta.unit}</span>
+              </span>
+            </div>
 
-    <Card>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-headline-md">Interval readings</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{rawPoints.length} aggregate intervals · First 100 shown</p>
-        </div>
-        <a href={csvDownloadUrl} download className="inline-flex min-h-touch items-center text-accent-foreground underline">Download table</a>
-      </div>
-      <div className="max-h-[380px] overflow-auto" role="region" aria-label="Interval readings" tabIndex={0}>
-        <table className="vf-table">
-          <caption className="sr-only">Recorded interval readings</caption>
-          <thead>
-            <tr>{['Timestamp', 'Voltage (V)', 'Max current (A)', 'Active power (W)', 'Reactive magnitude (var)', 'Power factor', 'Energy (kWh)'].map((label, index) => <th key={label} scope="col" className={index ? 'text-right' : ''}>{label}</th>)}</tr>
-          </thead>
-          <tbody>{rawPoints.slice(0, 100).map((point, index) => <tr key={index}>
-            <td className="whitespace-nowrap">{new Date(point.bucketTime).toLocaleString()}</td>
-            <td className="text-right">{point.vRmsAvg?.toFixed(2) ?? '—'}</td>
-            <td className="text-right">{point.iRmsMax?.toFixed(3) ?? point.iRmsAvg?.toFixed(3) ?? '—'}</td>
-            <td className="text-right">{point.activePowerWAvg?.toFixed(1) ?? '—'}</td>
-            <td className="text-right">{point.reactivePowerVarAvg != null ? Math.abs(point.reactivePowerVarAvg).toFixed(1) : '—'}</td>
-            <td className="text-right">{point.powerFactorAvg?.toFixed(3) ?? '—'}</td>
-            <td className="text-right">{point.energyConsumedKwh?.toFixed(4) ?? '—'}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>
-    </Card>
+            {stats.min !== null && (
+              <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
+                <span className="text-[11px] font-mono text-muted-foreground block">Minimum Recorded</span>
+                <span className="text-lg font-bold font-mono text-foreground tabular-nums">
+                  {stats.min.toFixed(
+                    selectedMetric === 'current' || selectedMetric === 'powerFactor' ? 3 : 2
+                  )}{' '}
+                  <span className="text-xs font-normal text-muted-foreground">{activeMeta.unit}</span>
+                </span>
+              </div>
+            )}
 
-  </div>;
+            {stats.max !== null && (
+              <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
+                <span className="text-[11px] font-mono text-muted-foreground block">Peak / Maximum</span>
+                <span className="text-lg font-bold font-mono text-primary tabular-nums">
+                  {stats.max.toFixed(
+                    selectedMetric === 'current' || selectedMetric === 'powerFactor' ? 3 : 2
+                  )}{' '}
+                  <span className="text-xs font-normal text-muted-foreground">{activeMeta.unit}</span>
+                </span>
+              </div>
+            )}
+
+            <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
+              <span className="text-[11px] font-mono text-muted-foreground block">Data Points Analyzed</span>
+              <span className="text-lg font-bold font-mono text-muted-foreground tabular-nums">
+                {stats.count.toLocaleString()}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Dynamic Display based on Query State */}
+        {isLoading ? (
+          <div className="space-y-3 py-12">
+            <Skeleton className="h-64 w-full" />
+            <div className="flex justify-between">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+          </div>
+        ) : isError ? (
+          <div className="py-12 px-6 flex flex-col items-center justify-center text-center">
+            <AlertTriangle className="mb-3 h-7 w-7 text-danger-foreground" />
+            <h3 className="text-base font-bold text-foreground">Failed to Load Telemetry History</h3>
+            <p className="text-xs text-muted-foreground max-w-md font-mono mt-1">
+              {error instanceof Error ? error.message : 'Unknown server or network error'}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              className="mt-4 font-mono text-xs gap-1.5"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry Query
+            </Button>
+          </div>
+        ) : !activeDeviceId ? (
+          <div className="py-12">
+            <EmptyState
+              title="No Smart Meter Selected"
+              description="Please select an active smart meter from the top navigation dropdown or register/claim an outlet on the Device Management page."
+              icon={<Gauge className="h-8 w-8 text-muted-foreground" />}
+            />
+          </div>
+        ) : !historyRows || historyRows.length === 0 ? (
+          <div className="py-12">
+            <EmptyState
+              title="No Historical Data Found"
+              description={`No telemetry rollups recorded for outlet ${activeDeviceId} between ${fromDate.toLocaleDateString()} and ${toDate.toLocaleDateString()}. Ensure your bench meter or simulator is online and publishing.`}
+              icon={<Calendar className="h-8 w-8 text-muted-foreground" />}
+            />
+          </div>
+        ) : (
+          <HistoryTimeSeriesChart
+            rows={historyRows}
+            metricKey={selectedMetric}
+            bucket={bucket}
+          />
+        )}
+      </Card>
+    </div>
+  );
 }

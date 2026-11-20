@@ -140,6 +140,40 @@ describe('Authenticated WebSocket Live Feed (/api/v1/ws)', () => {
     expect(res.code).toBe(4401);
   });
 
+  it('upstream auth failure (5xx or timeout) -> closed with code 1011 and AUTH_UNAVAILABLE error frame', async () => {
+    const validFutureExpToken = makeJwt('unknown-user', 'user@example.com', Math.floor(Date.now() / 1000) + 3600);
+    const origGetUser = mockSupabase.client.auth.getUser;
+    mockSupabase.client.auth.getUser = vi.fn().mockResolvedValue({
+      data: { user: null },
+      error: { message: 'Supabase gateway 502 Bad Gateway', status: 502 },
+    });
+
+    const ws = new WebSocket(wsUrl, { headers: { origin: 'http://localhost:5173' } });
+    await new Promise((r) => ws.on('open', r));
+
+    let receivedMsg: any = null;
+    ws.on('message', (data) => {
+      try {
+        receivedMsg = JSON.parse(data.toString());
+      } catch {}
+    });
+
+    const closePromise = new Promise<{ code: number; reason: string }>((resolve) => {
+      ws.on('close', (code, reason) => resolve({ code, reason: reason.toString() }));
+    });
+
+    ws.send(JSON.stringify({ type: 'auth', token: validFutureExpToken }));
+
+    const res = await closePromise;
+    mockSupabase.client.auth.getUser = origGetUser;
+
+    expect(res.code).toBe(1011);
+    expect(receivedMsg).toMatchObject({
+      type: 'error',
+      code: 'AUTH_UNAVAILABLE',
+    });
+  });
+
   it('send expired token -> closed with code 4401', async () => {
     const expiredToken = makeJwt(approvedMemberId, 'member@example.com', Math.floor(Date.now() / 1000) - 100);
     const ws = new WebSocket(wsUrl, { headers: { origin: 'http://localhost:5173' } });
