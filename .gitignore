@@ -57,4 +57,9 @@ secrets.h
 firmware/**/secrets.h
 firmware/.device-id
 
+# Firmware Handoff Pack
+firmware-pack/
+voltflow-firmware-pack.zip
+
+
 

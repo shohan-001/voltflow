@@ -52,3 +52,12 @@ const unsigned long PUBLISH_INTERVAL_MS = 2000;
 const int  RELAY_PIN          = 2;
 // Logic level: true if HIGH turns relay/LED ON; false if active-low module
 const bool RELAY_ACTIVE_HIGH  = true;
+
+// ------------------------------------------------------------------------------
+// 5. Development Override (Optional)
+// ------------------------------------------------------------------------------
+// Optional: Override the MAC-derived 12-hex device ID with a custom ID for development.
+// Leave empty ("") by default so the device ID is derived from the ESP32 Wi-Fi MAC address.
+// WARNING: Two devices must NEVER use the same device ID simultaneously.
+#define DEVICE_ID_OVERRIDE ""
+
