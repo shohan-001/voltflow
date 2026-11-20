@@ -266,15 +266,14 @@ export function EnergyPage() {
 
       {/* Reset Notification Note (if firmware/PZEM reset occurred) */}
       {energyMetrics?.hasCounterReset && (
-        <Banner tone="warning" className="flex items-start gap-2.5">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-amber-warn/10 border border-amber-warn/30 text-amber-warn text-xs font-mono flex items-start gap-2.5">
           <div>
-            <span className="font-semibold">Hardware counter reset detected:</span> A negative difference
+            <span className="font-bold">Hardware Counter Reset Detected:</span> A negative difference
             was recorded across {energyMetrics.counterResetCount} interval(s) (likely due to a bench
             meter restart or counter clear). Negative intervals are strictly treated as 0 kWh to
             prevent erroneous negative consumption.
           </div>
-        </Banner>
+        </div>
       )}
 
       {/* KPI Cards */}
@@ -452,7 +451,9 @@ export function EnergyPage() {
                           </td>
                           <td className="py-2.5 px-4 text-center">
                             {interval.wasReset ? (
-                              <StatusChip tone="warning">Counter reset (0 kWh)</StatusChip>
+                              <span className="px-1.5 py-0.5 rounded bg-amber-warn/15 text-amber-warn text-[10px] font-bold">
+                                Counter Reset (0 kWh)
+                              </span>
                             ) : (
                               <span className="text-[10px] text-muted-foreground">Normal</span>
                             )}

@@ -273,11 +273,11 @@ export function HistoryPage() {
               value={preset}
               onChange={setPreset}
               options={[
-                { value: '1h', label: '1 hour' },
-                { value: '6h', label: '6 hours' },
-                { value: '24h', label: '24 hours' },
-                { value: '7d', label: '7 days' },
-                { value: '30d', label: '30 days' },
+                { value: '1h', label: '1 Hour' },
+                { value: '6h', label: '6 Hours' },
+                { value: '24h', label: '24 Hours' },
+                { value: '7d', label: '7 Days' },
+                { value: '30d', label: '30 Days' },
                 { value: 'custom', label: 'Custom' },
               ]}
             />
