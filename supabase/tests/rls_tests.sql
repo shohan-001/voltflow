@@ -863,6 +863,115 @@ BEGIN
 END $$;
 
 -- ============================================================================
+-- TEST 21: alert_events RLS & Privilege Verification
+-- ============================================================================
+DO $$
+DECLARE
+  v_passed boolean := false;
+  v_detail text;
+  v_dev text := 'a0b765000001';
+  v_u_approved uuid := '22222222-2222-2222-2222-222222222222';
+  v_u_pending  uuid := '33333333-3333-3333-3333-333333333333';
+  v_u_outsider uuid := '55555555-5555-5555-5555-555555555555';
+  v_count_outsider int;
+  v_count_pending int;
+  v_count_approved int;
+  v_write_blocked boolean := false;
+  v_unique_blocked boolean := false;
+BEGIN
+  RESET ROLE;
+
+  -- 1. Insert an active alert event as postgres (service role)
+  INSERT INTO public.alert_events (
+    device_id, kind, severity, started_at, peak_value, threshold, message
+  ) VALUES (
+    v_dev, 'voltage_sag', 'critical', now(), 198.50, 207.00, 'Voltage sag below 207 V'
+  );
+
+  -- 2. Verify outsider sees 0 rows
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_u_outsider::text, 'role', 'authenticated')::text, true);
+  SELECT count(*) INTO v_count_outsider FROM public.alert_events WHERE device_id = v_dev;
+
+  -- 3. Verify pending applicant sees 0 rows
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_u_pending::text, 'role', 'authenticated')::text, true);
+  SELECT count(*) INTO v_count_pending FROM public.alert_events WHERE device_id = v_dev;
+
+  -- 4. Verify approved member sees the device alert event
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_u_approved::text, 'role', 'authenticated')::text, true);
+  SELECT count(*) INTO v_count_approved FROM public.alert_events WHERE device_id = v_dev;
+
+  -- 5. Verify authenticated client cannot insert into alert_events
+  BEGIN
+    INSERT INTO public.alert_events (device_id, kind, severity, started_at)
+    VALUES (v_dev, 'frequency_low', 'warning', now());
+  EXCEPTION WHEN OTHERS THEN
+    v_write_blocked := true;
+  END;
+
+  -- 6. Verify partial unique index blocks duplicate open events for same device & kind
+  RESET ROLE;
+  BEGIN
+    INSERT INTO public.alert_events (device_id, kind, severity, started_at, peak_value, threshold)
+    VALUES (v_dev, 'voltage_sag', 'critical', now(), 195.0, 207.00);
+  EXCEPTION WHEN unique_violation THEN
+    v_unique_blocked := true;
+  END;
+
+  IF v_count_outsider = 0 AND v_count_pending = 0 AND v_count_approved = 1 AND v_write_blocked AND v_unique_blocked THEN
+    v_passed := true;
+    v_detail := 'Outsider and pending see 0; approved member sees 1; client write rejected; duplicate open alert rejected by unique index.';
+  ELSE
+    v_detail := format('outsider=%s, pending=%s, approved=%s, write_blocked=%s, unique_blocked=%s',
+      v_count_outsider, v_count_pending, v_count_approved, v_write_blocked, v_unique_blocked);
+  END IF;
+
+  INSERT INTO test_results (test_no, name, passed, detail)
+  VALUES (21, 'alert_events RLS, privilege restrictions & partial unique index', v_passed, v_detail);
+  RAISE NOTICE 'Test 21: % (%)', CASE WHEN v_passed THEN 'PASSED' ELSE 'FAILED' END, v_detail;
+END $$;
+
+-- ============================================================================
+-- TEST 22: purge_old_alert_events 90-day retention
+-- ============================================================================
+DO $$
+DECLARE
+  v_passed boolean := false;
+  v_detail text;
+  v_dev text := 'a0b765000001';
+  v_purged_count int;
+  v_remaining_count int;
+BEGIN
+  RESET ROLE;
+
+  -- Insert an alert older than 90 days with closed status
+  INSERT INTO public.alert_events (
+    device_id, kind, severity, started_at, ended_at, peak_value, threshold
+  ) VALUES (
+    v_dev, 'voltage_surge', 'critical', now() - interval '95 days', now() - interval '95 days' + interval '10 seconds', 258.0, 253.0
+  );
+
+  -- Execute retention purge function
+  SELECT public.purge_old_alert_events() INTO v_purged_count;
+
+  -- Check remaining count of events older than 90 days
+  SELECT count(*) INTO v_remaining_count
+  FROM public.alert_events
+  WHERE started_at < now() - interval '90 days';
+
+  IF v_purged_count >= 1 AND v_remaining_count = 0 THEN
+    v_passed := true;
+    v_detail := format('Purged %s events older than 90 days; remaining old events = %s.', v_purged_count, v_remaining_count);
+  ELSE
+    v_detail := format('purged=%s, remaining=%s', v_purged_count, v_remaining_count);
+  END IF;
+
+  INSERT INTO test_results (test_no, name, passed, detail)
+  VALUES (22, 'purge_old_alert_events 90-day retention cleanup', v_passed, v_detail);
+  RAISE NOTICE 'Test 22: % (%)', CASE WHEN v_passed THEN 'PASSED' ELSE 'FAILED' END, v_detail;
+END $$;
+
+-- ============================================================================
 -- FINAL TEST RESULTS (VISIBLE IN SUPABASE DASHBOARD SQL EDITOR)
 -- ============================================================================
 
