@@ -5,6 +5,7 @@ import { Banner } from '../components/ui/Banner';
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
 import { Button } from '../components/ui/Button';
 
@@ -17,6 +18,7 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -79,28 +81,58 @@ export function LoginPage() {
       {errorMsg && <Banner tone="danger" role="alert">{errorMsg}</Banner>}
 
       <form onSubmit={handleSubmit} className="space-y-5">
+        <Field label="Email address">
+          {props => (
+            <div className="relative flex items-center">
+              <Mail aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                {...props}
+                type="email"
+                required
+                autoComplete="email"
+                inputMode="email"
+                placeholder="student@university.ac.lk"
+                className="pl-9"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+              />
+            </div>
+          )}
+        </Field>
 
-        <Field label="Email address">{props => <Input
-          {...props}
-          type="email"
-          required
-          autoComplete="email"
-          inputMode="email"
-          placeholder="student@university.ac.lk"
-          value={email}
-          onChange={e => setEmail(e.target.value)} />}</Field>
+        <Field label="Password">
+          {props => (
+            <div className="relative flex items-center">
+              <Lock aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                {...props}
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                placeholder="••••••••"
+                className="pl-9 pr-10"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus rounded"
+              >
+                {showPassword ? (
+                  <EyeOff aria-hidden="true" className="h-4 w-4" />
+                ) : (
+                  <Eye aria-hidden="true" className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          )}
+        </Field>
 
-        <Field label="Password">{props => <Input
-          {...props}
-          type="password"
-          required
-          autoComplete="current-password"
-          placeholder="••••••••"
-          value={password}
-          onChange={e => setPassword(e.target.value)} />}</Field>
-
-        <Button type="submit" disabled={submitting} className="w-full">{submitting ? 'Authenticating...' : 'Sign in'}</Button>
-
+        <Button type="submit" disabled={submitting} className="w-full">
+          {submitting ? 'Authenticating...' : 'Sign in'}
+        </Button>
       </form>
 
       {import.meta.env.DEV && (
