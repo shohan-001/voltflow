@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#fcf9f5",
+          "on-error-container": "#93000a",
+          "on-surface": "#1c1c1a",
+          "on-tertiary-fixed-variant": "#653e00",
+          "on-primary-container": "#fffbff",
+          "surface-container": "#f0edea",
+          "tertiary": "#825100",
+          "primary-container": "#cb4914",
+          "inverse-primary": "#ffb59c",
+          "surface-container-highest": "#e5e2de",
+          "on-surface-variant": "#594139",
+          "on-primary-fixed-variant": "#822700",
+          "surface-variant": "#e5e2de",
+          "secondary-fixed": "#90f7ba",
+          "outline-variant": "#e1bfb5",
+          "inverse-on-surface": "#f3f0ec",
+          "on-secondary-container": "#007144",
+          "on-tertiary-fixed": "#2a1700",
+          "secondary": "#006d41",
+          "on-secondary-fixed-variant": "#005230",
+          "secondary-fixed-dim": "#74db9f",
+          "inverse-surface": "#31302e",
+          "tertiary-fixed": "#ffddb8",
+          "tertiary-container": "#a26809",
+          "on-secondary": "#ffffff",
+          "surface-dim": "#dcdad6",
+          "surface-container-high": "#ebe8e4",
+          "primary-fixed": "#ffdbcf",
+          "surface-container-lowest": "#ffffff",
+          "on-primary": "#ffffff",
+          "on-background": "#1c1c1a",
+          "on-error": "#ffffff",
+          "tertiary-fixed-dim": "#ffb95f",
+          "outline": "#8d7168",
+          "surface-bright": "#fcf9f5",
+          "secondary-container": "#8df5b7",
+          "background": "#fcf9f5",
+          "on-tertiary": "#ffffff",
+          "surface-container-low": "#f6f3ef",
+          "error": "#ba1a1a",
+          "on-primary-fixed": "#390c00",
+          "error-container": "#ffdad6",
+          "on-tertiary-container": "#fffbff",
+          "on-secondary-fixed": "#002110",
+          "primary-fixed-dim": "#ffb59c",
+          "surface-tint": "#ab3600",
+          "primary": "#a73400"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.125rem",
+          "lg": "0.25rem",
+          "xl": "0.5rem",
+          "full": "0.75rem"
+        },
+        "spacing": {
+          "margin": "1rem",
+          "space-xs": "0.25rem",
+          "space-xl": "2rem",
+          "gutter": "1rem",
+          "space-lg": "1.5rem",
+          "margin-desktop": "2rem",
+          "space-sm": "0.5rem",
+          "space-md": "1rem",
+          "gutter-desktop": "1.5rem"
+        },
+        "fontFamily": {
+          "label-sm": ["Inter"],
+          "body-sm": ["Inter"],
+          "metric-large": ["Inter"],
+          "headline-md": ["Inter"],
+          "body-md": ["Inter"],
+          "display-hero-mobile": ["Inter"],
+          "label-md": ["Inter"],
+          "headline-lg": ["Inter"],
+          "body-lg": ["Inter"],
+          "headline-sm": ["Inter"],
+          "headline-lg-mobile": ["Inter"],
+          "code-sm": ["JetBrains Mono"],
+          "display-hero": ["Inter"]
+        },
+        "fontSize": {
+          "label-sm": ["0.75rem", {"lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500"}],
+          "body-sm": ["0.75rem", {"lineHeight": "1.125rem", "letterSpacing": "0em", "fontWeight": "400"}],
+          "metric-large": ["2.5rem", {"lineHeight": "1", "letterSpacing": "-0.02em", "fontWeight": "300"}],
+          "headline-md": ["1.25rem", {"lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "500"}],
+          "body-md": ["0.875rem", {"lineHeight": "1.375rem", "letterSpacing": "0em", "fontWeight": "400"}],
+          "display-hero-mobile": ["2.25rem", {"lineHeight": "1.15", "letterSpacing": "-0.02em", "fontWeight": "300"}],
+          "label-md": ["0.875rem", {"lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500"}],
+          "headline-lg": ["2rem", {"lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "400"}],
+          "body-lg": ["1.125rem", {"lineHeight": "1.75rem", "letterSpacing": "0em", "fontWeight": "400"}],
+          "headline-sm": ["1rem", {"lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "600"}],
+          "headline-lg-mobile": ["1.5rem", {"lineHeight": "2rem", "letterSpacing": "-0.01em", "fontWeight": "400"}],
+          "code-sm": ["0.75rem", {"lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400"}],
+          "display-hero": ["3.5rem", {"lineHeight": "1.1", "letterSpacing": "-0.03em", "fontWeight": "300"}]
+        }
+      }
+    }
+  }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[260px] bg-surface-container-lowest border-r border-surface-container-highest z-50 flex flex-col justify-between"><div class="flex flex-col"><div class="h-14 px-4 flex items-center gap-3 border-b border-surface-container-highest"><img alt="VoltFlow Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrDeeD_JKjInkIHdTNXhrJXhskcmuZclSDtJbNBfxa8Gr3I0lim7pT_kY7UiMdWm9ctKYdyiJLgt9HGf1HArQrNiAOKmVF5q7MpvbQIJKjYbofESmU5pvwuXA1EwjE9enSU_r3FOPX7cJfuRSI7CdJMZciN_EZCEewa1bkVTY85FX4y9lPw1uTwmoW_ED9tU-A-3PMfQAmKQoF30YOgzCaCtylnQ8bIn4anPatABd0gM"/><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-surface leading-tight tracking-tight">VoltFlow</span><span class="font-code-sm text-code-sm text-on-surface-variant uppercase tracking-wider">Energy Monitor</span></div></div><div class="px-3 py-3"><div class="px-2 py-1.5 mb-1 text-[11px] font-medium uppercase tracking-wider text-outline">Operations</div><nav class="space-y-0.5" data-active-classes="border-l-2 border-primary bg-surface-container-low text-on-surface font-semibold"><a class="flex items-center justify-between px-3 py-2 text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors border-l-2 border-transparent" data-path="live-monitoring" href="#"><span>Live Monitoring</span><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span></a><a class="flex items-center justify-between px-3 py-2 text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors border-l-2 border-transparent" data-path="devices-and-outlets" href="#"><span>Devices &amp; Outlets</span><span class="font-code-sm text-code-sm px-1.5 py-0.2 rounded border border-surface-container-highest text-on-surface-variant">6</span></a><a class="flex items-center justify-between px-3 py-2 text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors border-l-2 border-transparent" data-path="cost-and-tariffs" href="#"><span>Cost &amp; Tariffs</span><span class="font-code-sm text-code-sm text-outline">CEB ToU</span></a><a aria-current="page" class="flex items-center justify-between px-3 py-2 transition-colors border-l-2 border-primary bg-surface-container-low text-on-surface font-semibold" data-path="safety-and-alerts" href="#"><span>Safety &amp; Alerts</span><span class="font-code-sm text-code-sm px-1.5 py-0.2 rounded bg-tertiary-fixed text-on-tertiary-fixed font-medium">1</span></a><a class="flex items-center px-3 py-2 text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors border-l-2 border-transparent" data-path="lab-settings" href="#"><span>Lab Settings</span></a></nav></div></div><div class="flex flex-col border-t border-surface-container-highest p-3 bg-surface-container-low"><div class="flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-[16px] text-outline">lan</span><div class="truncate"><div class="font-label-sm text-label-sm text-on-surface truncate">Dept of Electrical Eng</div><div class="font-code-sm text-code-sm text-on-surface-variant truncate">Lab 03 · Switchboard S2</div></div></div><div class="flex items-center justify-between py-1.5 px-2 bg-surface-container-lowest border border-surface-container-highest rounded mb-2"><span class="font-label-sm text-label-sm text-on-surface-variant">Relay Bus</span><span class="font-code-sm text-code-sm text-secondary font-medium">6 / 6 Closed</span></div><div class="flex items-center justify-between pt-1"><div class="flex items-center gap-2"><div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[14px]">person</span></div><div class="font-label-sm text-label-sm text-on-surface">Operator (SysAdmin)</div></div><span class="material-symbols-outlined text-[16px] text-outline">lock</span></div></div></aside><div class="pl-[260px]"><header class="fixed top-0 left-[260px] right-0 h-14 bg-surface-container-lowest border-b border-surface-container-highest z-40 px-6 flex items-center justify-between"><div class="flex items-center gap-4"><div class="flex items-center gap-2 border border-surface-container-highest px-3 py-1.5 rounded bg-surface-container-low cursor-pointer"><span class="material-symbols-outlined text-[18px] text-outline">power</span><div class="flex items-baseline gap-2"><span class="font-label-md text-label-md text-on-surface font-medium">Lab 03 · Bench 4 (Oscilloscope &amp; PSU)</span><span class="font-code-sm text-code-sm text-outline">VF-230-0842</span></div><span class="material-symbols-outlined text-[16px] text-outline ml-1">expand_more</span></div><div class="flex items-center gap-2 border border-surface-container-highest px-3 py-1.5 rounded bg-surface-container-lowest"><span class="w-2 h-2 rounded-full bg-secondary inline-block"></span><span class="font-label-sm text-label-sm text-on-surface-variant">Mains:</span><span class="font-code-sm text-code-sm text-on-surface font-medium">231.2 V · 50.02 Hz</span><span class="border-l border-surface-container-highest pl-2 font-label-sm text-label-sm text-secondary font-medium">Normal</span></div></div><div class="flex items-center gap-3"><div class="flex items-center border border-outline-variant rounded p-0.5 bg-surface-container-low"><button class="px-3 py-1 bg-primary text-on-primary font-label-sm text-label-sm rounded font-medium flex items-center gap-1.5 transition-colors"><span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>Outlet power: ON</button><button class="px-3 py-1 text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm font-medium transition-colors">OFF</button></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="w-full pt-14 bg-surface px-margin-desktop"><div class="flex flex-col w-full pb-16">
+<!-- Top Breadcrumb & Live System Status Row -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-6 pb-5 border-b border-surface-container-highest">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="font-code-sm text-code-sm uppercase tracking-wider text-outline">Switchboard S2 / Relays</span>
+<span class="text-outline text-label-sm font-label-sm">/</span>
+<span class="font-code-sm text-code-sm text-primary font-medium">Protection Array</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Safety and alerts</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">
+        Grid voltage stability, overload protection, and automated relay disconnect logs
+      </p>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<!-- Status Badge -->
+<div class="h-[30px] px-3 rounded bg-surface-container-lowest border border-surface-container-highest flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-secondary inline-block animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-on-surface font-medium">Protection active on 6 of 6 outlets</span>
+</div>
+<button class="h-9 px-3.5 bg-surface-container-lowest border border-surface-container-highest hover:bg-surface-container text-on-surface font-label-sm text-label-sm rounded transition-colors flex items-center gap-1.5" id="open-thresholds-btn">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">tune</span>
+        Configure safety thresholds
+      </button>
+<button class="h-9 px-3.5 bg-primary text-on-primary hover:bg-primary-container font-label-sm text-label-sm rounded transition-colors flex items-center gap-1.5" id="ack-all-btn">
+<span class="material-symbols-outlined text-[16px]">done_all</span>
+        Acknowledge all
+      </button>
+</div>
+</div>
+<!-- Active Safety Alert Banner (Warning status) -->
+<div class="mt-6 p-4 rounded bg-surface-container-lowest border border-tertiary/40 border-l-[3px] border-l-tertiary flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 transition-all" id="active-alert-box">
+<div class="flex items-start gap-3">
+<div class="mt-0.5 flex-shrink-0 text-tertiary">
+<span class="material-symbols-outlined text-[20px]">warning</span>
+</div>
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">Over-voltage threshold exceeded</span>
+<span class="px-1.5 py-0.5 rounded text-[11px] font-code-sm bg-tertiary-fixed text-on-tertiary-fixed font-medium">WARNING · PHASE L1</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-4xl leading-relaxed">
+          Over-voltage detected on <strong class="text-on-surface font-medium">Bench 08 (Soldering Station Array)</strong> — <span class="font-code-sm text-on-surface font-medium">246.8 V</span> (Nominal ceiling: 245.0 V). Safety relay remains closed but warning condition logged. Auto-disconnect is set to trigger at 253.0 V.
+        </p>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2 self-end lg:self-center">
+<button class="h-8 px-3 rounded bg-surface-container border border-surface-container-highest hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors">
+        Inspect Bench 08
+      </button>
+<button class="h-8 px-3 rounded border border-error text-error hover:bg-error hover:text-on-error font-label-sm text-label-sm transition-colors flex items-center gap-1" id="trip-outlet-btn">
+<span class="material-symbols-outlined text-[15px]">power_off</span>
+        Emergency trip outlet
+      </button>
+<button class="h-8 px-2.5 rounded text-outline hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm transition-colors" id="dismiss-alert-btn" title="Dismiss">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<!-- Sri Lanka Grid Quality Telemetry Summary (4 hairline cards) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+<!-- Card 1 -->
+<div class="p-4 rounded bg-surface-container-lowest border border-surface-container-highest flex flex-col justify-between">
+<div class="flex items-center justify-between mb-3">
+<span class="font-code-sm text-code-sm uppercase tracking-wider text-outline">Line Potential</span>
+<span class="inline-flex items-center gap-1 text-[11px] font-label-sm px-1.5 py-0.5 rounded border border-surface-container-highest bg-surface-container-low text-secondary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Nominal
+        </span>
+</div>
+<div>
+<div class="flex items-baseline gap-1.5">
+<span class="font-metric-large text-metric-large text-on-surface tabular-nums">231.4</span>
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">V AC</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 flex items-center justify-between">
+<span>Target: 230 V nominal</span>
+<span class="font-code-sm text-code-sm text-outline">218 – 242 V safe band</span>
+</div>
+</div>
+<!-- Hairline Sparkline SVG -->
+<div class="mt-3 pt-3 border-t border-surface-container-highest">
+<svg class="w-full h-7 text-secondary" fill="none" preserveaspectratio="none" viewbox="0 0 160 28">
+<path d="M0,14 L16,13 L32,15 L48,12 L64,16 L80,14 L96,13 L112,14 L128,11 L144,14 L160,13" stroke="currentColor" stroke-linecap="round" stroke-width="1.25"></path>
+</svg>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="p-4 rounded bg-surface-container-lowest border border-surface-container-highest flex flex-col justify-between">
+<div class="flex items-center justify-between mb-3">
+<span class="font-code-sm text-code-sm uppercase tracking-wider text-outline">CEB Frequency</span>
+<span class="inline-flex items-center gap-1 text-[11px] font-label-sm px-1.5 py-0.5 rounded border border-surface-container-highest bg-surface-container-low text-on-surface-variant">
+          50 Hz Sync
+        </span>
+</div>
+<div>
+<div class="flex items-baseline gap-1.5">
+<span class="font-metric-large text-metric-large text-on-surface tabular-nums">50.02</span>
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Hz</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 flex items-center justify-between">
+<span>Tolerance: ±1.0%</span>
+<span class="font-code-sm text-code-sm text-outline">49.80 – 50.20 Hz</span>
+</div>
+</div>
+<!-- Hairline Sparkline SVG -->
+<div class="mt-3 pt-3 border-t border-surface-container-highest">
+<svg class="w-full h-7 text-primary" fill="none" preserveaspectratio="none" viewbox="0 0 160 28">
+<path d="M0,14 L15,14 L30,13 L45,15 L60,14 L75,14 L90,13 L105,14 L120,15 L135,14 L160,14" stroke="currentColor" stroke-linecap="round" stroke-width="1.25"></path>
+</svg>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="p-4 rounded bg-surface-container-lowest border border-surface-container-highest flex flex-col justify-between">
+<div class="flex items-center justify-between mb-3">
+<span class="font-code-sm text-code-sm uppercase tracking-wider text-outline">Lab Sub-Panel Draw</span>
+<span class="font-code-sm text-code-sm text-outline">Load factor: 38.7%</span>
+</div>
+<div>
+<div class="flex items-baseline gap-1.5">
+<span class="font-metric-large text-metric-large text-on-surface tabular-nums">12.4</span>
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">A RMS</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 flex items-center justify-between">
+<span>Aggregate bench current</span>
+<span class="font-code-sm text-code-sm text-outline">Sub-breaker 32 A</span>
+</div>
+</div>
+<!-- Segmented Bar indicator -->
+<div class="mt-3 pt-3 border-t border-surface-container-highest">
+<div class="w-full bg-surface-container h-2 rounded overflow-hidden flex">
+<div class="bg-secondary h-full" style="width: 38.7%"></div>
+<div class="bg-surface-container-highest h-full" style="width: 61.3%"></div>
+</div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="p-4 rounded bg-surface-container-lowest border border-surface-container-highest flex flex-col justify-between">
+<div class="flex items-center justify-between mb-3">
+<span class="font-code-sm text-code-sm uppercase tracking-wider text-outline">Trip Protection (7d)</span>
+<span class="inline-flex items-center gap-1 text-[11px] font-label-sm px-1.5 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-medium">
+          2 Warn
+        </span>
+</div>
+<div>
+<div class="flex items-baseline gap-2">
+<span class="font-metric-large text-metric-large text-on-surface tabular-nums">0</span>
+<span class="font-label-md text-label-md text-secondary font-medium">Trips</span>
+<span class="text-outline text-label-md font-label-md">/</span>
+<span class="font-metric-large text-metric-large text-tertiary tabular-nums">2</span>
+<span class="font-label-md text-label-md text-outline font-medium">Warn</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 flex items-center justify-between">
+<span>Automatic safety cuts</span>
+<span class="font-code-sm text-code-sm text-secondary font-medium">100% Uptime</span>
+</div>
+</div>
+<div class="mt-3 pt-3 border-t border-surface-container-highest flex items-center justify-between text-code-sm font-code-sm text-outline">
+<span>Last trip: 19 days ago</span>
+<span class="material-symbols-outlined text-[16px] text-secondary">verified_user</span>
+</div>
+</div>
+</div>
+<!-- Technical Notice Banner -->
+<div class="mt-6 px-4 py-3 rounded bg-surface-container border border-surface-container-highest flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-outline">electric_meter</span>
+<p class="font-body-sm text-body-sm text-on-surface">
+<span class="font-medium text-on-surface">CEB Grid Standard Compliance:</span> Relays calibrated for Sri Lanka Ceylon Electricity Board distribution code (230 V nominal single-phase, Type G BS 1363 fused sockets).
+      </p>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-code-sm text-code-sm text-outline">Ref: CEB-SL-EN50160</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+</div>
+</div>
+<!-- Configurable Safety Threshold Limits Card -->
+<div class="mt-6 rounded bg-surface-container-lowest border border-surface-container-highest overflow-hidden">
+<div class="px-5 py-4 border-b border-surface-container-highest flex flex-col md:flex-row md:items-center justify-between gap-3 bg-surface-container-low">
+<div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">shield</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Configurable Safety Threshold Limits</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+          Hardware-level triggers applied directly to ESP32 relay switch controller bus
+        </p>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-8 px-3 rounded bg-surface-container-lowest border border-surface-container-highest hover:bg-surface-container text-on-surface font-label-sm text-label-sm transition-colors flex items-center gap-1.5" id="calibrate-all-btn">
+<span class="material-symbols-outlined text-[15px] text-outline">sync</span>
+          Sync parameters
+        </button>
+<span class="font-code-sm text-code-sm px-2 py-1 rounded bg-surface-container text-outline">Firmware v2.4.11</span>
+</div>
+</div>
+<!-- Threshold Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-surface-container-highest text-outline font-label-sm text-label-sm">
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px]">Safety Parameter</th>
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px]">Current Limit</th>
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px]">Response Latency</th>
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px]">Rationale &amp; Scope</th>
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px] text-right">Relay Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-highest text-body-md font-body-md text-on-surface">
+<!-- Row 1: High Voltage Trip -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3 px-4">
+<div class="font-medium text-on-surface">High voltage trip limit</div>
+<div class="font-code-sm text-code-sm text-outline">PARAM_OV_TRIP_VAC</div>
+</td>
+<td class="py-3 px-4">
+<div class="inline-flex items-center gap-1.5 font-code-sm text-code-sm font-medium text-on-surface bg-surface-container px-2 py-1 rounded">
+                250.0 V
+              </div>
+</td>
+<td class="py-3 px-4 font-code-sm text-code-sm tabular-nums text-on-surface-variant">50 ms</td>
+<td class="py-3 px-4 text-on-surface-variant font-body-sm text-body-sm">
+              Critical protection against utility transformer surges, lightning transients, and sudden off-peak load drops.
+            </td>
+<td class="py-3 px-4 text-right">
+<span class="font-code-sm text-code-sm px-2 py-0.5 rounded bg-error-container text-on-error-container font-medium">Automatic Disconnect</span>
+</td>
+</tr>
+<!-- Row 2: Low Voltage Trip -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3 px-4">
+<div class="font-medium text-on-surface">Low voltage trip limit</div>
+<div class="font-code-sm text-code-sm text-outline">PARAM_UV_TRIP_VAC</div>
+</td>
+<td class="py-3 px-4">
+<div class="inline-flex items-center gap-1.5 font-code-sm text-code-sm font-medium text-on-surface bg-surface-container px-2 py-1 rounded">
+                205.0 V
+              </div>
+</td>
+<td class="py-3 px-4 font-code-sm text-code-sm tabular-nums text-on-surface-variant">250 ms</td>
+<td class="py-3 px-4 text-on-surface-variant font-body-sm text-body-sm">
+              Protects inductive motors, compressor chillers, and switched-mode bench supplies from brownout damage.
+            </td>
+<td class="py-3 px-4 text-right">
+<span class="font-code-sm text-code-sm px-2 py-0.5 rounded bg-error-container text-on-error-container font-medium">Automatic Disconnect</span>
+</td>
+</tr>
+<!-- Row 3: Max Current Limit -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3 px-4">
+<div class="font-medium text-on-surface">Max current limit per socket</div>
+<div class="font-code-sm text-code-sm text-outline">PARAM_OC_LIMIT_RMS</div>
+</td>
+<td class="py-3 px-4">
+<div class="inline-flex items-center gap-1.5 font-code-sm text-code-sm font-medium text-on-surface bg-surface-container px-2 py-1 rounded">
+                13.0 A
+              </div>
+</td>
+<td class="py-3 px-4 font-code-sm text-code-sm tabular-nums text-on-surface-variant">100 ms</td>
+<td class="py-3 px-4 text-on-surface-variant font-body-sm text-body-sm">
+              Standard 13 A British Type G BS 1363 standard used in Sri Lankan laboratories. Overheating prevention.
+            </td>
+<td class="py-3 px-4 text-right">
+<span class="font-code-sm text-code-sm px-2 py-0.5 rounded bg-error-container text-on-error-container font-medium">Breaker Trip</span>
+</td>
+</tr>
+<!-- Row 4: Inrush Current Bypass -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3 px-4">
+<div class="font-medium text-on-surface">Inrush current bypass buffer</div>
+<div class="font-code-sm text-code-sm text-outline">PARAM_INRUSH_WINDOW</div>
+</td>
+<td class="py-3 px-4">
+<div class="inline-flex items-center gap-1.5 font-code-sm text-code-sm font-medium text-on-surface bg-surface-container px-2 py-1 rounded">
+                300 ms
+              </div>
+</td>
+<td class="py-3 px-4 font-code-sm text-code-sm tabular-nums text-on-surface-variant">Real-time</td>
+<td class="py-3 px-4 text-on-surface-variant font-body-sm text-body-sm">
+              Suppresses nuisance trips during startup of high inductive loads (toroidal transformers, motor winding inrush).
+            </td>
+<td class="py-3 px-4 text-right">
+<span class="font-code-sm text-code-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-medium">Bypass Filter</span>
+</td>
+</tr>
+<!-- Row 5: Auto-Reconnect Setting -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3 px-4">
+<div class="font-medium text-on-surface">Post-trip re-energization policy</div>
+<div class="font-code-sm text-code-sm text-outline">PARAM_RECONNECT_MODE</div>
+</td>
+<td class="py-3 px-4">
+<div class="inline-flex items-center gap-1.5 font-code-sm text-code-sm font-medium text-primary bg-primary-fixed/30 px-2 py-1 rounded">
+                Manual Lockout
+              </div>
+</td>
+<td class="py-3 px-4 font-code-sm text-code-sm tabular-nums text-on-surface-variant">—</td>
+<td class="py-3 px-4 text-on-surface-variant font-body-sm text-body-sm">
+              Manual physical or operator dashboard confirmation strictly required before re-closing safety relay.
+            </td>
+<td class="py-3 px-4 text-right">
+<span class="font-code-sm text-code-sm px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-medium">Fail-Safe Lock</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Detailed Incident & Audit Log Table Section -->
+<div class="mt-8">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Incident and audit telemetry log</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Complete high-frequency log stream from edge-sensing current transformers and voltage transducers
+        </p>
+</div>
+<!-- Segmented Filter & Export -->
+<div class="flex items-center gap-2">
+<div class="h-8 border border-surface-container-highest rounded bg-surface-container-lowest p-0.5 flex items-center">
+<button class="px-2.5 py-1 text-[11px] font-label-sm rounded bg-surface-container-high text-on-surface font-medium">All events</button>
+<button class="px-2.5 py-1 text-[11px] font-label-sm text-on-surface-variant hover:text-on-surface">Warnings</button>
+<button class="px-2.5 py-1 text-[11px] font-label-sm text-on-surface-variant hover:text-on-surface">Trips</button>
+</div>
+<button class="h-8 px-3 rounded bg-surface-container-lowest border border-surface-container-highest hover:bg-surface-container text-on-surface font-label-sm text-label-sm transition-colors flex items-center gap-1" id="export-log-btn">
+<span class="material-symbols-outlined text-[15px] text-outline">download</span>
+          Export CSV
+        </button>
+</div>
+</div>
+<!-- Data Table -->
+<div class="rounded bg-surface-container-lowest border border-surface-container-highest overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-surface-container-highest text-outline font-label-sm text-label-sm">
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px]">Timestamp (SLST)</th>
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px]">Outlet / Hardware ID</th>
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px]">Event Type</th>
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px] text-right">Trigger Reading</th>
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px]">Relay Action Taken</th>
+<th class="py-2.5 px-4 font-medium uppercase tracking-wider text-[11px] text-right">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-highest font-body-md text-body-md text-on-surface">
+<!-- Incident 1 -->
+<tr class="hover:bg-surface-container-low transition-colors bg-tertiary-fixed/10">
+<td class="py-3 px-4 font-code-sm text-code-sm tabular-nums text-on-surface whitespace-nowrap">
+                Today 14:18:22
+              </td>
+<td class="py-3 px-4 whitespace-nowrap">
+<div class="font-medium text-on-surface">Bench 08 (Soldering Station)</div>
+<div class="font-code-sm text-code-sm text-outline">VF-LK-230-0912</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<div class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-medium text-tertiary">Over-voltage warning</span>
+</div>
+</td>
+<td class="py-3 px-4 font-code-sm text-code-sm text-right tabular-nums text-on-surface font-medium whitespace-nowrap">
+                246.8 V
+              </td>
+<td class="py-3 px-4 text-on-surface-variant font-body-sm text-body-sm whitespace-nowrap">
+                Alert dispatched to operator console
+              </td>
+<td class="py-3 px-4 text-right whitespace-nowrap">
+<span class="inline-flex items-center gap-1 font-code-sm text-code-sm px-2 py-0.5 rounded border border-tertiary/40 bg-surface-container-lowest text-tertiary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Active
+                </span>
+</td>
+</tr>
+<!-- Incident 2 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-4 font-code-sm text-code-sm tabular-nums text-on-surface-variant whitespace-nowrap">
+                Today 11:35:10
+              </td>
+<td class="py-3 px-4 whitespace-nowrap">
+<div class="font-medium text-on-surface">Bench 01 (Digital Multimeter Rack)</div>
+<div class="font-code-sm text-code-sm text-outline">VF-LK-230-0119</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<div class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span class="font-medium text-on-surface">High load spike</span>
+</div>
+</td>
+<td class="py-3 px-4 font-code-sm text-code-sm text-right tabular-nums text-on-surface font-medium whitespace-nowrap">
+                8.2 A <span class="text-outline font-normal">(1,860 W)</span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-body-sm text-body-sm whitespace-nowrap">
+                Monitored continuously; within 13 A envelope
+              </td>
+<td class="py-3 px-4 text-right whitespace-nowrap">
+<span class="inline-flex items-center gap-1 font-code-sm text-code-sm px-2 py-0.5 rounded border border-surface-container-highest bg-surface-container-lowest text-on-surface-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span> Resolved
+                </span>
+</td>
+</tr>
+<!-- Incident 3 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-4 font-code-sm text-code-sm tabular-nums text-on-surface-variant whitespace-nowrap">
+                Yesterday 17:02:45
+              </td>
+<td class="py-3 px-4 whitespace-nowrap">
+<div class="font-medium text-on-surface">University Grid Substation 03</div>
+<div class="font-code-sm text-code-sm text-outline">MAIN-CEB-FEED-01</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<div class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span class="font-medium text-on-surface">Grid frequency dip</span>
+</div>
+</td>
+<td class="py-3 px-4 font-code-sm text-code-sm text-right tabular-nums text-on-surface font-medium whitespace-nowrap">
+                49.62 Hz <span class="text-outline font-normal">(CEB)</span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-body-sm text-body-sm whitespace-nowrap">
+                Stabilized within 4.2 seconds; zero relay trips
+              </td>
+<td class="py-3 px-4 text-right whitespace-nowrap">
+<span class="inline-flex items-center gap-1 font-code-sm text-code-sm px-2 py-0.5 rounded border border-surface-container-highest bg-surface-container-lowest text-secondary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Normal
+                </span>
+</td>
+</tr>
+<!-- Incident 4 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-4 font-code-sm text-code-sm tabular-nums text-on-surface-variant whitespace-nowrap">
+                12 Oct 09:14:02
+              </td>
+<td class="py-3 px-4 whitespace-nowrap">
+<div class="font-medium text-on-surface">Lab 02 Main Feed</div>
+<div class="font-code-sm text-code-sm text-outline">VF-LK-230-0305</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<div class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-medium text-on-surface">Earth leakage test (RCD)</span>
+</div>
+</td>
+<td class="py-3 px-4 font-code-sm text-code-sm text-right tabular-nums text-on-surface font-medium whitespace-nowrap">
+                0.02 mA
+              </td>
+<td class="py-3 px-4 text-on-surface-variant font-body-sm text-body-sm whitespace-nowrap">
+                Routine automated self-test passed
+              </td>
+<td class="py-3 px-4 text-right whitespace-nowrap">
+<span class="inline-flex items-center gap-1 font-code-sm text-code-sm px-2 py-0.5 rounded border border-secondary-fixed bg-surface-container-lowest text-secondary font-medium">
+<span class="material-symbols-outlined text-[13px]">check</span> Verified
+                </span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination / Footer Info -->
+<div class="px-4 py-3 bg-surface-container-low border-t border-surface-container-highest flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-body-sm font-body-sm text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span>Showing 4 recorded incidents from past 7 days</span>
+<span class="text-outline">·</span>
+<span class="font-code-sm text-code-sm text-outline">Buffer depth: 512 events</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="px-2 py-1 rounded border border-surface-container-highest bg-surface-container-lowest text-outline font-label-sm text-label-sm cursor-not-allowed">Previous</button>
+<button class="px-2 py-1 rounded border border-surface-container-highest bg-surface-container-lowest text-on-surface font-label-sm text-label-sm hover:bg-surface-container">Next</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Toast Notification Template (Hidden initially) -->
+<div class="fixed bottom-6 right-6 hidden z-50 p-3 rounded bg-surface-container-lowest border border-surface-container-highest border-l-[3px] border-l-secondary shadow-lg flex items-center gap-3 max-w-sm" id="toast-message">
+<span class="material-symbols-outlined text-[18px] text-secondary">check_circle</span>
+<p class="font-body-sm text-body-sm text-on-surface" id="toast-text">Notification dispatched.</p>
+</div>
+</div>
+<script>
+  // Simple interactions for dismissal and acknowledgement
+  const dismissBtn = document.getElementById('dismiss-alert-btn');
+  const alertBox = document.getElementById('active-alert-box');
+  const tripBtn = document.getElementById('trip-outlet-btn');
+  const ackBtn = document.getElementById('ack-all-btn');
+  const toast = document.getElementById('toast-message');
+  const toastText = document.getElementById('toast-text');
+
+  function showToast(message, isWarning = false) {
+    if (!toast) return;
+    toastText.textContent = message;
+    toast.className = `fixed bottom-6 right-6 z-50 p-3.5 rounded bg-surface-container-lowest border border-surface-container-highest border-l-[3px] ${isWarning ? 'border-l-error' : 'border-l-secondary'} shadow-md flex items-center gap-3 max-w-md`;
+    toast.classList.remove('hidden');
+    setTimeout(() => {
+      toast.classList.add('hidden');
+    }, 3800);
+  }
+
+  if (dismissBtn && alertBox) {
+    dismissBtn.addEventListener('click', () => {
+      alertBox.style.opacity = '0';
+      alertBox.style.transform = 'translateY(-6px)';
+      setTimeout(() => {
+        alertBox.style.display = 'none';
+        showToast('Over-voltage alert acknowledged and minimized.');
+      }, 200);
+    });
+  }
+
+  if (tripBtn) {
+    tripBtn.addEventListener('click', () => {
+      const confirmTrip = confirm('Are you sure you want to trigger manual emergency disconnect for Bench 08 relay?');
+      if (confirmTrip) {
+        tripBtn.classList.remove('text-error', 'border-error');
+        tripBtn.classList.add('bg-error', 'text-on-error');
+        tripBtn.textContent = 'Relay De-energized';
+        showToast('Bench 08 relay open: Outlet manually disconnected.', true);
+      }
+    });
+  }
+
+  if (ackBtn) {
+    ackBtn.addEventListener('click', () => {
+      showToast('All safety warnings for Switchboard S2 acknowledged.');
+    });
+  }
+
+  const exportBtn = document.getElementById('export-log-btn');
+  if (exportBtn) {
+    exportBtn.addEventListener('click', () => {
+      showToast('Generating CSV report with 512 grid telemetry logs...');
+    });
+  }
+
+  const openThresholdsBtn = document.getElementById('open-thresholds-btn');
+  if (openThresholdsBtn) {
+    openThresholdsBtn.addEventListener('click', () => {
+      showToast('Thresholds sync loaded from hardware controller.');
+    });
+  }
+
+  const calibrateBtn = document.getElementById('calibrate-all-btn');
+  if (calibrateBtn) {
+    calibrateBtn.addEventListener('click', () => {
+      showToast('Parameters validated across all 6 relays.');
+    });
+  }
+</script></main></div></body></html>

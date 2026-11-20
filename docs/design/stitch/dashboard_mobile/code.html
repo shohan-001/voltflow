@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#fcf9f5;}body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "surface-container-highest": "#e5e2de", "secondary": "#006d41", "secondary-fixed": "#90f7ba", "on-tertiary": "#ffffff", "outline": "#8d7168", "on-error": "#ffffff", "surface-container-lowest": "#ffffff", "surface-container": "#f0edea", "on-surface": "#1c1c1a", "on-secondary-fixed": "#002110", "surface-dim": "#dcdad6", "background": "#fcf9f5", "surface-container-low": "#f6f3ef", "tertiary": "#825100", "surface-variant": "#e5e2de", "on-surface-variant": "#594139", "tertiary-fixed-dim": "#ffb95f", "on-secondary": "#ffffff", "on-tertiary-container": "#fffbff", "on-background": "#1c1c1a", "inverse-surface": "#31302e", "on-tertiary-fixed": "#2a1700", "primary-fixed": "#ffdbcf", "on-error-container": "#93000a", "on-tertiary-fixed-variant": "#653e00", "primary": "#a73400", "surface-tint": "#ab3600", "on-primary": "#ffffff", "error": "#ba1a1a", "surface": "#fcf9f5", "outline-variant": "#e1bfb5", "on-primary-fixed-variant": "#822700", "inverse-primary": "#ffb59c", "secondary-fixed-dim": "#74db9f", "surface-container-high": "#ebe8e4", "on-primary-fixed": "#390c00", "secondary-container": "#8df5b7", "inverse-on-surface": "#f3f0ec", "tertiary-container": "#a26809", "error-container": "#ffdad6", "primary-container": "#cb4914", "on-primary-container": "#fffbff", "surface-bright": "#fcf9f5", "on-secondary-container": "#007144", "on-secondary-fixed-variant": "#005230", "primary-fixed-dim": "#ffb59c", "tertiary-fixed": "#ffddb8" }, borderRadius: { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, spacing: { "space-xs": "0.25rem", "space-sm": "0.5rem", "margin-desktop": "2rem", "gutter": "1rem", "space-lg": "1.5rem", "gutter-desktop": "1.5rem", "margin": "1rem", "space-md": "1rem", "space-xl": "2rem" }, fontFamily: { "headline-md": ["Inter"], "label-md": ["Inter"], "body-sm": ["Inter"], "headline-lg": ["Inter"], "display-hero": ["Inter"], "headline-sm": ["Inter"], "headline-lg-mobile": ["Inter"], "body-lg": ["Inter"], "body-md": ["Inter"], "metric-large": ["Inter"], "code-sm": ["JetBrains Mono"], "label-sm": ["Inter"], "display-hero-mobile": ["Inter"] }, fontSize: { "headline-md": ["1.25rem", { "lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "500" }], "label-md": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" }], "body-sm": ["0.75rem", { "lineHeight": "1.125rem", "letterSpacing": "0em", "fontWeight": "400" }], "headline-lg": ["2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "400" }], "display-hero": ["3.5rem", { "lineHeight": "1.1", "letterSpacing": "-0.03em", "fontWeight": "300" }], "headline-sm": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "600" }], "headline-lg-mobile": ["1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.01em", "fontWeight": "400" }], "body-lg": ["1.125rem", { "lineHeight": "1.75rem", "letterSpacing": "0em", "fontWeight": "400" }], "body-md": ["0.875rem", { "lineHeight": "1.375rem", "letterSpacing": "0em", "fontWeight": "400" }], "metric-large": ["2.5rem", { "lineHeight": "1", "letterSpacing": "-0.02em", "fontWeight": "300" }], "code-sm": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400" }], "label-sm": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500" }], "display-hero-mobile": ["2.25rem", { "lineHeight": "1.15", "letterSpacing": "-0.02em", "fontWeight": "300" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface font-body-md text-body-md flex flex-col min-h-screen antialiased select-none"><header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="pt-safe"><div class="h-6 px-margin flex items-center justify-between font-code-sm text-code-sm text-on-surface-variant"><span class="tabular-nums font-medium">09:41</span><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[14px]">signal_cellular_alt</span><span class="material-symbols-outlined text-[14px]">wifi</span><span class="material-symbols-outlined text-[16px]">battery_full</span></div></div><div class="h-14 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm min-w-0"><div class="w-2 h-2 rounded-full bg-secondary shrink-0" title="Grid Nominal"></div><h1 class="font-headline-sm text-headline-sm text-on-surface truncate tracking-tight">Dashboard</h1></div><div class="flex items-center gap-space-xs"><button aria-label="Telemetry Pulse" class="min-w-[44px] min-h-[44px] flex items-center justify-center text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-[20px]">tune</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-20 pb-20 bg-surface min-h-screen"><div class="flex flex-col w-full px-margin space-y-space-md">
+<!-- Meter Context & Selector Bar -->
+<div class="flex flex-col bg-surface-container-low rounded-xl p-space-md space-y-space-xs">
+<div class="flex items-center justify-between">
+<button class="group flex items-center gap-space-xs text-left min-h-[44px] -ml-space-xs px-space-xs rounded-lg active:bg-surface-container transition-colors" type="button">
+<span class="font-headline-md text-headline-md text-on-surface">Lab bench outlet</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform group-active:translate-y-0.5">expand_more</span>
+</button>
+<!-- Status Indicator Pill -->
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-highest">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-secondary font-medium">Online</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant">
+<p class="font-body-sm text-body-sm">Dept of Electrical Eng · Bench 04</p>
+<span class="font-code-sm text-code-sm text-on-surface-variant tabular-nums">230 V · 50.0 Hz</span>
+</div>
+</div>
+<!-- Reassurance / Health Status Pill -->
+<div class="flex items-center gap-2 px-space-md py-2.5 rounded-lg bg-surface-container">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shrink-0"></span>
+<p class="font-body-sm text-body-sm text-on-surface">Voltage and frequency within limits</p>
+<span class="font-code-sm text-code-sm text-secondary ml-auto tabular-nums">Nominal</span>
+</div>
+<!-- Hero Telemetry Block -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl p-space-lg space-y-space-md shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+</span>
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Power now</span>
+</div>
+<span class="font-code-sm text-code-sm text-on-surface-variant tabular-nums">Live · 1s poll</span>
+</div>
+<!-- Metric Figure -->
+<div class="flex items-baseline gap-2">
+<span class="font-display-hero-mobile text-display-hero-mobile text-on-surface tabular-nums tracking-tight font-light">1,200</span>
+<span class="font-headline-md text-headline-md text-on-surface-variant">W</span>
+</div>
+<!-- Sparkline: 5-minute trend line with grid baseline -->
+<div class="relative w-full h-20 pt-2">
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 320 64">
+<line stroke="#e5e2de" stroke-dasharray="3,3" stroke-width="1" x1="0" x2="320" y1="16" y2="16"></line>
+<line stroke="#e5e2de" stroke-dasharray="3,3" stroke-width="1" x1="0" x2="320" y1="36" y2="36"></line>
+<line stroke="#e5e2de" stroke-width="1" x1="0" x2="320" y1="56" y2="56"></line>
+<!-- Subtle filled area under trendline -->
+<path d="M 0 48 Q 25 46, 50 49 T 100 44 T 150 40 T 200 45 T 240 32 T 280 30 T 320 28 L 320 56 L 0 56 Z" fill="#ffdbcf" fill-opacity="0.35"></path>
+<!-- Trend Curve -->
+<path d="M 0 48 Q 25 46, 50 49 T 100 44 T 150 40 T 200 45 T 240 32 T 280 30 T 320 28" fill="none" stroke="#cb4914" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<!-- Live Node Dot -->
+<circle cx="320" cy="28" fill="#a73400" r="3.5"></circle>
+</svg>
+<div class="flex justify-between items-center text-on-surface-variant font-code-sm text-[11px] pt-1">
+<span>-5m</span>
+<span>-2.5m</span>
+<span class="text-primary font-medium">Now</span>
+</div>
+</div>
+<!-- Sub-metrics Grid -->
+<div class="grid grid-cols-2 gap-space-sm pt-space-xs">
+<div class="flex flex-col bg-surface-container-low rounded-lg p-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Today</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-0.5">15.43 <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">kWh</span></span>
+</div>
+<div class="flex flex-col bg-surface-container-low rounded-lg p-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Estimated cost</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-0.5">Rs 648 <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">flat</span></span>
+</div>
+</div>
+</div>
+<!-- Operational Relay Control Block -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl p-space-md space-y-space-sm shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]" style="font-variation-settings: 'FILL' 1;">power</span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Outlet is ON <span class="text-on-surface-variant font-normal">(as reported by meter)</span></span>
+</div>
+<span class="font-code-sm text-code-sm text-secondary font-medium tabular-nums">230 V active</span>
+</div>
+<!-- Touch-Friendly Hardware Cutoff Button (Min Height 48px) -->
+<button class="w-full min-h-[48px] px-space-md rounded-lg bg-surface-container-highest active:bg-surface-variant text-primary font-label-md text-label-md flex items-center justify-center gap-2 transition-all" id="relay-toggle-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">power_settings_new</span>
+<span>Switch outlet off…</span>
+</button>
+<p class="font-body-sm text-body-sm text-on-surface-variant text-center pt-0.5">
+      Last switched on today at 08:15 by <span class="font-medium text-on-surface">Eng. D. Wickramasinghe</span>
+</p>
+</div>
+<!-- Telemetry Laboratory Card: Image context -->
+<div class="relative w-full h-28 rounded-xl overflow-hidden shadow-sm">
+<div class="w-full h-full bg-cover bg-center" data-alt="Close up architectural capture of electrical engineering lab testing benches, precision oscilloscopes, high-voltage test probes, tidy labeled wiring harnesses, warm natural daylight pouring in, clean minimalist academic research environment in Colombo." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDtMNUFgFN7Oewt7w6CN8mPnlqRI-Sf9OBcvUASyMJq0V-PDFV-oODdLUFtrg5Ug4X6vWisp0T0q3rYy8Fg-HEPe7iW5zS3F7CvnSBeTZC3Pa2Z3l2U9ZH1US8pOinWjCwZKgfe8L8jKFFL82MXIFo3VuXow_14GJfAeULenecz7PrDresGaS0Ov-T0v_Tm5AkMcrmZ6VsI3V8JWcFxEXuC8J8NUWE9l5X9BDYVCnI')">
+<div class="w-full h-full bg-surface-dim/75 p-space-md flex flex-col justify-end">
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Laboratory Sub-distribution</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Rack 02-B · Direct shunt feed</span>
+</div>
+</div>
+</div>
+<!-- Instantaneous Readings Data List -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-space-sm mb-4">
+<div class="flex items-center justify-between pb-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Instantaneous readings</h2>
+<span class="font-code-sm text-code-sm text-on-surface-variant tabular-nums">IEC 62053-21</span>
+</div>
+<div class="flex flex-col space-y-1">
+<!-- Voltage Row with horizontal visual range (216V - 244V) -->
+<div class="flex flex-col py-2.5 px-2 rounded-lg bg-surface-container-low/70 space-y-2">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Voltage</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums">230.2 <span class="text-on-surface-variant text-body-sm font-normal">V</span></span>
+</div>
+<!-- Normal range track -->
+<div class="w-full flex flex-col space-y-1">
+<div class="relative w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+<!-- Safe Zone (216V to 244V relative to 200-260V scale) -->
+<div class="absolute left-[26%] right-[26%] h-full bg-secondary-container"></div>
+<!-- Current Needle: 230.2V corresponds to ~50% -->
+<div class="absolute left-[50.3%] top-0 bottom-0 w-1 bg-secondary rounded-full transform -translate-x-1/2"></div>
+</div>
+<div class="flex justify-between items-center font-code-sm text-[10px] text-on-surface-variant tabular-nums px-0.5">
+<span>216 V min</span>
+<span class="text-secondary font-medium">Standard 230 V</span>
+<span>244 V max</span>
+</div>
+</div>
+</div>
+<!-- Current Row -->
+<div class="flex items-center justify-between py-2.5 px-2">
+<span class="font-body-md text-body-md text-on-surface-variant">Current</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">5.21 <span class="text-on-surface-variant text-body-sm font-normal">A</span></span>
+</div>
+<!-- Frequency Row -->
+<div class="flex items-center justify-between py-2.5 px-2 bg-surface-container-low/40 rounded-lg">
+<span class="font-body-md text-body-md text-on-surface-variant">Frequency</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">50.00 <span class="text-on-surface-variant text-body-sm font-normal">Hz</span></span>
+</div>
+<!-- Apparent Power -->
+<div class="flex items-center justify-between py-2.5 px-2">
+<span class="font-body-md text-body-md text-on-surface-variant">Apparent power</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">1,201 <span class="text-on-surface-variant text-body-sm font-normal">VA</span></span>
+</div>
+<!-- Reactive Power (Magnitude only) -->
+<div class="flex items-center justify-between py-2.5 px-2 bg-surface-container-low/40 rounded-lg">
+<span class="font-body-md text-body-md text-on-surface-variant">Reactive power</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">18 <span class="text-on-surface-variant text-body-sm font-normal">var</span></span>
+</div>
+<!-- Power Factor -->
+<div class="flex items-center justify-between py-2.5 px-2">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md text-body-md text-on-surface-variant">Power factor</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+</div>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">0.999</span>
+</div>
+<!-- Total Active Energy -->
+<div class="flex items-center justify-between py-2.5 px-2 bg-surface-container-low/40 rounded-lg">
+<span class="font-body-md text-body-md text-on-surface-variant">Total active energy</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">15.43 <span class="text-on-surface-variant text-body-sm font-normal">kWh</span></span>
+</div>
+<!-- Total Reactive Energy -->
+<div class="flex items-center justify-between py-2.5 px-2">
+<span class="font-body-md text-body-md text-on-surface-variant">Total reactive energy</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">0.23 <span class="text-on-surface-variant text-body-sm font-normal">kVArh</span></span>
+</div>
+</div>
+</div>
+<!-- Interactive feedback dialog modal (simulated vanilla logic) -->
+<script>
+    (function() {
+      const toggleBtn = document.getElementById('relay-toggle-btn');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', function() {
+          const isOff = this.getAttribute('data-state') === 'off';
+          if (!isOff) {
+            const confirmed = window.confirm("Disconnect AC line feed to 'Lab bench outlet'?");
+            if (confirmed) {
+              this.setAttribute('data-state', 'off');
+              this.innerHTML = '<span class="material-symbols-outlined text-[20px]">power_settings_new</span><span>Re-energize outlet (230 V)…</span>';
+              this.classList.remove('text-primary');
+              this.classList.add('text-secondary');
+            }
+          } else {
+            this.removeAttribute('data-state');
+            this.innerHTML = '<span class="material-symbols-outlined text-[20px]">power_settings_new</span><span>Switch outlet off…</span>';
+            this.classList.remove('text-secondary');
+            this.classList.add('text-primary');
+          }
+        });
+      }
+    })();
+  </script>
+</div></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.03)]" data-active-classes="text-primary font-medium"><div class="h-16 px-space-xs flex items-center justify-around"><a aria-current="page" class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] flex-1 py-space-xs transition-colors text-primary font-medium" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[22px]">space_dashboard</span><span class="font-label-sm text-label-sm tracking-tight">Dashboard</span></a><a class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] flex-1 py-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="history" href="#"><span class="material-symbols-outlined text-[22px]">monitoring</span><span class="font-label-sm text-label-sm tracking-tight">History</span></a><a class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] flex-1 py-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="energy" href="#"><span class="material-symbols-outlined text-[22px]">bolt</span><span class="font-label-sm text-label-sm tracking-tight">Energy</span></a><a class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] flex-1 py-space-xs text-on-surface-variant transition-colors hover:text-on-surface relative" data-path="alerts" href="#"><div class="relative flex items-center justify-center"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-primary"></span></div><span class="font-label-sm text-label-sm tracking-tight">Alerts</span></a><a class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] flex-1 py-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="more" href="#"><span class="material-symbols-outlined text-[22px]">more_horiz</span><span class="font-label-sm text-label-sm tracking-tight">More</span></a></div></nav></body></html>

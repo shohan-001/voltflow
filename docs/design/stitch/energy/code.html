@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"background":"#fcf9f5","tertiary-fixed":"#ffddb8","surface-container-lowest":"#ffffff","primary":"#a73400","surface-tint":"#ab3600","on-primary-container":"#fffbff","outline-variant":"#e1bfb5","secondary-fixed-dim":"#74db9f","primary-fixed":"#ffdbcf","on-primary-fixed-variant":"#822700","primary-container":"#cb4914","on-secondary-container":"#007144","on-surface":"#1c1c1a","on-error":"#ffffff","inverse-on-surface":"#f3f0ec","on-error-container":"#93000a","surface-container-high":"#ebe8e4","on-tertiary":"#ffffff","on-tertiary-container":"#fffbff","on-secondary-fixed-variant":"#005230","surface-container-highest":"#e5e2de","tertiary-fixed-dim":"#ffb95f","outline":"#8d7168","on-primary-fixed":"#390c00","surface-container-low":"#f6f3ef","on-background":"#1c1c1a","on-tertiary-fixed":"#2a1700","surface-container":"#f0edea","on-tertiary-fixed-variant":"#653e00","surface":"#fcf9f5","tertiary":"#825100","on-primary":"#ffffff","on-secondary":"#ffffff","error":"#ba1a1a","surface-dim":"#dcdad6","on-surface-variant":"#594139","surface-bright":"#fcf9f5","surface-variant":"#e5e2de","on-secondary-fixed":"#002110","tertiary-container":"#a26809","error-container":"#ffdad6","primary-fixed-dim":"#ffb59c","secondary-fixed":"#90f7ba","secondary-container":"#8df5b7","inverse-surface":"#31302e","secondary":"#006d41","inverse-primary":"#ffb59c"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"gutter-desktop":"1.5rem","margin-desktop":"2rem","space-md":"1rem","margin":"1rem","space-sm":"0.5rem","space-xs":"0.25rem","space-xl":"2rem","space-lg":"1.5rem","gutter":"1rem"},"fontFamily":{"body-sm":["Inter"],"label-sm":["Inter"],"headline-md":["Inter"],"metric-large":["Inter"],"headline-lg-mobile":["Inter"],"body-lg":["Inter"],"display-hero-mobile":["Inter"],"display-hero":["Inter"],"body-md":["Inter"],"headline-lg":["Inter"],"code-sm":["JetBrains Mono"],"label-md":["Inter"],"headline-sm":["Inter"]},"fontSize":{"body-sm":["0.75rem",{"lineHeight":"1.125rem","letterSpacing":"0em","fontWeight":"400"}],"label-sm":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"500"}],"headline-md":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.01em","fontWeight":"500"}],"metric-large":["2.5rem",{"lineHeight":"1","letterSpacing":"-0.02em","fontWeight":"300"}],"headline-lg-mobile":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"400"}],"body-lg":["1.125rem",{"lineHeight":"1.75rem","letterSpacing":"0em","fontWeight":"400"}],"display-hero-mobile":["2.25rem",{"lineHeight":"1.15","letterSpacing":"-0.02em","fontWeight":"300"}],"display-hero":["3.5rem",{"lineHeight":"1.1","letterSpacing":"-0.03em","fontWeight":"300"}],"body-md":["0.875rem",{"lineHeight":"1.375rem","letterSpacing":"0em","fontWeight":"400"}],"headline-lg":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"400"}],"code-sm":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"400"}],"label-md":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0em","fontWeight":"500"}],"headline-sm":["1rem",{"lineHeight":"1.5rem","letterSpacing":"0em","fontWeight":"600"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low border-r border-surface-variant z-50 flex flex-col justify-between select-none"><div class="flex flex-col"><div class="h-16 px-space-md border-b border-surface-variant flex items-center justify-between bg-surface-container-lowest"><div class="flex items-center gap-space-xs"><span class="w-2 h-4 bg-primary inline-block rounded-none"></span><span class="font-label-md text-label-md font-semibold tracking-wider text-on-surface uppercase">VOLTFLOW</span><span class="text-on-surface-variant font-body-sm text-body-sm">·</span><span class="font-code-sm text-code-sm text-on-surface-variant uppercase tracking-tight">ENERGY</span></div><span class="font-code-sm text-code-sm text-on-surface-variant border border-surface-variant px-1 rounded">v2.4</span></div><div class="px-space-md pt-space-md pb-space-xs"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Operations</span></div><nav class="flex flex-col gap-0.5 px-space-xs" data-active-classes="border-l-2 border-primary bg-surface-container-high text-on-surface font-medium pl-[14px]"><a aria-current="page" class="flex items-center justify-between px-space-md py-2 transition-colors border-l-2 border-primary bg-surface-container-high text-on-surface font-medium pl-[14px]" data-path="dashboard" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">dashboard</span><span>Dashboard</span></div></a><a class="flex items-center justify-between px-space-md py-2 text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors border-l-2 border-transparent font-body-md text-body-md" data-path="history" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">history</span><span>History</span></div></a><a class="flex items-center justify-between px-space-md py-2 text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors border-l-2 border-transparent font-body-md text-body-md" data-path="energy" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">bolt</span><span>Energy</span></div></a><a class="flex items-center justify-between px-space-md py-2 text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors border-l-2 border-transparent font-body-md text-body-md" data-path="alerts" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">notifications_active</span><span>Alerts</span></div><span class="font-code-sm text-code-sm px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-semibold">2</span></a><a class="flex items-center justify-between px-space-md py-2 text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors border-l-2 border-transparent font-body-md text-body-md" data-path="devices" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">power</span><span>Devices</span></div></a></nav><div class="px-space-md pt-space-lg pb-space-xs"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Administration</span></div><nav class="flex flex-col gap-0.5 px-space-xs" data-active-classes="border-l-2 border-primary bg-surface-container-high text-on-surface font-medium pl-[14px]"><a class="flex items-center gap-space-sm px-space-md py-2 text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors border-l-2 border-transparent font-body-md text-body-md" data-path="outlet-permissions" href="#"><span class="material-symbols-outlined text-[18px]">lock_open</span><span>Outlet permissions</span></a><a class="flex items-center gap-space-sm px-space-md py-2 text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors border-l-2 border-transparent font-body-md text-body-md" data-path="switchboard-configuration" href="#"><span class="material-symbols-outlined text-[18px]">tune</span><span>Switchboard config</span></a><a class="flex items-center gap-space-sm px-space-md py-2 text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors border-l-2 border-transparent font-body-md text-body-md" data-path="system-logs" href="#"><span class="material-symbols-outlined text-[18px]">receipt_long</span><span>System logs</span></a></nav></div><div class="border-t border-surface-variant bg-surface-container-lowest p-space-sm"><div class="flex items-center justify-between p-space-xs rounded bg-surface-container-low"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col min-w-0"><span class="font-label-sm text-label-sm font-medium text-on-surface truncate">D. Wickramasinghe</span><span class="font-code-sm text-code-sm text-on-surface-variant truncate">Lab Tech · Admin</span></div></div><a class="p-1 text-on-surface-variant hover:text-error transition-colors flex items-center justify-center" data-path="login" href="#" title="Sign out"><span class="material-symbols-outlined text-[20px]">logout</span></a></div></div></aside><div class="pl-64 min-h-screen flex flex-col"><header class="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest border-b border-surface-variant z-40 px-gutter-desktop"><div class="h-16 flex items-center justify-between"><div class="flex items-center gap-space-lg"><button class="flex items-center gap-space-sm border border-surface-variant bg-surface hover:bg-surface-container px-space-md py-1.5 rounded transition-colors text-left" type="button"><div class="flex flex-col"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-secondary inline-block shrink-0"></span><span class="font-label-md text-label-md font-medium text-on-surface">Lab bench outlet</span><span class="font-code-sm text-code-sm text-secondary bg-surface-container-lowest border border-secondary/30 px-1 rounded">Online</span></div><span class="font-body-sm text-body-sm text-on-surface-variant">Dept of Electrical Eng · Bench 04</span></div><span class="material-symbols-outlined text-on-surface-variant text-[20px] ml-space-sm">expand_more</span></button><div class="flex items-center gap-space-xs border border-surface-variant bg-surface px-space-sm py-1 rounded"><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span><span class="font-code-sm text-code-sm text-on-surface font-medium">Live, updated 1 s ago</span></div></div><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm bg-surface-container-low border border-surface-variant px-space-md py-1 rounded"><span class="material-symbols-outlined text-secondary text-[18px]">offline_bolt</span><span class="font-code-sm text-code-sm font-medium text-on-surface">230 V · 50.0 Hz</span><span class="font-code-sm text-code-sm text-on-surface-variant border-l border-surface-variant pl-space-xs">Nominal</span></div><div class="flex items-center gap-space-sm"><button class="w-9 h-9 border border-surface-variant rounded flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors relative" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full"></span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><main class="w-full pt-16 bg-surface flex-1 px-gutter-desktop py-space-lg"><div class="flex flex-col w-full gap-space-lg">
+<!-- Page Header -->
+<section class="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<nav class="flex items-center gap-space-xs font-code-sm text-code-sm text-on-surface-variant">
+<span>Operations</span>
+<span>/</span>
+<span class="text-on-surface font-medium">Energy Telemetry</span>
+</nav>
+<div class="flex items-baseline gap-space-md">
+<h1 class="font-headline-lg text-headline-lg font-medium text-on-surface tracking-tight">Energy Consumption</h1>
+<span class="font-code-sm text-code-sm text-on-surface-variant border border-outline-variant/60 px-1.5 py-0.5 rounded">METER-EE-B04</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Cumulative active consumption, peak demand profile, and billing projection under CEB GP-1 tariff.</p>
+</div>
+<!-- Actions -->
+<div class="flex items-center gap-space-sm self-start md:self-auto">
+<button class="h-9 px-space-md bg-surface-container-lowest border border-outline-variant/80 hover:bg-surface-container text-on-surface font-label-md text-label-md rounded flex items-center gap-space-xs transition-colors" onclick="window.print()" type="button">
+<span class="material-symbols-outlined text-[18px]">print</span>
+<span>Print audit report</span>
+</button>
+<div class="inline-flex h-9 p-0.5 bg-surface-container border border-outline-variant/80 rounded">
+<button class="px-space-md h-full rounded-sm bg-surface-container-lowest font-label-sm text-label-sm text-on-surface font-medium flex items-center gap-space-xs shadow-sm" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">calendar_today</span>
+<span>May 2024 (Cycle 05)</span>
+</button>
+<button class="px-space-sm h-full text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm flex items-center" type="button">
+<span class="material-symbols-outlined text-[16px]">file_download</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Hero Highlight & Cost Projection -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-space-md">
+<!-- Cost Metric Banner Card -->
+<div class="lg:col-span-8 bg-surface-container-lowest border border-outline-variant/70 rounded p-space-lg flex flex-col justify-between relative overflow-hidden">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-space-md">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">CEB General Purpose (GP-1) · May Projection</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+</div>
+<div class="flex items-baseline gap-space-xs mt-1">
+<span class="font-headline-md text-headline-md text-on-surface-variant font-light">Rs</span>
+<span class="font-display-hero text-display-hero text-on-surface font-light tracking-tight tabular-nums" id="costStat">6,479.76</span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm mt-0.5">
+<span>Calculated at flat lab baseline of</span>
+<span class="font-code-sm text-code-sm text-on-surface font-medium">Rs 42.00 / kWh</span>
+<span>+ fixed charge</span>
+<button class="text-primary hover:underline font-label-sm text-label-sm font-medium ml-1 inline-flex items-center gap-0.5" type="button">
+<span>Adjust tariff parameters</span>
+<span class="material-symbols-outlined text-[14px]">tune</span>
+</button>
+</div>
+</div>
+<!-- Billing Period Timeline Pill -->
+<div class="bg-surface-container-low border border-outline-variant/60 rounded p-space-sm flex flex-col gap-1.5 min-w-[200px]">
+<div class="flex justify-between items-center text-on-surface font-label-sm text-label-sm">
+<span class="font-medium">Cycle elapsed</span>
+<span class="font-code-sm text-code-sm text-primary font-semibold">Day 18 / 30</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 60%"></div>
+</div>
+<div class="flex justify-between font-code-sm text-code-sm text-on-surface-variant text-[11px]">
+<span>01 May</span>
+<span>Est. Rs 10,800 end</span>
+<span>30 May</span>
+</div>
+</div>
+</div>
+<!-- Quick Sub-Telemetry Tickers -->
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-space-md pt-space-md mt-space-md border-t border-surface-variant">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Average Daily Draw</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums font-semibold mt-0.5">8.57 kWh <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">/ day</span></span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Est. Carbon Equivalent</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums font-semibold mt-0.5">108.0 kg CO₂e</span>
+</div>
+<div class="flex flex-col col-span-2 sm:col-span-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sub-circuit Breaker Load</span>
+<span class="font-headline-sm text-headline-sm text-secondary tabular-nums font-semibold mt-0.5">38.4% Nominal</span>
+</div>
+</div>
+</div>
+<!-- Mode Selector & Operational Summary -->
+<div class="lg:col-span-4 bg-surface-container-lowest border border-outline-variant/70 rounded p-space-lg flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Resolution</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">SLST +05:30</span>
+</div>
+<!-- Segmented Control -->
+<div class="grid grid-cols-2 p-1 bg-surface-container-high rounded border border-outline-variant/60" id="resToggle">
+<button class="py-1.5 px-space-sm rounded bg-surface-container-lowest text-on-surface font-label-md text-label-md font-medium text-center shadow-sm border border-outline-variant/40" onclick="setActiveResolution(this, 'daily')" type="button">
+            Daily (kWh)
+          </button>
+<button class="py-1.5 px-space-sm rounded text-on-surface-variant hover:text-on-surface font-label-md text-label-md text-center" onclick="setActiveResolution(this, 'hourly')" type="button">
+            Hourly (Wh)
+          </button>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs bg-surface-container-low p-space-sm rounded border border-surface-variant">
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">CEB Meter Point:</span>
+<span class="font-code-sm text-code-sm text-on-surface font-medium">UoM-ENG-LV-04</span>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Active Power Factor:</span>
+<span class="font-code-sm text-code-sm text-secondary font-medium">0.982 (Lagging)</span>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Surcharge Risk:</span>
+<span class="font-code-sm text-code-sm text-on-surface font-medium">0.00% (Compliant)</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-surface-variant">
+<span class="font-code-sm text-code-sm text-on-surface-variant">Next poll in 4s</span>
+<button class="text-on-surface hover:text-primary transition-colors flex items-center gap-1 font-label-sm text-label-sm" onclick="this.classList.toggle('animate-spin')" type="button">
+<span class="material-symbols-outlined text-[16px]">sync</span>
+<span>Refresh</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Key Metrics 4-Col Grid -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Active Energy -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded p-space-md flex flex-col justify-between min-h-[110px]">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Total Active Energy</span>
+<span class="material-symbols-outlined text-primary text-[18px]">bolt</span>
+</div>
+<div class="flex flex-col mt-2">
+<div class="flex items-baseline gap-1">
+<span class="font-metric-large text-metric-large text-on-surface font-light tracking-tight tabular-nums">154.28</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">kWh</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Cycle cumulative import</span>
+</div>
+</div>
+<!-- Reactive Energy -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded p-space-md flex flex-col justify-between min-h-[110px]">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Total Reactive Energy</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">cached</span>
+</div>
+<div class="flex flex-col mt-2">
+<div class="flex items-baseline gap-1">
+<span class="font-metric-large text-metric-large text-on-surface font-light tracking-tight tabular-nums">2.31</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">kVArh</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Inductive burden controlled</span>
+</div>
+</div>
+<!-- Peak Demand -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded p-space-md flex flex-col justify-between min-h-[110px]">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Peak Demand</span>
+<span class="material-symbols-outlined text-tertiary-container text-[18px]">trending_up</span>
+</div>
+<div class="flex flex-col mt-2">
+<div class="flex items-baseline gap-1">
+<span class="font-metric-large text-metric-large text-on-surface font-light tracking-tight tabular-nums">1,492</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">W</span>
+</div>
+<span class="font-code-sm text-code-sm text-on-surface-variant mt-1">Recorded at 11:20:15 IST</span>
+</div>
+</div>
+<!-- Power Factor -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded p-space-md flex flex-col justify-between min-h-[110px]">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Average Power Factor</span>
+<span class="material-symbols-outlined text-secondary text-[18px]">verified</span>
+</div>
+<div class="flex flex-col mt-2">
+<div class="flex items-baseline gap-1">
+<span class="font-metric-large text-metric-large text-secondary font-light tracking-tight tabular-nums">0.982</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">cos φ</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-1">Optimal CEB efficiency band</span>
+</div>
+</div>
+</section>
+<!-- Telemetry Bar Chart -->
+<section class="bg-surface-container-lowest border border-outline-variant/70 rounded p-space-lg flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-variant">
+<div class="flex items-center gap-space-sm">
+<span class="w-1.5 h-3.5 bg-primary"></span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Daily Active Energy (Days 01–18 May)</h2>
+<span class="font-code-sm text-code-sm text-on-surface-variant hidden sm:inline">| Max: 18.20 kWh</span>
+</div>
+<div class="flex items-center gap-space-md font-label-sm text-label-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 bg-primary"></span>
+<span class="text-on-surface-variant">Weekday lab sessions</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 bg-surface-dim"></span>
+<span class="text-on-surface-variant">Weekend idle baseline</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-0.5 bg-error"></span>
+<span class="text-on-surface-variant">Breaker threshold</span>
+</div>
+</div>
+</div>
+<!-- SVG Bar Chart -->
+<div class="relative w-full pt-2">
+<!-- Active Bar Readout Tooltip Box (Simulated for Day 18) -->
+<div class="hidden md:flex absolute top-2 right-12 bg-surface-container-lowest border border-outline-variant/90 p-space-xs px-space-sm rounded font-code-sm text-code-sm flex-col gap-0.5 z-10 pointer-events-none shadow-sm">
+<div class="flex items-center gap-space-xs text-on-surface font-medium">
+<span class="w-1.5 h-1.5 bg-primary rounded-full"></span>
+<span>Day 18 (Today): 15.43 kWh</span>
+</div>
+<div class="text-on-surface-variant text-[11px]">Cost: Rs 648.06 · PF: 0.985</div>
+</div>
+<div class="w-full h-72 overflow-hidden">
+<svg class="w-full h-full select-none" preserveaspectratio="none" viewbox="0 0 960 260">
+<!-- Horizontal dashed gridlines -->
+<!-- 20 kWh line -->
+<line class="text-surface-variant" stroke="currentColor" stroke-dasharray="2 3" stroke-width="1" x1="40" x2="940" y1="20" y2="20"></line>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="end" x="32" y="24">20</text>
+<!-- 15 kWh line -->
+<line class="text-surface-variant" stroke="currentColor" stroke-dasharray="2 3" stroke-width="1" x1="40" x2="940" y1="75" y2="75"></line>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="end" x="32" y="79">15</text>
+<!-- 10 kWh line -->
+<line class="text-surface-variant" stroke="currentColor" stroke-dasharray="2 3" stroke-width="1" x1="40" x2="940" y1="130" y2="130"></line>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="end" x="32" y="134">10</text>
+<!-- 5 kWh line -->
+<line class="text-surface-variant" stroke="currentColor" stroke-dasharray="2 3" stroke-width="1" x1="40" x2="940" y1="185" y2="185"></line>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="end" x="32" y="189">5</text>
+<!-- Threshold Red Indicator at 18 kWh -->
+<line class="text-error/50" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1" x1="40" x2="940" y1="42" y2="42"></line>
+<!-- X Baseline Axis -->
+<line class="text-outline-variant" stroke="currentColor" stroke-width="1" x1="40" x2="940" y1="240" y2="240"></line>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="end" x="32" y="243">0</text>
+<!-- Bars: 18 days mapped from x=55 to x=925. Width: 32px each, step: 48px -->
+<!-- Day 01: 8.2 kWh (y = 240 - (8.2*11) = 149.8, h = 90.2) -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="90" rx="1" width="32" x="55" y="150"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="71" y="254">01</text>
+</g>
+<!-- Day 02: 12.1 kWh (h = 133.1, y = 106.9) -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="133" rx="1" width="32" x="103" y="107"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="119" y="254">02</text>
+</g>
+<!-- Day 03: 14.6 kWh (h = 160.6, y = 79.4) -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="161" rx="1" width="32" x="151" y="79"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="167" y="254">03</text>
+</g>
+<!-- Day 04: Weekend Idle 2.3 kWh (h = 25.3, y = 214.7) -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-surface-dim" fill="currentColor" height="25" rx="1" width="32" x="199" y="215"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="215" y="254">04</text>
+</g>
+<!-- Day 05: Weekend Idle 2.1 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-surface-dim" fill="currentColor" height="23" rx="1" width="32" x="247" y="217"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="263" y="254">05</text>
+</g>
+<!-- Day 06: 11.4 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="125" rx="1" width="32" x="295" y="115"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="311" y="254">06</text>
+</g>
+<!-- Day 07: 16.9 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="186" rx="1" width="32" x="343" y="54"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="359" y="254">07</text>
+</g>
+<!-- Day 08: 13.8 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="152" rx="1" width="32" x="391" y="88"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="407" y="254">08</text>
+</g>
+<!-- Day 09: 14.1 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="155" rx="1" width="32" x="439" y="85"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="455" y="254">09</text>
+</g>
+<!-- Day 10: 9.7 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="107" rx="1" width="32" x="487" y="133"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="503" y="254">10</text>
+</g>
+<!-- Day 11: Weekend Idle 2.4 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-surface-dim" fill="currentColor" height="26" rx="1" width="32" x="535" y="214"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="551" y="254">11</text>
+</g>
+<!-- Day 12: Weekend Idle 2.0 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-surface-dim" fill="currentColor" height="22" rx="1" width="32" x="583" y="218"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="599" y="254">12</text>
+</g>
+<!-- Day 13: 12.8 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="141" rx="1" width="32" x="631" y="99"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="647" y="254">13</text>
+</g>
+<!-- Day 14: 17.5 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="193" rx="1" width="32" x="679" y="47"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="695" y="254">14</text>
+</g>
+<!-- Day 15: 18.2 kWh (Cycle high) -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="200" rx="1" width="32" x="727" y="40"></rect>
+<text class="fill-current text-on-surface font-code-sm font-semibold" font-size="10" text-anchor="middle" x="743" y="254">15</text>
+</g>
+<!-- Day 16: 13.9 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="153" rx="1" width="32" x="775" y="87"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="791" y="254">16</text>
+</g>
+<!-- Day 17: 14.8 kWh -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect class="text-primary" fill="currentColor" height="163" rx="1" width="32" x="823" y="77"></rect>
+<text class="fill-current text-on-surface-variant font-code-sm" font-size="10" text-anchor="middle" x="839" y="254">17</text>
+</g>
+<!-- Day 18: Today (15.43 kWh) Active Highlighting -->
+<g class="cursor-pointer">
+<rect class="text-primary-container" fill="currentColor" height="170" rx="1" width="32" x="871" y="70"></rect>
+<!-- Outline indicator -->
+<rect class="text-primary" fill="none" height="174" rx="2" stroke="currentColor" stroke-width="1.5" width="36" x="869" y="68"></rect>
+<text class="fill-current text-primary font-code-sm font-bold" font-size="10" text-anchor="middle" x="887" y="254">18*</text>
+</g>
+</svg>
+</div>
+<!-- X Axis Label -->
+<div class="flex justify-between items-center text-on-surface-variant font-code-sm text-code-sm pt-space-xs border-t border-surface-variant">
+<span>Cycle start: 01 May 2024</span>
+<span class="text-on-surface font-medium">* Current interval in progress</span>
+<span>Cycle conclusion: 30 May 2024</span>
+</div>
+</div>
+</section>
+<!-- High-Density Tabular Records -->
+<section class="bg-surface-container-lowest border border-outline-variant/70 rounded flex flex-col overflow-hidden">
+<div class="p-space-md sm:px-space-lg flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm border-b border-surface-variant">
+<div class="flex items-center gap-space-sm">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Daily Consumption Breakdown</h3>
+<span class="font-code-sm text-code-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded">18 Records</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<div class="relative">
+<input class="h-8 pl-8 pr-3 text-body-sm font-body-sm bg-surface border border-outline-variant/70 rounded focus:border-primary focus:outline-none w-44" placeholder="Filter dates..." type="text"/>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-2.5 top-2">search</span>
+</div>
+<button class="h-8 px-space-sm border border-outline-variant/70 rounded hover:bg-surface-container text-on-surface-variant font-code-sm text-code-sm flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">file_download</span>
+<span>CSV Export</span>
+</button>
+</div>
+</div>
+<!-- Table Container -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-surface-variant font-label-sm text-label-sm text-on-surface-variant select-none">
+<th class="py-2.5 px-space-md font-medium">Calendar Date</th>
+<th class="py-2.5 px-space-md font-medium text-right">Active Energy</th>
+<th class="py-2.5 px-space-md font-medium text-right">Reactive (kVArh)</th>
+<th class="py-2.5 px-space-md font-medium text-right">Peak Demand</th>
+<th class="py-2.5 px-space-md font-medium text-left">Peak Time</th>
+<th class="py-2.5 px-space-md font-medium text-right">Daily Cost (LKR)</th>
+<th class="py-2.5 px-space-md font-medium text-left">Tariff Type</th>
+<th class="py-2.5 px-space-md font-medium text-center">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-variant font-body-md text-body-md text-on-surface">
+<!-- Row 1: Today -->
+<tr class="hover:bg-surface-container-low/70 transition-colors bg-surface-container-lowest font-medium">
+<td class="py-2.5 px-space-md font-code-sm text-code-sm text-on-surface">
+<span class="inline-block w-2 h-2 rounded-full bg-primary mr-1.5"></span>
+              2024-05-18 <span class="text-primary text-[11px]">(Today)</span>
+</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface font-semibold">15.43 kWh</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface-variant">0.24</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">1,492 W</td>
+<td class="py-2.5 px-space-md text-left font-code-sm text-code-sm text-on-surface-variant">11:20:15 IST</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface font-semibold">648.06</td>
+<td class="py-2.5 px-space-md text-left font-label-sm text-label-sm text-on-surface-variant">GP-1 Standard</td>
+<td class="py-2.5 px-space-md text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm border border-secondary text-secondary">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                Nominal
+              </span>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-2.5 px-space-md font-code-sm text-code-sm text-on-surface">2024-05-17</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">14.80 kWh</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface-variant">0.21</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">1,410 W</td>
+<td class="py-2.5 px-space-md text-left font-code-sm text-code-sm text-on-surface-variant">14:05:40 IST</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">621.60</td>
+<td class="py-2.5 px-space-md text-left font-label-sm text-label-sm text-on-surface-variant">GP-1 Standard</td>
+<td class="py-2.5 px-space-md text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm border border-secondary text-secondary">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                Nominal
+              </span>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-2.5 px-space-md font-code-sm text-code-sm text-on-surface">2024-05-16</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">13.90 kWh</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface-variant">0.19</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">1,385 W</td>
+<td class="py-2.5 px-space-md text-left font-code-sm text-code-sm text-on-surface-variant">10:14:02 IST</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">583.80</td>
+<td class="py-2.5 px-space-md text-left font-label-sm text-label-sm text-on-surface-variant">GP-1 Standard</td>
+<td class="py-2.5 px-space-md text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm border border-secondary text-secondary">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                Nominal
+              </span>
+</td>
+</tr>
+<!-- Row 4: High Draw Peak Day -->
+<tr class="hover:bg-surface-container-low/70 transition-colors bg-tertiary-fixed/10">
+<td class="py-2.5 px-space-md font-code-sm text-code-sm text-on-surface">2024-05-15</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface font-semibold">18.20 kWh</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface-variant">0.31</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-tertiary font-semibold">1,780 W</td>
+<td class="py-2.5 px-space-md text-left font-code-sm text-code-sm text-on-surface-variant">15:42:19 IST</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface font-semibold">764.40</td>
+<td class="py-2.5 px-space-md text-left font-label-sm text-label-sm text-on-surface-variant">GP-1 Standard</td>
+<td class="py-2.5 px-space-md text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm border border-tertiary text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                High draw
+              </span>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-2.5 px-space-md font-code-sm text-code-sm text-on-surface">2024-05-14</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">17.50 kWh</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface-variant">0.28</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">1,620 W</td>
+<td class="py-2.5 px-space-md text-left font-code-sm text-code-sm text-on-surface-variant">11:50:33 IST</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">735.00</td>
+<td class="py-2.5 px-space-md text-left font-label-sm text-label-sm text-on-surface-variant">GP-1 Standard</td>
+<td class="py-2.5 px-space-md text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm border border-secondary text-secondary">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                Nominal
+              </span>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-2.5 px-space-md font-code-sm text-code-sm text-on-surface">2024-05-13</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">12.80 kWh</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface-variant">0.18</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">1,240 W</td>
+<td class="py-2.5 px-space-md text-left font-code-sm text-code-sm text-on-surface-variant">09:35:12 IST</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums text-on-surface">537.60</td>
+<td class="py-2.5 px-space-md text-left font-label-sm text-label-sm text-on-surface-variant">GP-1 Standard</td>
+<td class="py-2.5 px-space-md text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm border border-secondary text-secondary">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                Nominal
+              </span>
+</td>
+</tr>
+<!-- Row 7: Weekend Idle -->
+<tr class="hover:bg-surface-container-low/70 transition-colors text-on-surface-variant">
+<td class="py-2.5 px-space-md font-code-sm text-code-sm">2024-05-12 <span class="text-[11px] font-sans">(Sun)</span></td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums">2.00 kWh</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums">0.04</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums">145 W</td>
+<td class="py-2.5 px-space-md text-left font-code-sm text-code-sm">03:12:00 IST</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums">84.00</td>
+<td class="py-2.5 px-space-md text-left font-label-sm text-label-sm">GP-1 Off-Peak</td>
+<td class="py-2.5 px-space-md text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm border border-outline-variant text-on-surface-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-surface-dim"></span>
+                Idle
+              </span>
+</td>
+</tr>
+<!-- Row 8: Weekend Idle -->
+<tr class="hover:bg-surface-container-low/70 transition-colors text-on-surface-variant">
+<td class="py-2.5 px-space-md font-code-sm text-code-sm">2024-05-11 <span class="text-[11px] font-sans">(Sat)</span></td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums">2.40 kWh</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums">0.05</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums">180 W</td>
+<td class="py-2.5 px-space-md text-left font-code-sm text-code-sm">16:45:21 IST</td>
+<td class="py-2.5 px-space-md text-right font-code-sm text-code-sm tabular-nums">100.80</td>
+<td class="py-2.5 px-space-md text-left font-label-sm text-label-sm">GP-1 Off-Peak</td>
+<td class="py-2.5 px-space-md text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm border border-outline-variant text-on-surface-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-surface-dim"></span>
+                Idle
+              </span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination Footer -->
+<div class="px-space-md py-2.5 bg-surface-container-low border-t border-surface-variant flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>Displaying 8 of 18 cycle intervals</span>
+<div class="flex items-center gap-space-xs">
+<button class="w-7 h-7 flex items-center justify-center rounded border border-outline-variant/60 bg-surface-container-lowest text-on-surface disabled:opacity-40" disabled="" type="button">
+<span class="material-symbols-outlined text-[16px]">chevron_left</span>
+</button>
+<span class="px-2 font-code-sm text-code-sm text-on-surface">Page 1 of 3</span>
+<button class="w-7 h-7 flex items-center justify-center rounded border border-outline-variant/60 bg-surface-container-lowest text-on-surface hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Interactive Resolution Switcher Logic -->
+<script>
+    function setActiveResolution(btn, mode) {
+      const container = document.getElementById('resToggle');
+      const buttons = container.querySelectorAll('button');
+      buttons.forEach(b => {
+        b.className = 'py-1.5 px-space-sm rounded text-on-surface-variant hover:text-on-surface font-label-md text-label-md text-center';
+      });
+      btn.className = 'py-1.5 px-space-sm rounded bg-surface-container-lowest text-on-surface font-label-md text-label-md font-medium text-center shadow-sm border border-outline-variant/40';
+      
+      const costEl = document.getElementById('costStat');
+      if (mode === 'hourly') {
+        costEl.textContent = '215.99';
+      } else {
+        costEl.textContent = '6,479.76';
+      }
+    }
+  </script>
+</div></main></div></body></html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_blank" name="shell-type"/><title>VoltFlow — Energy Monitor</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"surface":"#fcf9f5","secondary-fixed":"#90f7ba","tertiary-container":"#a26809","surface-variant":"#e5e2de","on-primary-fixed":"#390c00","on-primary":"#ffffff","inverse-primary":"#ffb59c","secondary-container":"#8df5b7","on-secondary-container":"#007144","on-tertiary-fixed":"#2a1700","surface-container-highest":"#e5e2de","tertiary-fixed":"#ffddb8","outline":"#8d7168","outline-variant":"#e1bfb5","error-container":"#ffdad6","on-background":"#1c1c1a","surface-container":"#f0edea","error":"#ba1a1a","surface-tint":"#ab3600","on-surface":"#1c1c1a","background":"#fcf9f5","on-surface-variant":"#594139","surface-bright":"#fcf9f5","surface-container-low":"#f6f3ef","surface-container-high":"#ebe8e4","on-primary-fixed-variant":"#822700","on-secondary":"#ffffff","on-secondary-fixed":"#002110","on-tertiary":"#ffffff","primary-fixed":"#ffdbcf","on-primary-container":"#fffbff","inverse-surface":"#31302e","primary":"#a73400","surface-dim":"#dcdad6","on-error":"#ffffff","inverse-on-surface":"#f3f0ec","secondary":"#006d41","on-tertiary-fixed-variant":"#653e00","surface-container-lowest":"#ffffff","on-error-container":"#93000a","on-tertiary-container":"#fffbff","tertiary":"#825100","primary-container":"#cb4914","primary-fixed-dim":"#ffb59c","secondary-fixed-dim":"#74db9f","tertiary-fixed-dim":"#ffb95f","on-secondary-fixed-variant":"#005230"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"gutter":"1rem","space-lg":"1.5rem","gutter-desktop":"1.5rem","margin-desktop":"2rem","space-xl":"2rem","space-xs":"0.25rem","space-sm":"0.5rem","margin":"1rem","space-md":"1rem"},"fontFamily":{"body-sm":["Inter"],"body-md":["Inter"],"metric-large":["Inter"],"display-hero":["Inter"],"display-hero-mobile":["Inter"],"code-sm":["JetBrains Mono"],"headline-lg-mobile":["Inter"],"headline-lg":["Inter"],"body-lg":["Inter"],"label-md":["Inter"],"label-sm":["Inter"],"headline-md":["Inter"],"headline-sm":["Inter"]},"fontSize":{"body-sm":["0.75rem",{"lineHeight":"1.125rem","letterSpacing":"0em","fontWeight":"400"}],"body-md":["0.875rem",{"lineHeight":"1.375rem","letterSpacing":"0em","fontWeight":"400"}],"metric-large":["2.5rem",{"lineHeight":"1","letterSpacing":"-0.02em","fontWeight":"300"}],"display-hero":["3.5rem",{"lineHeight":"1.1","letterSpacing":"-0.03em","fontWeight":"300"}],"display-hero-mobile":["2.25rem",{"lineHeight":"1.15","letterSpacing":"-0.02em","fontWeight":"300"}],"code-sm":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"400"}],"headline-lg-mobile":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"400"}],"headline-lg":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"400"}],"body-lg":["1.125rem",{"lineHeight":"1.75rem","letterSpacing":"0em","fontWeight":"400"}],"label-md":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0em","fontWeight":"500"}],"label-sm":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"500"}],"headline-md":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.01em","fontWeight":"500"}],"headline-sm":["1rem",{"lineHeight":"1.5rem","letterSpacing":"0em","fontWeight":"600"}]}}}};</script></head><body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen flex flex-col justify-between selection:bg-primary-fixed selection:text-on-primary-fixed"><header class="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-sm border-b border-surface-variant"><div class="h-14 max-w-7xl mx-auto px-gutter lg:px-gutter-desktop flex items-center justify-between"><div class="flex items-center space-x-space-sm"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface uppercase font-semibold">VoltFlow</span><span class="inline-block w-1.5 h-1.5 rounded-full bg-tertiary-container"></span><span class="font-code-sm text-code-sm uppercase tracking-widest text-on-surface-variant font-medium">Energy Monitor</span></div><div class="flex items-center space-x-space-xs text-on-surface-variant font-code-sm text-code-sm"><span class="inline-block w-1.5 h-1.5 rounded-full bg-secondary"></span><span>230 V · 50 Hz Nominal</span></div></div></header><main class="w-full flex-1 pt-14 flex items-center justify-center"><div class="w-full max-w-md mx-auto px-gutter py-space-xl"><div class="flex flex-col w-full">
+<div class="w-full max-w-[420px] mx-auto bg-surface-container-lowest border border-surface-variant rounded-xl p-space-xl transition-all">
+<!-- Header Block -->
+<div class="flex flex-col space-y-space-xs mb-space-lg">
+<div class="flex items-center justify-between">
+<span class="font-code-sm text-code-sm text-on-surface-variant uppercase tracking-wider">Node Authentication</span>
+<span class="inline-flex items-center space-x-space-xs text-secondary font-code-sm text-code-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span>CEB-LK Net</span>
+</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface font-semibold tracking-tight pt-space-xs">
+        Sign in
+      </h1>
+<p class="font-body-md text-body-md text-on-surface-variant">
+        Access your laboratory power monitors and bench outlets
+      </p>
+</div>
+<!-- Sign In Form -->
+<form class="flex flex-col space-y-space-md" id="signin-form" onsubmit="event.preventDefault(); simulateAuth();">
+<!-- Email Field -->
+<div class="flex flex-col space-y-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface font-medium" for="email">
+          Email
+        </label>
+<input autocomplete="email" class="w-full h-[38px] px-space-sm bg-surface-container-lowest text-on-surface font-body-md text-body-md border border-surface-variant rounded-lg placeholder:text-outline/60 focus:outline-none focus:border-primary transition-colors" id="email" placeholder="e.g. nimal.perera@eng.pdn.ac.lk" required="" type="email"/>
+</div>
+<!-- Password Field -->
+<div class="flex flex-col space-y-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-sm text-label-sm text-on-surface font-medium" for="password">
+            Password
+          </label>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">
+            Forgot password?
+          </a>
+</div>
+<div class="relative flex items-center">
+<input autocomplete="current-password" class="w-full h-[38px] px-space-sm pr-10 bg-surface-container-lowest text-on-surface font-body-md text-body-md border border-surface-variant rounded-lg placeholder:text-outline/60 focus:outline-none focus:border-primary transition-colors" id="password" placeholder="••••••••••••" required="" type="password"/>
+<button aria-label="Toggle password visibility" class="absolute right-2.5 p-1 text-on-surface-variant hover:text-on-surface focus:outline-none flex items-center justify-center" onclick="togglePasswordVisibility()" type="button">
+<span class="material-symbols-outlined text-[18px]" id="pw-icon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Submit Action -->
+<div class="pt-space-xs">
+<button class="w-full h-[40px] bg-primary text-on-primary font-label-md text-label-md font-medium rounded-xl hover:bg-primary-container active:bg-primary-container transition-colors flex items-center justify-center space-x-space-sm cursor-pointer select-none" id="submit-btn" type="submit">
+<span id="btn-text">Sign in</span>
+<span class="hidden material-symbols-outlined text-[18px] animate-spin" id="btn-spinner">progress_activity</span>
+</button>
+</div>
+<!-- Bottom Form Navigation -->
+<div class="text-center pt-space-xs">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Don't have an account? </span>
+<a class="font-body-sm text-body-sm text-primary hover:underline font-medium ml-0.5" href="#">Create an account</a>
+</div>
+</form>
+<!-- Institutional Footnote Divider -->
+<div class="mt-space-lg pt-space-md border-t border-surface-variant/80">
+<div class="flex items-start space-x-space-xs">
+<span class="material-symbols-outlined text-[15px] text-outline mt-0.5 shrink-0">shield</span>
+<p class="font-code-sm text-code-sm text-on-surface-variant leading-relaxed">
+          Ceylon Electricity Board (CEB) institutional lab node access · Sri Lanka (230 V, 50 Hz)
+        </p>
+</div>
+</div>
+</div>
+<script>
+    function togglePasswordVisibility() {
+      const input = document.getElementById('password');
+      const icon = document.getElementById('pw-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+
+    function simulateAuth() {
+      const btn = document.getElementById('submit-btn');
+      const text = document.getElementById('btn-text');
+      const spinner = document.getElementById('btn-spinner');
+      
+      btn.disabled = true;
+      btn.classList.add('opacity-80', 'cursor-not-allowed');
+      text.textContent = 'Verifying node...';
+      spinner.classList.remove('hidden');
+
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.classList.remove('opacity-80', 'cursor-not-allowed');
+        text.textContent = 'Sign in';
+        spinner.classList.add('hidden');
+      }, 1200);
+    }
+  </script>
+</div></div></main><footer class="w-full border-t border-surface-variant bg-surface"><div class="h-12 max-w-7xl mx-auto px-gutter lg:px-gutter-desktop flex items-center justify-between text-on-surface-variant font-code-sm text-code-sm"><span>VoltFlow Telemetry Systems</span><span>Institutional Deployment Platform</span></div></footer></body></html>
