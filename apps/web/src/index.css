@@ -120,7 +120,7 @@
   }
 
   html {
-    font-family: theme('fontFamily.sans');
+    font-family: 'IBM Plex Sans', Inter, system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum';
     -webkit-text-size-adjust: 100%;
@@ -459,6 +459,17 @@
   0% { opacity: 0; }
   35% { opacity: 0.25; }
   100% { opacity: 0; }
+}
+
+/* IBM Plex Typography mappings */
+.font-display {
+  font-family: 'IBM Plex Sans', sans-serif !important;
+}
+.font-code, .font-mono {
+  font-family: 'IBM Plex Mono', monospace !important;
+}
+.font-sans {
+  font-family: 'IBM Plex Sans', Inter, sans-serif !important;
 }
 
 .vf-auth-card-animate {
