@@ -90,10 +90,18 @@ export interface WsAlertEvent {
   payload: WsAlertPayload;
 }
 
+export interface WsAlertFrame {
+  type: 'alert';
+  deviceId: string;
+  event: import('./alerts').AlertEventItem;
+  serverTime: string;
+}
+
 export type WsOutboundEvent =
   | WsReadingEvent
   | WsDeviceStatusEvent
   | WsAlertEvent
+  | WsAlertFrame
   | { event: 'pong'; timestamp: string }
   | { event: 'subscription_ack'; deviceId: string; timestamp: string; payload: { subscribedChannels: string[] } }
   | { event: 'error'; message: string };
