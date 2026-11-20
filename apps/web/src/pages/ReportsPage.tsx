@@ -1,24 +1,19 @@
+import { Field } from '../components/ui/Field';
+import { Input } from '../components/ui/Input';
+import { Select } from '../components/ui/Select';
+
+import { Banner } from '../components/ui/Banner';
+import { StatusChip } from '../components/ui/StatusChip';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDevice } from '../context/DeviceContext';
 import { api } from '../lib/api';
-import { Card, CardHeader, CardTitle } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
-import {
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Download,
-  FileCheck,
-  FileSpreadsheet,
-  FileText,
-  HardDrive,
-  Loader2,
-  RefreshCw,
-  Sliders,
-} from 'lucide-react';
+
 import { ReportFormat, ReportJob, ReportRequest } from '@smartmeter/shared';
 
 type PeriodPreset = '24h' | '7d' | '30d' | 'custom';
@@ -60,13 +55,13 @@ export function ReportsPage() {
 
     if (preset === '24h') {
       fDate = new Date(now.getTime() - 24 * 3600 * 1000);
-      label = 'Last 24 Hours';
+      label = 'Last 24 hours';
     } else if (preset === '7d') {
       fDate = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
-      label = 'Past 7 Days';
+      label = 'Past 7 days';
     } else if (preset === '30d') {
       fDate = new Date(now.getTime() - 30 * 24 * 3600 * 1000);
-      label = 'Past 30 Days';
+      label = 'Past 30 days';
     } else {
       fDate = new Date(customFrom);
       tDate = new Date(customTo);
@@ -117,416 +112,108 @@ export function ReportsPage() {
     resolution: '1m',
   });
 
-  return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" />
-            Energy Audit Reports & Compliance Archiving
-          </h1>
-          <p className="text-xs text-muted-foreground font-mono mt-0.5">
-            Compile official CEB statutory compliance summaries and export full telemetry interval records
-          </p>
-        </div>
+  return <div className="space-y-6">
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refetchReports()}
-          className="font-mono text-xs gap-1.5 self-start sm:self-auto"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh Archive
-        </Button>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="text-headline-lg-mobile sm:text-headline-lg">Reports</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Generate reports and download outlet telemetry.</p>
       </div>
+      <Button variant="outline" onClick={() => refetchReports()}>Refresh archive</Button>
+    </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Generator Form (2 cols wide) */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card className="p-5 space-y-5">
-            <div className="border-b border-border pb-3">
-              <CardTitle className="text-base font-mono flex items-center gap-2">
-                <Sliders className="h-4 w-4 text-primary" />
-                Configure Energy Audit Report
-              </CardTitle>
-              <p className="text-xs text-muted-foreground font-mono mt-0.5">
-                Target outlet: {currentDevice?.customName || targetDeviceId}
-              </p>
-            </div>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
+      <Card>
+        <h2 className="mb-5 text-headline-md">Create a report</h2>
+        <form onSubmit={handleGenerate} className="space-y-5">
 
-            <form onSubmit={handleGenerate} className="space-y-4 font-mono text-xs">
-              {/* Device Selector */}
-              <div className="space-y-1.5">
-                <label className="text-muted-foreground font-semibold">Select Outlet / Smart Meter</label>
-                <select
-                  value={targetDeviceId}
-                  onChange={(e) => setTargetDeviceId(e.target.value)}
-                  className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-foreground font-mono"
-                >
-                  {approvedDevices.map((d) => (
-                    <option key={d.deviceId} value={d.deviceId}>
-                      {d.customName} ({d.deviceId}) · {d.locationTag || 'Wall Outlet'}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          <Field label="Outlet">{props => <Select {...props} value={targetDeviceId} onChange={e => setTargetDeviceId(e.target.value)}>{approvedDevices.map(d => <option key={d.deviceId} value={d.deviceId}>{d.customName || d.deviceId} · {d.locationTag || 'Outlet'}</option>)}</Select>}</Field>
 
-              {/* Report Title */}
-              <div className="space-y-1.5">
-                <label className="text-muted-foreground font-semibold">Report Title / Description</label>
-                <input
-                  type="text"
-                  value={reportTitle}
-                  onChange={(e) => setReportTitle(e.target.value)}
-                  placeholder="e.g. Monthly Electrical Safety & Compliance Audit"
-                  className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-foreground font-mono"
-                />
-              </div>
+          <Field label="Report title">{props => <Input {...props} type="text" value={reportTitle} onChange={e => setReportTitle(e.target.value)} placeholder="e.g. Monthly energy report" />}</Field>
 
-              {/* Period Selector Tabs */}
-              <div className="space-y-1.5">
-                <label className="text-muted-foreground font-semibold">Audit Period</label>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { id: '24h', label: 'Last 24 Hours' },
-                    { id: '7d', label: 'Past 7 Days' },
-                    { id: '30d', label: 'Past 30 Days' },
-                    { id: 'custom', label: 'Custom Date Range...' },
-                  ].map((p) => (
-                    <button
-                      type="button"
-                      key={p.id}
-                      onClick={() => setPreset(p.id as PeriodPreset)}
-                      className={`px-3 py-1.5 rounded-lg border font-semibold transition-colors ${
-                        preset === p.id
-                          ? 'bg-primary text-white border-primary shadow-sm'
-                          : 'bg-surface-elevated border-border text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Period</legend>
+            <SegmentedControl
+              label="Report period"
+              value={preset}
+              onChange={setPreset}
+              options={[{ value: '24h', label: '24 hours' }, { value: '7d', label: '7 days' }, { value: '30d', label: '30 days' }, { value: 'custom', label: 'Custom' }]} />
+          </fieldset>
+          {preset === 'custom' && <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Start date">{props => <Input {...props} type="date" value={customFrom} onChange={e => setCustomFrom(e.target.value)} />}</Field>
+            <Field label="End date">{props => <Input {...props} type="date" value={customTo} onChange={e => setCustomTo(e.target.value)} />}</Field>
+          </div>}
 
-              {/* Custom Date Pickers */}
-              {preset === 'custom' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-surface-elevated/40 border border-border">
-                  <div className="space-y-1">
-                    <label className="text-muted-foreground">Start Date (From):</label>
-                    <input
-                      type="date"
-                      value={customFrom}
-                      onChange={(e) => setCustomFrom(e.target.value)}
-                      className="w-full bg-surface border border-border rounded px-2.5 py-1.5 text-foreground"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-muted-foreground">End Date (To):</label>
-                    <input
-                      type="date"
-                      value={customTo}
-                      onChange={(e) => setCustomTo(e.target.value)}
-                      className="w-full bg-surface border border-border rounded px-2.5 py-1.5 text-foreground"
-                    />
-                  </div>
-                </div>
-              )}
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Format</legend>
+            <SegmentedControl
+              label="Report format"
+              value={format}
+              onChange={setFormat}
+              options={[{ value: 'PDF', label: 'PDF' }, { value: 'XLSX', label: 'Excel (.xlsx)' }]} />
+          </fieldset>
+          {generateMutation.isError && <Banner tone="danger" role="alert">Could not generate the report.</Banner>}
+          {generationJob && <Banner role="status" title={generationProgress < 100 ? 'Generating report…' : 'Report ' + generationJob.status.toLowerCase()}>{generationProgress === 100 && <a
+            href={api.reports.getDownloadUrl(targetDeviceId, generationJob.reportId)}
+            download
+            className="inline-flex min-h-touch items-center text-accent-foreground underline">Download {format}</a>}</Banner>}
 
-              {/* Format Selector: PDF vs XLSX */}
-              <div className="space-y-1.5">
-                <label className="text-muted-foreground font-semibold">Report Format</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setFormat('PDF')}
-                    className={`p-3.5 rounded-xl border text-left flex items-start gap-3 transition-colors ${
-                      format === 'PDF'
-                        ? 'bg-primary/10 border-primary text-foreground'
-                        : 'bg-surface-elevated/40 border-border text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <div
-                      className={`p-2 rounded-lg ${
-                        format === 'PDF' ? 'bg-primary text-white' : 'bg-surface text-muted-foreground'
-                      }`}
-                    >
-                      <FileText className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-foreground">Official Audit PDF</div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5">
-                        CEB Grid Compliance & Voltage Excursion log with statutory certifications
-                      </div>
-                    </div>
-                  </button>
+          <Button type="submit" disabled={generateMutation.isPending} className="w-full">{generateMutation.isPending ? 'Generating report…' : 'Generate ' + format + ' report'}</Button>
 
-                  <button
-                    type="button"
-                    onClick={() => setFormat('XLSX')}
-                    className={`p-3.5 rounded-xl border text-left flex items-start gap-3 transition-colors ${
-                      format === 'XLSX'
-                        ? 'bg-emerald-neon/10 border-emerald-neon text-foreground'
-                        : 'bg-surface-elevated/40 border-border text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <div
-                      className={`p-2 rounded-lg ${
-                        format === 'XLSX' ? 'bg-emerald-neon text-black' : 'bg-surface text-muted-foreground'
-                      }`}
-                    >
-                      <FileSpreadsheet className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-foreground">Excel Spreadsheet (.xlsx)</div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5">
-                        Raw interval data sheet with formulas and electrical rollups
-                      </div>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Live Generation Status Tracker */}
-              {generationJob && (
-                <div className="p-4 rounded-xl bg-surface-elevated border border-border space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-foreground flex items-center gap-2">
-                      {generationProgress < 100 ? (
-                        <>
-                          <Loader2 className="h-4 w-4 text-primary animate-spin" />
-                          Compiling {format} Document ({generationProgress}%)...
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle2 className="h-4 w-4 text-emerald-neon" />
-                          Document Ready for Download
-                        </>
-                      )}
-                    </span>
-                    <span className="text-muted-foreground text-[10px]">
-                      Status: {generationJob.status}
-                    </span>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="w-full h-2 rounded-full bg-surface overflow-hidden">
-                    <div
-                      style={{ width: `${generationProgress}%` }}
-                      className={`h-full transition-all duration-300 ${
-                        generationProgress === 100 ? 'bg-emerald-neon' : 'bg-primary'
-                      }`}
-                    />
-                  </div>
-
-                  {generationProgress === 100 && (
-                    <div className="pt-2 flex items-center justify-between">
-                      <span className="text-[11px] text-muted-foreground">
-                        Job ID: {generationJob.reportId.slice(0, 16)}...
-                      </span>
-                      <a
-                        href={api.reports.getDownloadUrl(targetDeviceId, generationJob.reportId)}
-                        download
-                      >
-                        <Button variant="primary" size="sm" className="font-mono text-xs gap-1.5">
-                          <Download className="h-3.5 w-3.5" />
-                          Download {format}
-                        </Button>
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Submit Button */}
-              <Button
-                variant="primary"
-                type="submit"
-                disabled={generateMutation.isPending}
-                className="w-full gap-2 font-mono text-xs py-2.5"
-              >
-                <FileCheck className="h-4 w-4" />
-                {generateMutation.isPending ? 'Initiating Asynchronous Job...' : `Generate ${format} Report`}
-              </Button>
-            </form>
-          </Card>
-        </div>
-
-        {/* Right Column: Direct CSV Stream Card & Compliance Box */}
-        <div className="space-y-6">
-          {/* Direct CSV Data Stream */}
-          <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <CardTitle className="text-base font-mono flex items-center gap-2">
-                <FileSpreadsheet className="h-4 w-4 text-emerald-neon" />
-                Direct CSV Data Stream
-              </CardTitle>
-            </div>
-
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Export standard RFC 4180 comma-separated telemetry containing timestamps, Vrms,
-              Irms, Active Power (P), Reactive Power (Q), PF, and cumulative energy (kWh).
-            </p>
-
-            <div className="p-3.5 rounded-xl bg-surface-elevated/40 border border-border font-mono text-xs space-y-2">
-              <div className="flex justify-between text-muted-foreground">
-                <span>Selected Outlet:</span>
-                <span className="text-foreground font-semibold">{targetDeviceId}</span>
-              </div>
-              <div className="flex justify-between text-muted-foreground">
-                <span>Time Window:</span>
-                <span className="text-foreground font-semibold">{periodLabel}</span>
-              </div>
-              <div className="flex justify-between text-muted-foreground">
-                <span>Interval Resolution:</span>
-                <span className="text-primary font-semibold">1 Minute (Timescale)</span>
-              </div>
-              <div className="flex justify-between text-muted-foreground">
-                <span>MIME Type:</span>
-                <span className="text-foreground">text/csv</span>
-              </div>
-            </div>
-
-            <a href={csvDownloadUrl} download className="block">
-              <Button variant="outline" className="w-full gap-2 font-mono text-xs py-2.5">
-                <Download className="h-4 w-4" />
-                Download CSV Dataset
-              </Button>
-            </a>
-          </Card>
-
-          {/* CEB Statutory Standards Box */}
-          <Card className="p-5 space-y-3 font-mono text-xs">
-            <div className="text-xs font-bold text-foreground flex items-center gap-1.5 uppercase tracking-wide">
-              <HardDrive className="h-4 w-4 text-cyan-electric" />
-              PUCSL / CEB Statutory Limits
-            </div>
-            <div className="space-y-2 text-muted-foreground text-[11px]">
-              <div className="flex justify-between border-b border-border/50 pb-1">
-                <span>Nominal Voltage:</span>
-                <span className="text-cyan-electric font-bold">230.0 V (50 Hz)</span>
-              </div>
-              <div className="flex justify-between border-b border-border/50 pb-1">
-                <span>Statutory Band (±6%):</span>
-                <span className="text-foreground">216.2 V – 243.8 V</span>
-              </div>
-              <div className="flex justify-between border-b border-border/50 pb-1">
-                <span>Extreme Surcharge (±10%):</span>
-                <span className="text-crimson-alert">207.0 V / 253.0 V</span>
-              </div>
-              <div className="flex justify-between border-b border-border/50 pb-1">
-                <span>Frequency Tolerance (±1%):</span>
-                <span className="text-foreground">49.50 Hz – 50.50 Hz</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Outlet Breaker Duty:</span>
-                <span className="text-primary font-bold">16.0 A (4000 W)</span>
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      {/* Generated Reports Archive Section */}
-      <Card className="p-0 overflow-hidden">
-        <CardHeader className="p-5 border-b border-border flex flex-row items-center justify-between">
+        </form>
+      </Card>
+      <Card>
+        <h2 className="text-headline-md">Telemetry CSV</h2>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Download interval measurements for the selected outlet and period.</p>
+        <dl className="my-5 space-y-4">
           <div>
-            <CardTitle className="text-base font-mono">Previously Compiled Reports Archive</CardTitle>
-            <p className="text-xs text-muted-foreground font-mono mt-0.5">
-              Instant download history for compiled audits and compliance sheets
-            </p>
+            <dt className="text-xs text-muted-foreground">Device ID</dt>
+            <dd className="mt-1 break-all font-code text-xs">{targetDeviceId}</dd>
           </div>
-          <span className="text-xs font-mono text-muted-foreground">
-            {reports?.length || 0} Archival Documents
-          </span>
-        </CardHeader>
-
-        {loadingReports ? (
-          <div className="p-5 space-y-3">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
+          <div>
+            <dt className="text-xs text-muted-foreground">Period</dt>
+            <dd className="mt-1 text-sm">{periodLabel}</dd>
           </div>
-        ) : !reports || reports.length === 0 ? (
-          <EmptyState
-            icon={<FileCheck className="h-8 w-8 text-muted-foreground" />}
-            title="No Previous Reports"
-            description="You have not compiled any reports for this meter yet. Use the form above to generate your first audit."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="bg-surface-elevated text-muted-foreground uppercase text-[10px] border-b border-border">
-                <tr>
-                  <th className="py-3 px-4">Document Title</th>
-                  <th className="py-3 px-4">Period</th>
-                  <th className="py-3 px-4">Format</th>
-                  <th className="py-3 px-4">Generated Date</th>
-                  <th className="py-3 px-4">Size</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {reports.map((rep) => {
-                  const isPdf = rep.format === 'PDF';
-                  const sizeKb = rep.fileSizeBytes ? Math.round(rep.fileSizeBytes / 1024) : 240;
-
-                  return (
-                    <tr key={rep.reportId} className="hover:bg-surface-elevated/40 transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-foreground">
-                          {rep.title || `Audit Report - ${rep.reportId.slice(0, 8)}`}
-                        </div>
-                        <div className="text-[10px] text-muted-foreground">
-                          ID: {rep.reportId}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-muted-foreground">
-                        {rep.period || 'Monthly Window'}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                            isPdf
-                              ? 'bg-primary/10 text-primary border-primary/30'
-                              : 'bg-emerald-neon/10 text-emerald-neon border-emerald-neon/30'
-                          }`}
-                        >
-                          {rep.format}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-muted-foreground">
-                        {new Date(rep.createdAt).toLocaleString()}
-                      </td>
-                      <td className="py-3 px-4 text-muted-foreground">
-                        {sizeKb} KB
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="text-[10px] font-bold text-emerald-neon bg-emerald-neon/15 px-2 py-0.5 rounded">
-                          {rep.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <a
-                          href={api.reports.getDownloadUrl(targetDeviceId, rep.reportId)}
-                          download
-                        >
-                          <Button variant="outline" size="sm" className="font-mono text-xs gap-1.5">
-                            <Download className="h-3 w-3" />
-                            Download
-                          </Button>
-                        </a>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div>
+            <dt className="text-xs text-muted-foreground">Resolution</dt>
+            <dd className="mt-1 text-sm">1 minute</dd>
           </div>
-        )}
+        </dl>
+        <a
+          href={csvDownloadUrl}
+          download
+          className="inline-flex min-h-touch items-center rounded border border-border-control px-4 py-2 text-sm hover:bg-surface-hover">Download CSV</a>
       </Card>
     </div>
-  );
+
+    <Card>
+      <h2 className="mb-4 text-headline-md">Report archive</h2>{loadingReports ? <Skeleton className="h-40" /> : !reports?.length ? <EmptyState title="No reports yet" description="Generated reports will appear here." /> : <div className="overflow-x-auto" role="region" aria-label="Report archive" tabIndex={0}>
+        <table className="vf-table">
+          <caption className="sr-only">Generated reports</caption>
+          <thead>
+            <tr>{['Report', 'Period', 'Format', 'Created', 'Size', 'Status', 'Download'].map(label => <th key={label} scope="col">{label}</th>)}</tr>
+          </thead>
+          <tbody>{reports.map(rep => <tr key={rep.reportId}>
+            <td className="min-w-[200px]">{rep.title || 'Report'}
+              <span className="mt-1 block text-xs text-muted-foreground">{rep.reportId}</span>
+            </td>
+            <td>{rep.period || 'Not provided'}</td>
+            <td>{rep.format}</td>
+            <td className="whitespace-nowrap">{new Date(rep.createdAt).toLocaleString()}</td>
+            <td className="whitespace-nowrap text-right">{rep.fileSizeBytes ? Math.round(rep.fileSizeBytes / 1024) + ' KB' : '—'}</td>
+            <td>
+              <StatusChip>{rep.status.charAt(0) + rep.status.slice(1).toLowerCase()}</StatusChip>
+            </td>
+            <td>
+              <a
+                href={api.reports.getDownloadUrl(targetDeviceId, rep.reportId)}
+                download
+                className="inline-flex min-h-touch items-center text-accent-foreground underline">Download</a>
+            </td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+    </Card>
+
+  </div>;
 }

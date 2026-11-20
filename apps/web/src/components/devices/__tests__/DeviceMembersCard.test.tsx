@@ -179,10 +179,10 @@ describe('DeviceMembersCard & Access Management', () => {
     fireEvent.click(removeBtns[0]);
 
     // Confirmation dialog appears
-    expect(screen.getByText('Remove Member')).toBeInTheDocument();
+    expect(screen.getByText('Remove member')).toBeInTheDocument();
     expect(screen.getByText(/Are you sure you want to remove/)).toBeInTheDocument();
 
-    const confirmBtn = screen.getByRole('button', { name: 'Confirm Remove' });
+    const confirmBtn = screen.getByRole('button', { name: 'Confirm remove' });
     fireEvent.click(confirmBtn);
 
     await waitFor(() => {
@@ -198,15 +198,15 @@ describe('DeviceMembersCard & Access Management', () => {
     fireEvent.click(rotateBtn);
 
     // Confirmation dialog appears
-    expect(screen.getByText('Rotate Hardware Claim Code?')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm Rotation' }));
+    expect(screen.getByText('Rotate claim code?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm rotation' }));
 
     await waitFor(() => {
       expect(mockRotateClaimCode).toHaveBeenCalledWith('e83dc1941aa4');
-      expect(screen.getByText('New Claim Code Generated')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'New claim code generated' })).toBeInTheDocument();
       expect(screen.getByText('8JFCH-A27ZJ')).toBeInTheDocument();
       expect(
-        screen.getByText('This code cannot be shown again. It is stored only as a keyed hash in the database. Store it securely or give it to the authorized member.')
+        screen.getByText('This code cannot be shown again. Store it securely or give it to the authorized member.')
       ).toBeInTheDocument();
     });
 
@@ -227,7 +227,7 @@ describe('DeviceMembersCard & Access Management', () => {
     renderComponent(false); // isOwner = false
 
     await waitFor(() => {
-      expect(screen.getByText('Read Only')).toBeInTheDocument();
+      expect(screen.getByText('Read only')).toBeInTheDocument();
     });
 
     // No Rotate Claim Code button

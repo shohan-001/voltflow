@@ -1,38 +1,17 @@
-import React, { useState, useMemo } from 'react';
+import { Field } from '../components/ui/Field';
+import { Input } from '../components/ui/Input';
+
+import { SegmentedControl } from '../components/ui/SegmentedControl';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useDevice } from '../context/DeviceContext';
 import { api } from '../lib/api';
-import { Card, CardHeader, CardTitle } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
-import {
-  Calendar,
-  Download,
-  Filter,
-  Maximize2,
-  Minimize2,
-  RefreshCw,
-  TrendingUp,
-  Zap,
-  Activity,
-  AlertCircle,
-  BarChart3,
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-} from 'lucide-react';
-import {
-  formatActiveEnergy,
-  formatActivePower,
-  formatCurrencyLkr,
-  formatCurrent,
-  formatFrequency,
-  formatPowerFactor,
-  formatVoltage,
-  HistoryBucketItem,
-  SRI_LANKA_GRID_LIMITS,
-} from '@smartmeter/shared';
+import { ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { formatActiveEnergy, formatActivePower, formatCurrencyLkr, formatCurrent, formatFrequency, formatPowerFactor, formatVoltage } from '@smartmeter/shared';
 
 type MetricKey =
   | 'vRmsAvg'
@@ -55,50 +34,50 @@ interface MetricMeta {
 const METRICS: MetricMeta[] = [
   {
     key: 'activePowerWAvg',
-    label: 'Active Power',
+    label: 'Active power',
     symbol: 'P',
     unit: 'W',
-    color: '#FF6600',
+    color: 'rgb(var(--color-accent-fg))',
     formatter: (v) => formatActivePower(v),
   },
   {
     key: 'vRmsAvg',
-    label: 'RMS Voltage',
+    label: 'RMS voltage',
     symbol: 'Vrms',
     unit: 'V',
-    color: '#00E5FF',
+    color: 'rgb(var(--color-accent-fg))',
     formatter: (v) => formatVoltage(v),
   },
   {
     key: 'iRmsAvg',
-    label: 'RMS Current',
+    label: 'RMS current',
     symbol: 'Irms',
     unit: 'A',
-    color: '#00E676',
+    color: 'rgb(var(--color-accent-fg))',
     formatter: (v) => formatCurrent(v),
   },
   {
     key: 'reactivePowerVarAvg',
-    label: 'Reactive Power',
+    label: 'Reactive power magnitude',
     symbol: 'Q',
     unit: 'var',
-    color: '#FFD600',
-    formatter: (v) => `${v.toFixed(2)} var`,
+    color: 'rgb(var(--color-accent-fg))',
+    formatter: (v) => `${Math.abs(v).toFixed(2)} var`,
   },
   {
     key: 'apparentPowerVaAvg',
-    label: 'Apparent Power',
+    label: 'Apparent power',
     symbol: 'S',
     unit: 'VA',
-    color: '#E040FB',
+    color: 'rgb(var(--color-accent-fg))',
     formatter: (v) => `${v.toFixed(2)} VA`,
   },
   {
     key: 'powerFactorAvg',
-    label: 'Power Factor',
+    label: 'Power factor',
     symbol: 'PF',
     unit: '',
-    color: '#B0BEC5',
+    color: 'rgb(var(--color-accent-fg))',
     formatter: (v) => formatPowerFactor(v),
   },
   {
@@ -106,7 +85,7 @@ const METRICS: MetricMeta[] = [
     label: 'Frequency',
     symbol: 'f',
     unit: 'Hz',
-    color: '#76FF03',
+    color: 'rgb(var(--color-accent-fg))',
     formatter: (v) => formatFrequency(v),
   },
 ];
@@ -211,7 +190,7 @@ export function HistoryPage() {
   const stats = useMemo(() => {
     if (visiblePoints.length === 0) return { min: 0, avg: 0, max: 0, totalKwh: 0 };
     const values = visiblePoints
-      .map((p) => (p[selectedMetric] as number | undefined) ?? 0)
+      .map((p) => selectedMetric === 'reactivePowerVarAvg' ? Math.abs(p[selectedMetric] ?? 0) : (p[selectedMetric] as number | undefined) ?? 0)
       .filter((v) => !isNaN(v));
 
     const min = Math.min(...values);
@@ -224,7 +203,14 @@ export function HistoryPage() {
   }, [visiblePoints, selectedMetric]);
 
   // Chart coordinate mapping
-  const chartWidth = 900;
+  const chartRef = useRef<HTMLDivElement>(null);
+  const [chartWidth, setChartWidth] = useState(600);
+  useEffect(() => {
+    if (!chartRef.current) return;
+    const observer = new ResizeObserver(entries => setChartWidth(Math.max(260, entries[0].contentRect.width)));
+    observer.observe(chartRef.current);
+    return () => observer.disconnect();
+  }, [isLoading, visiblePoints.length]);
   const chartHeight = 240;
   const padding = { top: 20, right: 30, bottom: 30, left: 60 };
   const innerWidth = chartWidth - padding.left - padding.right;
@@ -244,12 +230,13 @@ export function HistoryPage() {
   const pathD = useMemo(() => {
     if (visiblePoints.length === 0) return '';
     return visiblePoints.reduce((acc, pt, i) => {
-      const val = (pt[selectedMetric] as number | undefined) ?? stats.avg;
+      const raw = (pt[selectedMetric] as number | undefined) ?? stats.avg;
+      const val = selectedMetric === 'reactivePowerVarAvg' ? Math.abs(raw) : raw;
       const x = getX(i);
       const y = getY(val);
       return i === 0 ? `M ${x} ${y}` : `${acc} L ${x} ${y}`;
     }, '');
-  }, [visiblePoints, selectedMetric, yMin, yRange]);
+  }, [visiblePoints, selectedMetric, yMin, yRange, chartWidth]);
 
   // Area fill under path
   const areaD = useMemo(() => {
@@ -266,623 +253,331 @@ export function HistoryPage() {
     resolution: computedBucket,
   });
 
-  return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Top Header & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Activity className="h-5 w-5 text-primary" />
-            Historical Telemetry & Demand Profiling
-          </h1>
-          <p className="text-xs text-muted-foreground font-mono mt-0.5">
-            TimescaleDB Continuous Aggregates · Rollups & Energy Profiles (Sri Lanka CEB Grid)
-          </p>
-        </div>
+  return <div className="space-y-6">
 
-        <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="text-headline-lg-mobile sm:text-headline-lg">History</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Explore recorded measurements and energy use.</p>
+      </div>
+      <div className="flex gap-3">
+        <Button variant="outline" onClick={() => refetch()}>Refresh</Button>
+        <a
+          href={csvDownloadUrl}
+          download
+          className="inline-flex min-h-touch items-center rounded border border-border-control px-4 py-2 text-sm hover:bg-surface-hover">Export CSV</a>
+      </div>
+    </div>
+
+    <Card className="space-y-5">
+      <div className="flex flex-wrap gap-5">
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Range</legend>
+          <SegmentedControl
+            label="History range"
+            value={preset}
+            onChange={setPreset}
+            options={(['6h', '24h', '7d', '30d', 'custom'] as PresetRange[]).map(value => ({ value, label: value === 'custom' ? 'Custom' : value }))} />
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Resolution</legend>
+          <SegmentedControl
+            label="History resolution"
+            value={bucketSetting}
+            onChange={setBucketSetting}
+            options={(['auto', '1m', '5m', '1h', '1d'] as BucketResolution[]).map(value => ({ value, label: value === 'auto' ? 'Auto (' + computedBucket + ')' : value }))} />
+        </fieldset>
+      </div>
+      {preset === 'custom' && <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="From">{props => <Input {...props} type="datetime-local" value={customFrom} onChange={e => setCustomFrom(e.target.value)} />}</Field>
+        <Field label="To">{props => <Input {...props} type="datetime-local" value={customTo} onChange={e => setCustomTo(e.target.value)} />}</Field>
+      </div>}
+
+      <fieldset className="border-t border-border pt-4">
+        <legend className="text-sm font-medium">Measurement</legend>
+        <div className="mt-2 flex flex-wrap gap-2">{METRICS.map(m => <Button
+          key={m.key}
+          variant="outline"
+          aria-pressed={selectedMetric === m.key}
+          onClick={() => setSelectedMetric(m.key)}
+          className={selectedMetric === m.key ? 'border-foreground bg-surface-hover' : ''}>{m.label}</Button>)}</div>
+      </fieldset>
+
+    </Card>
+
+    <Card className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-headline-md">{activeMetricMeta.label}</h2>
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">Resolution: {computedBucket} · {visiblePoints.length} of {rawPoints.length} points</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs text-muted-foreground">Zoom: {Math.pow(2, zoomLevel)}×</span>
           <Button
             variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            className="font-mono text-xs gap-1.5"
-            title="Refresh interval data"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Sync
+            size="icon"
+            aria-label="Zoom in time axis"
+            onClick={() => setZoomLevel(z => Math.min(z + 1, 3))}
+            disabled={zoomLevel >= 3}>
+            <ZoomIn aria-hidden="true" className="h-4 w-4" />
           </Button>
-          <a href={csvDownloadUrl} download>
-            <Button variant="primary" size="sm" className="font-mono text-xs gap-1.5">
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
-            </Button>
-          </a>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Zoom out"
+            onClick={() => { setZoomLevel(z => Math.max(z - 1, 0)); if (zoomLevel <= 1) setPanOffset(0); }}
+            disabled={zoomLevel === 0}>
+            <ZoomOut aria-hidden="true" className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Reset zoom"
+            onClick={() => { setZoomLevel(0); setPanOffset(0); }}
+            disabled={zoomLevel === 0 && panOffset === 0}>
+            <RotateCcw aria-hidden="true" className="h-4 w-4" />
+          </Button>
         </div>
       </div>
 
-      {/* Control Bar: Date Range Picker, Bucket Resolution & Metrics */}
-      <Card className="p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Preset range tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-mono text-muted-foreground uppercase mr-1">Range:</span>
-            {(['6h', '24h', '7d', '30d', 'custom'] as PresetRange[]).map((r) => (
-              <button
-                key={r}
-                onClick={() => setPreset(r)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-colors ${
-                  preset === r
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-surface-elevated text-muted-foreground hover:text-foreground border border-border'
-                }`}
-              >
-                {r === 'custom' ? 'Custom...' : r.toUpperCase()}
-              </button>
-            ))}
-          </div>
+      <dl className="grid grid-cols-2 gap-4 border-y border-border py-4 sm:grid-cols-4">{[['Minimum', activeMetricMeta.formatter(stats.min)], ['Average', activeMetricMeta.formatter(stats.avg)], ['Maximum', activeMetricMeta.formatter(stats.max)], ['Energy in window', formatActiveEnergy(stats.totalKwh)]].map(([label, value]) => <div key={label}>
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="mt-2 text-sm tabular-nums">{visiblePoints.length ? value : '—'}</dd>
+      </div>)}</dl>
+      {isLoading ? <Skeleton className="h-60" /> : isError || visiblePoints.length === 0 ? <EmptyState
+        title={isError ? 'History unavailable' : 'No interval data'}
+        description={isError ? 'Could not load measurements. Try refreshing.' : 'No readings were recorded in the selected period.'} /> : <div ref={chartRef} className="min-w-0">
 
-          {/* Bucket Resolution */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-muted-foreground uppercase">Bucket:</span>
-            <div className="flex rounded-lg bg-surface-elevated border border-border p-0.5 text-xs font-mono">
-              {(['auto', '1m', '5m', '1h', '1d'] as BucketResolution[]).map((b) => (
-                <button
-                  key={b}
-                  onClick={() => setBucketSetting(b)}
-                  className={`px-2.5 py-1 rounded-md transition-colors ${
-                    bucketSetting === b
-                      ? 'bg-primary text-white font-semibold shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {b.toUpperCase()} {b === 'auto' ? `(${computedBucket})` : ''}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <svg
+          role="img"
+          aria-label={activeMetricMeta.label + " history in " + activeMetricMeta.unit}
+          viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+          className="w-full h-60 overflow-visible"
+          onMouseLeave={() => setHoverIndex(null)}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const mouseX = ((e.clientX - rect.left) / rect.width) * chartWidth;
+            const relX = mouseX - padding.left;
+            if (relX >= 0 && relX <= innerWidth && visiblePoints.length > 1) {
+              const idx = Math.round((relX / innerWidth) * (visiblePoints.length - 1));
+              setHoverIndex(Math.max(0, Math.min(idx, visiblePoints.length - 1)));
+            }
+          }}
+        >
 
-        {/* Custom Date Pickers when 'custom' is active */}
-        {preset === 'custom' && (
-          <div className="pt-2 border-t border-border flex flex-wrap items-center gap-4 text-xs font-mono">
-            <div className="flex items-center gap-2">
-              <span className="text-muted-foreground">From:</span>
-              <input
-                type="datetime-local"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="bg-surface border border-border rounded px-2.5 py-1 text-foreground"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-muted-foreground">To:</span>
-              <input
-                type="datetime-local"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="bg-surface border border-border rounded px-2.5 py-1 text-foreground"
-              />
-            </div>
-          </div>
-        )}
 
-        {/* Metric Selector Chips */}
-        <div className="pt-2 border-t border-border flex flex-wrap items-center gap-2">
-          <span className="text-xs font-mono text-muted-foreground uppercase mr-1">Parameter:</span>
-          {METRICS.map((m) => {
-            const isSelected = selectedMetric === m.key;
+
+          <text x={padding.left} y={12} fill="rgb(var(--color-fg-muted))" fontSize="12">{activeMetricMeta.unit}</text>{/* Grid Lines */}
+          {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
+            const y = padding.top + innerHeight * pct;
+            const labelVal = yMax - pct * yRange;
             return (
-              <button
-                key={m.key}
-                onClick={() => setSelectedMetric(m.key)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
-                  isSelected
-                    ? 'border font-bold shadow-sm'
-                    : 'bg-surface-elevated border border-border text-muted-foreground hover:text-foreground'
-                }`}
-                style={
-                  isSelected
-                    ? {
-                        backgroundColor: `${m.color}15`,
-                        borderColor: m.color,
-                        color: m.color,
-                      }
-                    : {}
-                }
-              >
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: m.color }}
+              <g key={pct}>
+
+                <line
+                  x1={padding.left}
+                  y1={y}
+                  x2={padding.left + innerWidth}
+                  y2={y}
+                  stroke="rgb(var(--color-border))"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
                 />
-                <span>{m.label}</span>
-                <span className="text-[10px] opacity-75">({m.symbol})</span>
-              </button>
+
+                <text
+                  x={padding.left - 8}
+                  y={y + 3}
+                  fill="rgb(var(--color-fg-muted))"
+                  fontSize="12"
+                  fontFamily="Inter, sans-serif"
+                  textAnchor="end"
+                >
+                  {labelVal.toFixed(selectedMetric === 'powerFactorAvg' ? 2 : 1)}
+                </text>
+
+              </g>
             );
           })}
-        </div>
-      </Card>
 
-      {/* Main Interactive Zoomable Chart Section */}
-      <Card className="p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
-          <div>
-            <CardTitle className="text-base flex items-center gap-2 font-mono">
-              <span style={{ color: activeMetricMeta.color }}>●</span>
-              {activeMetricMeta.label} ({activeMetricMeta.unit}) Time-Series
-            </CardTitle>
-            <p className="text-xs font-mono text-muted-foreground mt-0.5">
-              Resolution: {computedBucket} · Points displayed: {visiblePoints.length} of {rawPoints.length}
-            </p>
-          </div>
+          {/* CEB Statutory Reference Lines for Voltage */}
+          {selectedMetric === 'vRmsAvg' && (
+            <>
+              {/* Nominal 230 V */}
 
-          {/* Zoom & Inspection Controls */}
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <span className="text-muted-foreground mr-1">Zoom: {Math.pow(2, zoomLevel)}x</span>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setZoomLevel((z) => Math.min(z + 1, 3))}
-              disabled={zoomLevel >= 3}
-              title="Zoom in time axis"
-            >
-              <ZoomIn className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => {
-                setZoomLevel((z) => Math.max(z - 1, 0));
-                if (zoomLevel <= 1) setPanOffset(0);
-              }}
-              disabled={zoomLevel === 0}
-              title="Zoom out"
-            >
-              <ZoomOut className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => {
-                setZoomLevel(0);
-                setPanOffset(0);
-              }}
-              disabled={zoomLevel === 0 && panOffset === 0}
-              title="Reset Zoom"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Statistical Summary Ribbon */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-surface-elevated/40 p-3 rounded-lg border border-border font-mono text-xs">
-          <div>
-            <div className="text-[10px] uppercase text-muted-foreground">Minimum</div>
-            <div className="text-sm font-bold text-foreground">
-              {activeMetricMeta.formatter(stats.min)}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10px] uppercase text-muted-foreground">Average</div>
-            <div className="text-sm font-bold" style={{ color: activeMetricMeta.color }}>
-              {activeMetricMeta.formatter(stats.avg)}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10px] uppercase text-muted-foreground">Maximum</div>
-            <div className="text-sm font-bold text-foreground">
-              {activeMetricMeta.formatter(stats.max)}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10px] uppercase text-muted-foreground">Energy in Window</div>
-            <div className="text-sm font-bold text-emerald-neon">
-              {formatActiveEnergy(stats.totalKwh)}
-            </div>
-          </div>
-        </div>
-
-        {/* SVG Time-Series Chart */}
-        {isLoading ? (
-          <Skeleton className="h-64 w-full rounded-xl" />
-        ) : isError || visiblePoints.length === 0 ? (
-          <EmptyState
-            icon={<TrendingUp className="h-8 w-8 text-primary" />}
-            title="No Interval Data Points"
-            description="No telemetry readings recorded for this device in the requested timeframe."
-          />
-        ) : (
-          <div className="relative overflow-hidden select-none bg-[#070A0F] rounded-xl border border-border p-2">
-            <svg
-              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-              className="w-full h-64 overflow-visible"
-              onMouseLeave={() => setHoverIndex(null)}
-              onMouseMove={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const mouseX = ((e.clientX - rect.left) / rect.width) * chartWidth;
-                const relX = mouseX - padding.left;
-                if (relX >= 0 && relX <= innerWidth && visiblePoints.length > 1) {
-                  const idx = Math.round((relX / innerWidth) * (visiblePoints.length - 1));
-                  setHoverIndex(Math.max(0, Math.min(idx, visiblePoints.length - 1)));
-                }
-              }}
-            >
-              <defs>
-                <linearGradient id="metricGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={activeMetricMeta.color} stopOpacity="0.3" />
-                  <stop offset="100%" stopColor={activeMetricMeta.color} stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-
-              {/* Grid Lines */}
-              {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
-                const y = padding.top + innerHeight * pct;
-                const labelVal = yMax - pct * yRange;
-                return (
-                  <g key={pct}>
-                    <line
-                      x1={padding.left}
-                      y1={y}
-                      x2={padding.left + innerWidth}
-                      y2={y}
-                      stroke="#1E293B"
-                      strokeWidth="1"
-                      strokeDasharray="4 4"
-                    />
-                    <text
-                      x={padding.left - 8}
-                      y={y + 3}
-                      fill="#64748B"
-                      fontSize="9"
-                      fontFamily="monospace"
-                      textAnchor="end"
-                    >
-                      {labelVal.toFixed(selectedMetric === 'powerFactorAvg' ? 2 : 1)}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* CEB Statutory Reference Lines for Voltage */}
-              {selectedMetric === 'vRmsAvg' && (
-                <>
-                  {/* Nominal 230 V */}
-                  <line
-                    x1={padding.left}
-                    y1={getY(230)}
-                    x2={padding.left + innerWidth}
-                    y2={getY(230)}
-                    stroke="#00E5FF"
-                    strokeWidth="1"
-                    strokeDasharray="2 2"
-                  />
-                  {/* 216.2 V Sag Limit */}
-                  {216.2 >= yMin && 216.2 <= yMax && (
-                    <line
-                      x1={padding.left}
-                      y1={getY(216.2)}
-                      x2={padding.left + innerWidth}
-                      y2={getY(216.2)}
-                      stroke="#FF1744"
-                      strokeWidth="1"
-                      strokeDasharray="4 2"
-                    />
-                  )}
-                  {/* 243.8 V Surge Limit */}
-                  {243.8 >= yMin && 243.8 <= yMax && (
-                    <line
-                      x1={padding.left}
-                      y1={getY(243.8)}
-                      x2={padding.left + innerWidth}
-                      y2={getY(243.8)}
-                      stroke="#FF1744"
-                      strokeWidth="1"
-                      strokeDasharray="4 2"
-                    />
-                  )}
-                </>
+              <line
+                x1={padding.left}
+                y1={getY(230)}
+                x2={padding.left + innerWidth}
+                y2={getY(230)}
+                stroke="rgb(var(--color-fg-muted))"
+                strokeWidth="1"
+                strokeDasharray="2 2"
+              />
+              {/* 216.2 V Sag Limit */}
+              {216.2 >= yMin && 216.2 <= yMax && (
+                <line
+                  x1={padding.left}
+                  y1={getY(216.2)}
+                  x2={padding.left + innerWidth}
+                  y2={getY(216.2)}
+                  stroke="rgb(var(--color-danger))"
+                  strokeWidth="1"
+                  strokeDasharray="4 2"
+                />
               )}
-
-              {/* Area fill */}
-              {areaD && <path d={areaD} fill="url(#metricGradient)" />}
-
-              {/* Trend Polyline */}
-              {pathD && (
-                <path
-                  d={pathD}
-                  fill="none"
-                  stroke={activeMetricMeta.color}
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+              {/* 243.8 V Surge Limit */}
+              {243.8 >= yMin && 243.8 <= yMax && (
+                <line
+                  x1={padding.left}
+                  y1={getY(243.8)}
+                  x2={padding.left + innerWidth}
+                  y2={getY(243.8)}
+                  stroke="rgb(var(--color-danger))"
+                  strokeWidth="1"
+                  strokeDasharray="4 2"
                 />
               )}
 
-              {/* Hover Crosshair & Tooltip */}
-              {hoverIndex !== null && visiblePoints[hoverIndex] && (
-                <g>
-                  <line
-                    x1={getX(hoverIndex)}
-                    y1={padding.top}
-                    x2={getX(hoverIndex)}
-                    y2={padding.top + innerHeight}
-                    stroke="#FFFFFF"
-                    strokeWidth="1"
-                    strokeDasharray="3 3"
-                    opacity="0.6"
-                  />
-                  <circle
-                    cx={getX(hoverIndex)}
-                    cy={getY((visiblePoints[hoverIndex][selectedMetric] as number) ?? stats.avg)}
-                    r="5"
-                    fill={activeMetricMeta.color}
-                    stroke="#FFFFFF"
-                    strokeWidth="2"
-                  />
-                </g>
-              )}
+            </>
+          )}
 
-              {/* Time axis labels */}
-              {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
-                const idx = Math.floor(pct * (visiblePoints.length - 1));
-                const pt = visiblePoints[idx];
-                if (!pt) return null;
-                const d = new Date(pt.bucketTime);
-                const timeStr = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
-                return (
-                  <text
-                    key={pct}
-                    x={getX(idx)}
-                    y={chartHeight - 8}
-                    fill="#64748B"
-                    fontSize="9"
-                    fontFamily="monospace"
-                    textAnchor="middle"
-                  >
-                    {timeStr}
-                  </text>
-                );
-              })}
-            </svg>
+          {/* Area fill */}
 
-            {/* Hover Floating Details */}
-            {hoverIndex !== null && visiblePoints[hoverIndex] && (
-              <div
-                className="absolute top-4 right-4 bg-surface-elevated/95 border border-border p-2.5 rounded-lg shadow-xl font-mono text-xs pointer-events-none z-10"
+
+          {/* Trend Polyline */}
+          {pathD && (
+            <path
+              d={pathD}
+              fill="none"
+              stroke={activeMetricMeta.color}
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+
+          {/* Hover Crosshair & Tooltip */}
+          {hoverIndex !== null && visiblePoints[hoverIndex] && (
+            <g>
+
+              <line
+                x1={getX(hoverIndex)}
+                y1={padding.top}
+                x2={getX(hoverIndex)}
+                y2={padding.top + innerHeight}
+                stroke="rgb(var(--color-fg))"
+                strokeWidth="1"
+                strokeDasharray="3 3"
+                opacity="0.6"
+              />
+
+              <circle
+                cx={getX(hoverIndex)}
+                cy={getY(selectedMetric === 'reactivePowerVarAvg' ? Math.abs(visiblePoints[hoverIndex][selectedMetric] ?? stats.avg) : (visiblePoints[hoverIndex][selectedMetric] as number) ?? stats.avg)}
+                r="5"
+                fill={activeMetricMeta.color}
+                stroke="rgb(var(--color-fg))"
+                strokeWidth="2"
+              />
+
+            </g>
+          )}
+
+          {/* Time axis labels */}
+          {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
+            const idx = Math.floor(pct * (visiblePoints.length - 1));
+            const pt = visiblePoints[idx];
+            if (!pt) return null;
+            const d = new Date(pt.bucketTime);
+            const timeStr = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+            return (
+              <text
+                key={pct}
+                x={getX(idx)}
+                y={chartHeight - 8}
+                fill="rgb(var(--color-fg-muted))"
+                fontSize="12"
+                fontFamily="Inter, sans-serif"
+                textAnchor="middle"
               >
-                <div className="text-[10px] text-muted-foreground">
-                  {new Date(visiblePoints[hoverIndex].bucketTime).toLocaleString()}
-                </div>
-                <div className="text-sm font-bold mt-1" style={{ color: activeMetricMeta.color }}>
-                  {activeMetricMeta.formatter(
-                    (visiblePoints[hoverIndex][selectedMetric] as number) ?? 0
-                  )}
-                </div>
-                <div className="text-[10px] text-muted-foreground mt-0.5 flex gap-2">
-                  <span>P: {visiblePoints[hoverIndex].activePowerWAvg?.toFixed(0) ?? '--'} W</span>
-                  <span>V: {visiblePoints[hoverIndex].vRmsAvg?.toFixed(1) ?? '--'} V</span>
-                  <span>PF: {visiblePoints[hoverIndex].powerFactorAvg?.toFixed(2) ?? '--'}</span>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
+                {timeStr}
+              </text>
+            );
+          })}
 
-      {/* Energy Summary & Dual Bar Charts Section */}
-      <Card className="p-5 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-          <div>
-            <CardTitle className="text-base flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-emerald-neon" />
-              Energy Consumption & Billing Profile (CEB)
-            </CardTitle>
-            <p className="text-xs font-mono text-muted-foreground mt-0.5">
-              Active Energy (kWh) vs Reactive Surcharge (kVArh) with tariff estimations
-            </p>
-          </div>
+        </svg>
 
-          {/* Period Selector: Day / Week / Month */}
-          <div className="flex rounded-lg bg-surface-elevated border border-border p-0.5 text-xs font-mono">
-            {(['day', 'week', 'month'] as const).map((p) => (
-              <button
-                key={p}
-                onClick={() => setSummaryPeriod(p)}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                  summaryPeriod === p
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {p === 'day' ? 'DAILY' : p === 'week' ? 'WEEKLY' : 'MONTHLY'}
-              </button>
-            ))}
-          </div>
-        </div>
+        <div className="mt-4 min-h-12 border-t border-border pt-3 text-xs text-muted-foreground tabular-nums">{hoverIndex !== null && visiblePoints[hoverIndex] ? <>
+          <time>{new Date(visiblePoints[hoverIndex].bucketTime).toLocaleString()}</time>
+          <span className="ml-3 text-foreground">{activeMetricMeta.formatter((visiblePoints[hoverIndex][selectedMetric] as number) ?? 0)}</span>
+        </> : 'Point details appear here when you inspect the chart. All values are also in the table below.'}</div>
 
-        {/* 4 Summary Stat Cards */}
-        {loadingSummary ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="p-3.5 rounded-xl bg-surface-elevated/40 border border-border font-mono">
-              <div className="text-[10px] text-muted-foreground uppercase font-bold">
-                Active Energy Consumed
-              </div>
-              <div className="text-xl font-black text-primary mt-1">
-                {formatActiveEnergy(energySummary?.activeEnergyKwh || 0)}
-              </div>
-              <div className="text-[10px] text-muted-foreground mt-1">
-                Measured via cumulative Riemann integral
-              </div>
-            </div>
+      </div>}
 
-            <div className="p-3.5 rounded-xl bg-surface-elevated/40 border border-border font-mono">
-              <div className="text-[10px] text-muted-foreground uppercase font-bold">
-                Reactive Energy
-              </div>
-              <div className="text-xl font-black text-amber-400 mt-1">
-                {(energySummary?.reactiveEnergyKvarh || 0).toFixed(4)} kVArh
-              </div>
-              <div className="text-[10px] text-muted-foreground mt-1">
-                Quadrature reactive power integral
-              </div>
-            </div>
+    </Card>
 
-            <div className="p-3.5 rounded-xl bg-surface-elevated/40 border border-border font-mono">
-              <div className="text-[10px] text-muted-foreground uppercase font-bold">
-                Peak Demand
-              </div>
-              <div className="text-xl font-black text-crimson-alert mt-1">
-                {formatActivePower(energySummary?.peakPowerW || 0)}
-              </div>
-              <div className="text-[10px] text-muted-foreground mt-1">
-                Max ceiling: {SRI_LANKA_GRID_LIMITS.maxOutletContinuousPowerW} W
-              </div>
-            </div>
+    <Card>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-headline-md">Energy summary</h2>
+        <SegmentedControl
+          label="Summary period"
+          value={summaryPeriod}
+          onChange={setSummaryPeriod}
+          options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} />
+      </div>{loadingSummary ? <Skeleton className="h-24" /> : <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">{[['Active energy', energySummary ? formatActiveEnergy(energySummary.activeEnergyKwh) : '—'], ['Reactive energy', energySummary ? energySummary.reactiveEnergyKvarh.toFixed(4) + ' kvarh' : '—'], ['Peak demand', energySummary ? formatActivePower(energySummary.peakPowerW) : '—'], ['Estimated cost', energySummary ? formatCurrencyLkr(energySummary.estimatedCostLkr) : '—']].map(([label, value]) => <div key={label}>
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="mt-2 text-lg font-light tabular-nums">{value}</dd>
+      </div>)}</dl>}
 
-            <div className="p-3.5 rounded-xl bg-surface-elevated/40 border border-border font-mono">
-              <div className="text-[10px] text-muted-foreground uppercase font-bold">
-                Estimated CEB Bill
-              </div>
-              <div className="text-xl font-black text-emerald-neon mt-1">
-                {formatCurrencyLkr(energySummary?.estimatedCostLkr || 0)}
-              </div>
-              <div className="text-[10px] text-muted-foreground mt-1">
-                Based on Rs 50.00 / kWh tariff
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Dual Energy Bar Charts Comparison */}
-        <div className="space-y-3 pt-2">
-          <div className="flex items-center justify-between text-xs font-mono">
-            <span className="font-bold text-foreground">Interval Energy Distribution</span>
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5 text-primary">
-                <span className="w-2.5 h-2.5 rounded bg-primary" /> Active Energy (kWh)
-              </span>
-              <span className="flex items-center gap-1.5 text-amber-400">
-                <span className="w-2.5 h-2.5 rounded bg-amber-400" /> Reactive Energy (kVArh)
-              </span>
-            </div>
-          </div>
-
-          {/* Bar Chart Visualization */}
-          <div className="grid grid-cols-7 sm:grid-cols-12 gap-2 h-44 bg-[#070A0F] rounded-xl border border-border p-4 items-end">
-            {visiblePoints.slice(-12).map((pt, i) => {
-              const activeKwh = pt.energyConsumedKwh || 0.05;
-              const reactiveKvarh = pt.reactiveEnergyKvarh || 0.01;
-              const maxVal = Math.max(
-                ...visiblePoints.slice(-12).map((p) => p.energyConsumedKwh || 0.1),
-                0.2
-              );
-
-              const activeHeightPct = Math.min(100, Math.max(10, (activeKwh / maxVal) * 100));
-              const reactiveHeightPct = Math.min(100, Math.max(6, (reactiveKvarh / maxVal) * 100));
-              const time = new Date(pt.bucketTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-              return (
-                <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full justify-end group">
-                  <div className="w-full flex items-end justify-center gap-1 h-32">
-                    {/* Active Bar */}
-                    <div
-                      style={{ height: `${activeHeightPct}%` }}
-                      className="w-1/2 max-w-[14px] bg-primary rounded-t transition-all group-hover:brightness-125"
-                      title={`Active: ${activeKwh.toFixed(3)} kWh`}
-                    />
-                    {/* Reactive Bar */}
-                    <div
-                      style={{ height: `${reactiveHeightPct}%` }}
-                      className="w-1/2 max-w-[14px] bg-amber-400/80 rounded-t transition-all group-hover:brightness-125"
-                      title={`Reactive: ${reactiveKvarh.toFixed(3)} kVArh`}
-                    />
-                  </div>
-                  <span className="text-[9px] font-mono text-muted-foreground truncate w-full text-center">
-                    {time}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </Card>
-
-      {/* Interval Table View */}
-      <Card className="p-0 overflow-hidden">
-        <CardHeader className="p-5 border-b border-border flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base font-mono">Interval Telemetry Log Records</CardTitle>
-            <p className="text-xs text-muted-foreground font-mono mt-0.5">
-              Showing {rawPoints.length} aggregate intervals recorded in TimescaleDB
-            </p>
-          </div>
-          <a href={csvDownloadUrl} download>
-            <Button variant="outline" size="sm" className="font-mono text-xs gap-1">
-              <Download className="h-3.5 w-3.5" />
-              Download Table
-            </Button>
-          </a>
-        </CardHeader>
-
-        <div className="overflow-x-auto max-h-[380px]">
-          <table className="w-full text-left font-mono text-xs">
-            <thead className="bg-surface-elevated text-muted-foreground uppercase text-[10px] sticky top-0 border-b border-border">
+      <div className="mt-6 border-t border-border pt-5">
+        <h3 className="mb-3 text-sm font-medium">Energy per interval</h3>
+        <div className="overflow-x-auto" role="region" aria-label="Recent interval energy" tabIndex={0}>
+          <table className="vf-table">
+            <caption className="sr-only">Last 12 displayed intervals</caption>
+            <thead>
               <tr>
-                <th className="py-3 px-4">Timestamp</th>
-                <th className="py-3 px-4">Vrms Avg (V)</th>
-                <th className="py-3 px-4">Irms Max (A)</th>
-                <th className="py-3 px-4">Active Power (W)</th>
-                <th className="py-3 px-4">Reactive (var)</th>
-                <th className="py-3 px-4">PF Avg</th>
-                <th className="py-3 px-4">Energy (kWh)</th>
+                <th scope="col">Interval</th>
+                <th scope="col" className="text-right">Active (kWh)</th>
+                <th scope="col" className="text-right">Reactive (kvarh)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
-              {rawPoints.slice(0, 100).map((pt, idx) => {
-                const isSag = (pt.vRmsAvg || 230) < 207;
-                const isSurge = (pt.vRmsAvg || 230) > 253;
-
-                return (
-                  <tr key={idx} className="hover:bg-surface-elevated/40 transition-colors">
-                    <td className="py-2 px-4 text-muted-foreground">
-                      {new Date(pt.bucketTime).toLocaleString()}
-                    </td>
-                    <td
-                      className={`py-2 px-4 font-bold ${
-                        isSag || isSurge ? 'text-crimson-alert' : 'text-cyan-electric'
-                      }`}
-                    >
-                      {pt.vRmsAvg?.toFixed(2) ?? '--'}
-                    </td>
-                    <td className="py-2 px-4 text-emerald-neon">
-                      {pt.iRmsMax?.toFixed(3) ?? pt.iRmsAvg?.toFixed(3) ?? '--'}
-                    </td>
-                    <td className="py-2 px-4 font-bold text-foreground">
-                      {pt.activePowerWAvg?.toFixed(1) ?? '--'}
-                    </td>
-                    <td className="py-2 px-4 text-amber-400">
-                      {pt.reactivePowerVarAvg?.toFixed(1) ?? '--'}
-                    </td>
-                    <td className="py-2 px-4 text-muted-foreground">
-                      {pt.powerFactorAvg?.toFixed(3) ?? '--'}
-                    </td>
-                    <td className="py-2 px-4 text-primary font-semibold">
-                      {pt.energyConsumedKwh?.toFixed(4) ?? '--'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
+            <tbody>{visiblePoints.slice(-12).map((point, index) => <tr key={index}>
+              <td>{new Date(point.bucketTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+              <td className="text-right">{point.energyConsumedKwh?.toFixed(4) ?? '—'}</td>
+              <td className="text-right">{point.reactiveEnergyKvarh?.toFixed(4) ?? '—'}</td>
+            </tr>)}</tbody>
           </table>
         </div>
-      </Card>
-    </div>
-  );
+      </div>
+
+    </Card>
+
+    <Card>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-headline-md">Interval readings</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{rawPoints.length} aggregate intervals · First 100 shown</p>
+        </div>
+        <a href={csvDownloadUrl} download className="inline-flex min-h-touch items-center text-accent-foreground underline">Download table</a>
+      </div>
+      <div className="max-h-[380px] overflow-auto" role="region" aria-label="Interval readings" tabIndex={0}>
+        <table className="vf-table">
+          <caption className="sr-only">Recorded interval readings</caption>
+          <thead>
+            <tr>{['Timestamp', 'Voltage (V)', 'Max current (A)', 'Active power (W)', 'Reactive magnitude (var)', 'Power factor', 'Energy (kWh)'].map((label, index) => <th key={label} scope="col" className={index ? 'text-right' : ''}>{label}</th>)}</tr>
+          </thead>
+          <tbody>{rawPoints.slice(0, 100).map((point, index) => <tr key={index}>
+            <td className="whitespace-nowrap">{new Date(point.bucketTime).toLocaleString()}</td>
+            <td className="text-right">{point.vRmsAvg?.toFixed(2) ?? '—'}</td>
+            <td className="text-right">{point.iRmsMax?.toFixed(3) ?? point.iRmsAvg?.toFixed(3) ?? '—'}</td>
+            <td className="text-right">{point.activePowerWAvg?.toFixed(1) ?? '—'}</td>
+            <td className="text-right">{point.reactivePowerVarAvg != null ? Math.abs(point.reactivePowerVarAvg).toFixed(1) : '—'}</td>
+            <td className="text-right">{point.powerFactorAvg?.toFixed(3) ?? '—'}</td>
+            <td className="text-right">{point.energyConsumedKwh?.toFixed(4) ?? '—'}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </Card>
+
+  </div>;
 }

@@ -1,3 +1,4 @@
+import { Banner } from '../ui/Banner';
 import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, RelayControlResult } from '../../lib/api';
@@ -5,9 +6,9 @@ import { useDevice } from '../../context/DeviceContext';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { formatRelayError } from '../../lib/relayErrors';
 import { RelayConfirmationModal } from './RelayConfirmationModal';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
-import { AlertCircle, CheckCircle2, Clock, Loader2, Power, ShieldAlert, Zap } from 'lucide-react';
+
 
 interface RelayControlCardProps {
   className?: string;
@@ -25,16 +26,14 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
 
   // STATE SOURCE OF TRUTH:
   // Strictly from the device's own telemetry / relay_state reports, NEVER from click!
-  const isRelayOn =
-    wsRelayState === 'ON' ||
-    reading?.relayState === 'ON' ||
-    (wsRelayState === null && !reading && activeDevice?.relayState === 'ON');
-
-  const currentDisplayState: 'ON' | 'OFF' = isRelayOn ? 'ON' : 'OFF';
+  const matchingReading = reading?.deviceId.toLowerCase() === activeDeviceId.toLowerCase() ? reading : null;
+  const previousDeviceFrame = reading && !matchingReading;
+  const reportedState = activeDevice ? (previousDeviceFrame ? activeDevice.relayState : wsRelayState ?? matchingReading?.relayState ?? activeDevice.relayState) : null;
+  const currentDisplayState = reportedState === 'ON' ? 'ON' : reportedState === 'OFF' ? 'OFF' : null;
 
   // Disabled checks
   const isOffline = !isDeviceOnline || connectionStatus === 'DEVICE_OFFLINE';
-  const hasNoData = !reading || connectionStatus === 'NO_DATA';
+  const hasNoData = !matchingReading || connectionStatus === 'NO_DATA';
   const isApproved = hasApprovedDevice && (!activeDevice?.memberStatus || activeDevice.memberStatus === 'approved');
 
   const mutation = useMutation({
@@ -96,160 +95,68 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
     disabledReason = 'A relay command is currently in flight';
   }
 
-  return (
-    <>
-      <Card className={`p-0 overflow-hidden border-[#263044] bg-[#141923] shadow-sm ${className}`}>
-        <CardHeader className="p-5 border-b border-[#263044] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className={`p-3 rounded-xl border transition-colors ${
-                currentDisplayState === 'ON'
-                  ? 'bg-primary/10 border-primary/30 text-primary shadow-glow'
-                  : 'bg-[#1C2333] border-[#263044] text-[#9CA3AF]'
-              }`}
-            >
-              <Power className="h-6 w-6" />
-            </div>
-            <div>
-              <CardTitle className="text-base font-bold text-[#F1F5F9]">
-                16A Bistable Latching Relay
-              </CardTitle>
-              <p className="text-xs font-mono text-[#9CA3AF] mt-0.5">
-                Physical wall outlet load cutoff & remote actuation
-              </p>
-            </div>
-          </div>
+  return <>
 
-          {/* Live Reported State Pill */}
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono text-[#9CA3AF] uppercase">Live Hardware State:</span>
-            <span
-              className={`px-3 py-1 rounded-xl text-xs font-bold font-mono border flex items-center gap-1.5 ${
-                currentDisplayState === 'ON'
-                  ? 'bg-emerald-neon/15 text-emerald-neon border-emerald-neon/30'
-                  : 'bg-[#1C2333] text-[#9CA3AF] border-[#263044]'
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  currentDisplayState === 'ON' ? 'bg-emerald-neon animate-pulse' : 'bg-[#9CA3AF]'
-                }`}
-              />
-              {currentDisplayState === 'ON' ? 'ENERGIZED (ON)' : 'ISOLATED (OFF)'}
-            </span>
-          </div>
-        </CardHeader>
+    <Card className={className}>
 
-        <div className="p-5 space-y-4">
-          {/* Main Controls Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#1C2333]/60 border border-[#263044]">
-            <div className="space-y-1">
-              <span className="text-xs font-bold text-[#F1F5F9] font-sans">
-                {currentDisplayState === 'ON'
-                  ? 'Outlet is Energized (16A Circuit Closed)'
-                  : 'Outlet is Powered Off (16A Circuit Open)'}
-              </span>
-              <p className="text-xs font-mono text-[#9CA3AF] leading-relaxed">
-                {currentDisplayState === 'ON'
-                  ? 'Mains power is actively delivered to the appliance. Cut power immediately if equipment is overheating.'
-                  : 'Load circuit is safely cut off. Remote actuation requires safety confirmation before reconnecting power.'}
-              </p>
-              {disabledReason && (
-                <p className="text-[11px] font-mono text-amber-400 flex items-center gap-1 pt-1">
-                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-                  <span>Control locked: {disabledReason}</span>
-                </p>
-              )}
-            </div>
-
-            {/* Toggle Action Buttons */}
-            <div className="flex items-center gap-2 shrink-0">
-              {currentDisplayState === 'ON' ? (
-                <Button
-                  variant="outline"
-                  onClick={() => handleRequestToggle('OFF')}
-                  disabled={isControlDisabled}
-                  className="font-mono text-xs px-4 py-2 bg-crimson-alert/15 text-crimson-alert border-crimson-alert/30 hover:bg-crimson-alert/25 transition-all gap-2"
-                >
-                  {isPending ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Switching OFF...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Power className="h-3.5 w-3.5" />
-                      <span>Switch OFF</span>
-                    </>
-                  )}
-                </Button>
-              ) : (
-                <Button
-                  variant="primary"
-                  onClick={() => handleRequestToggle('ON')}
-                  disabled={isControlDisabled}
-                  className="font-mono text-xs px-4 py-2 transition-all gap-2"
-                >
-                  {isPending ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Switching ON...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Zap className="h-3.5 w-3.5" />
-                      <span>Switch ON</span>
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Success / Latency Confirmation Banner */}
-          {latencyNotice && (
-            <div className="p-3.5 rounded-xl bg-emerald-neon/10 border border-emerald-neon/30 text-emerald-neon flex items-center justify-between animate-fade-in text-xs font-mono">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-neon" />
-                <span>Relay actuation confirmed by device: <strong className="tabular-nums font-bold">{latencyNotice}</strong></span>
-              </div>
-              <button
-                onClick={() => setLatencyNotice(null)}
-                className="text-xs opacity-70 hover:opacity-100"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-
-          {/* Non-alarming Error Banner */}
-          {errorMessage && (
-            <div className="p-3.5 rounded-xl bg-crimson-alert/15 border border-crimson-alert/30 text-crimson-alert flex items-center justify-between animate-fade-in text-xs font-mono">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{errorMessage}</span>
-              </div>
-              <button
-                onClick={() => setErrorMessage(null)}
-                className="text-xs opacity-70 hover:opacity-100"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
+      <div className="space-y-5">
+        <div>
+          <h2 className="text-headline-md">Outlet relay</h2>
+          <p className="mt-1 text-xs text-muted-foreground">State reported by the device</p>
         </div>
-      </Card>
 
-      {/* Safety Confirmation Modal */}
-      <RelayConfirmationModal
-        isOpen={confirmModalOpen}
-        targetState={targetAction}
-        deviceName={activeDevice?.customName}
-        deviceId={activeDeviceId}
-        isLoading={isPending}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-      />
-    </>
-  );
+        <div className="flex items-center justify-between gap-4 border-y border-border py-5">
+
+          <div>
+            <p className="text-2xl font-light">{currentDisplayState === 'ON' ? 'On' : currentDisplayState === 'OFF' ? 'Off' : 'No data'}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{isPending ? 'Waiting for device confirmation…' : 'Remote outlet control'}</p>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={currentDisplayState === 'ON'}
+            aria-label="Outlet relay"
+            aria-describedby="relay-control-reason"
+            disabled={isControlDisabled}
+            onClick={() => handleRequestToggle(currentDisplayState === 'ON' ? 'OFF' : 'ON')}
+            className="flex min-h-touch min-w-touch shrink-0 items-center rounded px-1 disabled:cursor-not-allowed">
+
+            <span
+              aria-hidden="true"
+              className={`vf-switch-track flex h-7 w-14 items-center rounded border px-1 ${currentDisplayState === 'ON' ? 'justify-end border-accent bg-accent' : 'justify-start border-border-control bg-surface-hover'}`}>
+              <span className={`vf-switch-thumb h-5 w-5 rounded-sm ${currentDisplayState === 'ON' ? 'bg-white' : 'bg-muted-foreground'}`} />
+            </span>
+
+          </button>
+
+        </div>
+
+        <p id="relay-control-reason" className="text-sm leading-relaxed text-muted-foreground">{disabledReason ? 'Control unavailable: ' + disabledReason : 'Changing the relay requires confirmation. The switch updates only after the device reports its state.'}</p>
+
+        <div aria-live="polite" aria-atomic="true">{isPending && <p className="text-sm text-muted-foreground">Waiting for device confirmation…</p>}{latencyNotice && <Banner tone="success">
+          <p>Relay actuation confirmed by device:
+            <span className="tabular-nums">{latencyNotice}</span>
+          </p>
+          <Button variant="ghost" onClick={() => setLatencyNotice(null)}>Dismiss</Button>
+        </Banner>}</div>
+        {errorMessage && <Banner tone="danger" role="alert">
+          <p>{errorMessage}</p>
+          <Button variant="ghost" onClick={() => setErrorMessage(null)}>Dismiss</Button>
+        </Banner>}
+
+      </div>
+
+    </Card>
+
+    <RelayConfirmationModal
+      isOpen={confirmModalOpen}
+      targetState={targetAction}
+      deviceName={activeDevice?.customName}
+      deviceId={activeDeviceId}
+      isLoading={isPending}
+      onConfirm={handleConfirm}
+      onCancel={handleCancel} />
+
+  </>;
 }
