@@ -2,6 +2,14 @@
 @import '@fontsource/manrope/latin-500.css';
 @import '@fontsource/manrope/latin-600.css';
 @import '@fontsource/manrope/latin-700.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/plus-jakarta-sans/latin-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-600.css';
+@import '@fontsource/plus-jakarta-sans/latin-700.css';
+@import '@fontsource/plus-jakarta-sans/latin-800.css';
 @import '@fontsource/space-grotesk/latin-300.css';
 @import '@fontsource/space-grotesk/latin-400.css';
 @import '@fontsource/space-grotesk/latin-500.css';
@@ -432,6 +440,41 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+/* Schematic Motion Graphics */
+@keyframes vfWaveScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-360px); }
+}
+
+@keyframes vfCircuitPulse {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+
+@keyframes vfUartBlink {
+  0%, 100% { opacity: 0.2; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+@keyframes vfPhaseTracer {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(360px); }
+}
+
+.vf-wave-flow {
+  animation: vfWaveScroll 6s linear infinite;
+  will-change: transform;
+}
+
+.vf-circuit-flow {
+  stroke-dasharray: 4 6;
+  animation: vfCircuitPulse 1.2s linear infinite;
+}
+
+.vf-uart-indicator {
+  animation: vfUartBlink 1s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api, getApiErrorCode } from '../lib/api';
+import { User, Mail, Lock, Eye, EyeOff, Cpu, KeyRound } from 'lucide-react';
 
 import { Button } from '../components/ui/Button';
 
@@ -19,6 +20,7 @@ export function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [deviceIdInput, setDeviceIdInput] = useState('');
   const [claimCodeDisplay, setClaimCodeDisplay] = useState('');
 
@@ -205,65 +207,124 @@ export function RegisterPage() {
     {errorMsg && <Banner tone="danger" role="alert">{errorMsg}{offerSignIn && <Link to="/login" className="mt-2 flex min-h-touch items-center text-accent-foreground underline">Sign in to your existing account</Link>}</Banner>}
 
     <form onSubmit={handleSubmit} className="space-y-5">
+      <Field label="Full name">
+        {props => (
+          <div className="relative flex items-center">
+            <User aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              {...props}
+              type="text"
+              required
+              autoComplete="name"
+              placeholder="Kasun Perera"
+              className="pl-9"
+              value={fullName}
+              onChange={e => setFullName(e.target.value)}
+            />
+          </div>
+        )}
+      </Field>
 
-      <Field label="Full name">{props => <Input
-        {...props}
-        type="text"
-        required
-        autoComplete="name"
-        placeholder="Kasun Perera"
-        value={fullName}
-        onChange={e => setFullName(e.target.value)} />}</Field>
+      <Field label="Email address">
+        {props => (
+          <div className="relative flex items-center">
+            <Mail aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              {...props}
+              type="email"
+              required
+              autoComplete="email"
+              inputMode="email"
+              placeholder="student@university.ac.lk"
+              className="pl-9"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+            />
+          </div>
+        )}
+      </Field>
 
-      <Field label="Email address">{props => <Input
-        {...props}
-        type="email"
-        required
-        autoComplete="email"
-        inputMode="email"
-        placeholder="student@university.ac.lk"
-        value={email}
-        onChange={e => setEmail(e.target.value)} />}</Field>
-
-      <Field label="Password" hint="At least 8 characters and at most 72 UTF-8 bytes.">{props => <Input
-        {...props}
-        type="password"
-        required
-        minLength={8}
-        autoComplete="new-password"
-        placeholder="••••••••"
-        value={password}
-        onChange={e => setPassword(e.target.value)} />}</Field>
+      <Field label="Password" hint="At least 8 characters and at most 72 UTF-8 bytes.">
+        {props => (
+          <div className="relative flex items-center">
+            <Lock aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              {...props}
+              type={showPassword ? 'text' : 'password'}
+              required
+              minLength={8}
+              autoComplete="new-password"
+              placeholder="••••••••"
+              className="pl-9 pr-10"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus rounded"
+            >
+              {showPassword ? (
+                <EyeOff aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <Eye aria-hidden="true" className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        )}
+      </Field>
 
       <div className="space-y-5 border-t border-border pt-5">
-
         <Field
           label="Device ID (MAC address)"
           hint="12 hex characters. Colons and dashes from the hardware label are accepted."
-          error={deviceIdError}>{props => <Input
-            {...props}
-            type="text"
-            required
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="a0b7651234ab"
-            value={deviceIdInput}
-            onChange={e => { setDeviceIdInput(e.target.value); if (deviceIdError) setDeviceIdError(null); }}
-            onBlur={handleDeviceIdBlur}
-            className="font-code" />}</Field>
+          error={deviceIdError}
+        >
+          {props => (
+            <div className="relative flex items-center">
+              <Cpu aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                {...props}
+                type="text"
+                required
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="a0b7651234ab"
+                value={deviceIdInput}
+                onChange={e => {
+                  setDeviceIdInput(e.target.value);
+                  if (deviceIdError) setDeviceIdError(null);
+                }}
+                onBlur={handleDeviceIdBlur}
+                className="pl-9 font-code"
+              />
+            </div>
+          )}
+        </Field>
 
-        <Field label="Claim code" hint="10 letters and digits on the meter label. Codes do not contain O, I, L, 0 or 1.">{props => <Input
-          {...props}
-          type="text"
-          required
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="ABCDE-FGHJK"
-          value={claimCodeDisplay}
-          onChange={handleClaimCodeChange}
-          maxLength={11}
-          className="font-code tracking-wider" />}</Field>
-
+        <Field
+          label="Claim code"
+          hint="10 letters and digits on the meter label. Codes do not contain O, I, L, 0 or 1."
+        >
+          {props => (
+            <div className="relative flex items-center">
+              <KeyRound aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                {...props}
+                type="text"
+                required
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="ABCDE-FGHJK"
+                value={claimCodeDisplay}
+                onChange={handleClaimCodeChange}
+                maxLength={11}
+                className="pl-9 font-code tracking-wider"
+              />
+            </div>
+          )}
+        </Field>
       </div>
 
       <Button type="submit" disabled={submitting} className="w-full">{submitting ? 'Registering meter...' : 'Complete registration'}</Button>
