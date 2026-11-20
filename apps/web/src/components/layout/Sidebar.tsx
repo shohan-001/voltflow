@@ -1,135 +1,57 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
-import {
-  Activity,
-  Bell,
-  Cpu,
-  FileText,
-  Home,
-  LineChart,
-  Receipt,
-  Settings,
-  Users,
-  Zap,
-} from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
+import { Bell, FileText, Home, LineChart, Receipt, Settings, Users, Zap } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
+import { useDevice } from '../../context/DeviceContext';
+import { useWebSocket } from '../../context/WebSocketContext';
 import { usePendingOwnerRequests } from '../../hooks/usePendingOwnerRequests';
+import { LiveIndicator } from '../ui/LiveIndicator';
 
-interface SidebarProps {
-  onNavigate?: () => void;
-}
+interface SidebarProps { onNavigate?: () => void; }
 
 export function Sidebar({ onNavigate }: SidebarProps) {
   const { isAdmin } = useAuth();
+  const { activeDeviceId } = useDevice();
+  const { connectionStatus, reading, isDeviceOnline } = useWebSocket();
   const pendingRequestsCount = usePendingOwnerRequests();
-
+  const expanded = Boolean(onNavigate);
+  const labelClass = expanded ? '' : 'sr-only lg:not-sr-only';
   const navItems = [
     { to: '/', label: 'Dashboard', icon: Home },
-    { to: '/history', label: 'Historical Data', icon: LineChart },
-    { to: '/energy', label: 'Energy & Billing', icon: Receipt },
-    { to: '/alerts', label: 'Alert Monitor', icon: Bell, badge: '2' },
-    {
-      to: '/devices',
-      label: 'Device Management',
-      icon: Settings,
-      badge: pendingRequestsCount > 0 ? String(pendingRequestsCount) : undefined,
-    },
-    { to: '/reports', label: 'Audit & Export', icon: FileText },
+    { to: '/history', label: 'History', icon: LineChart },
+    { to: '/energy', label: 'Energy and billing', icon: Receipt },
+    { to: '/alerts', label: 'Alerts', icon: Bell },
+    { to: '/devices', label: 'Devices', icon: Settings, badge: pendingRequestsCount > 0 ? String(pendingRequestsCount) : undefined },
+    { to: '/reports', label: 'Reports', icon: FileText },
   ];
 
   return (
-    <aside className="w-64 flex flex-col justify-between border-r border-border bg-surface h-full relative overflow-hidden select-none">
-      <div className="flex flex-col z-10">
-        {/* Brand Header */}
-        <div className="h-16 flex items-center gap-3 px-6 border-b border-border/70">
-          <div className="h-8 w-8 rounded-lg bg-primary/20 border border-primary/40 flex items-center justify-center text-primary shadow-[0_0_12px_rgba(255,102,0,0.35)]">
-            <Zap className="h-4 w-4 fill-primary text-primary" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-bold text-base tracking-tight text-foreground font-sans">
-              VoltFlow
-            </span>
-            <span className="text-[11px] text-muted-foreground leading-none">
-              Smart Energy Meter
-            </span>
-          </div>
-        </div>
-
-        {/* Navigation items */}
-        <nav className="p-3 space-y-1.5 mt-2">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                  cn(
-                    'group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all duration-150',
-                    isActive
-                      ? 'bg-gradient-to-r from-primary to-[#E65C00] text-white font-semibold shadow-[0_2px_10px_rgba(255,102,0,0.3)]'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-surface-elevated/70'
-                  )
-                }
-              >
-                <div className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </div>
-                {item.badge && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-crimson-alert text-white text-[10px] font-bold shadow-sm">
-                    {item.badge}
-                  </span>
-                )}
-              </NavLink>
-            );
-          })}
-
-          {isAdmin && (
-            <div className="pt-3 mt-3 border-t border-border/60">
-              <span className="px-3 text-[10px] uppercase font-mono font-semibold tracking-wider text-emerald-neon">
-                Admin Console
-              </span>
-              <NavLink
-                to="/devices"
-                onClick={onNavigate}
-                className="mt-1 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-emerald-neon hover:bg-emerald-neon/10 transition-colors"
-              >
-                <Users className="h-4 w-4 shrink-0" />
-                <span>Fleet & Users</span>
-              </NavLink>
-            </div>
-          )}
-        </nav>
-      </div>
-
-      {/* Grid Specs Footer Card with subtle tech backdrop */}
-      <div className="p-3 m-3 z-10">
-        {/* Subtle decorative mesh in background */}
-        <div className="p-3.5 rounded-xl bg-surface-elevated/80 border border-border shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-2 mb-2.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-neon animate-pulse" />
-            <span className="text-xs font-semibold tracking-tight text-foreground">
-              Grid Specs (CEB)
-            </span>
-          </div>
-          <div className="space-y-1.5 font-mono text-xs text-muted-foreground">
-            <div className="flex justify-between items-center">
-              <span>Nominal Voltage</span>
-              <span className="text-foreground tabular-nums font-medium">230 V ±6%</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Frequency</span>
-              <span className="text-foreground tabular-nums font-medium">50.00 Hz</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Outlet Limit</span>
-              <span className="text-primary font-semibold tabular-nums">16 A / 4000 W</span>
-            </div>
-          </div>
-        </div>
+    <aside className={cn('flex h-full min-h-0 flex-col border-r border-border bg-surface text-foreground', expanded ? 'w-full border-r-0' : 'w-rail lg:w-sidebar')}>
+      {!expanded && <div className="flex h-16 shrink-0 items-center justify-center gap-3 border-b border-border px-2 lg:justify-start lg:px-5">
+        <Zap aria-hidden="true" className="h-5 w-5 shrink-0 text-accent-foreground" />
+        <div className={labelClass}><span className="vf-wordmark block">VoltFlow</span><span className="block text-xs text-muted-foreground">Energy monitor</span></div>
+      </div>}
+      <nav aria-label="Main navigation" className={cn('min-h-0 flex-1 space-y-1 overflow-y-auto py-4', expanded ? 'px-3' : 'px-2 lg:px-3')}>
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return <NavLink key={item.to} to={item.to} onClick={onNavigate} title={item.badge ? `${item.label}: ${item.badge} pending requests` : item.label}
+            className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-md border-l-2 py-2 text-sm font-medium transition-colors', expanded ? 'px-3' : 'justify-center px-2 lg:justify-start lg:px-3', isActive ? 'border-accent bg-surface-hover text-foreground' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
+            <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+            <span className={cn('min-w-0 flex-1', labelClass)}>{item.label}</span>
+            {item.badge && <span aria-label={`${item.badge} pending requests`} className={cn('rounded border border-border-control px-1.5 text-xs leading-5 text-muted-foreground tabular-nums', !expanded && 'hidden lg:inline')}>{item.badge}</span>}
+          </NavLink>;
+        })}
+        {isAdmin && <div className="!mt-4 border-t border-border pt-4">
+          <p className={cn('mb-2 px-3 text-xs font-medium text-muted-foreground', labelClass)}>Administration</p>
+          <Link to="/devices" onClick={onNavigate} title="Fleet and users" className={cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-md border-l-2 border-transparent py-2 text-sm font-medium text-muted-foreground hover:bg-surface-hover hover:text-foreground', expanded ? 'px-3' : 'justify-center px-2 lg:justify-start lg:px-3')}>
+            <Users aria-hidden="true" className="h-5 w-5 shrink-0" /><span className={labelClass}>Fleet and users</span>
+          </Link>
+        </div>}
+      </nav>
+      <div className={cn('shrink-0 border-t border-border px-4 py-5', !expanded && 'hidden lg:block')}>
+        <p className="mb-2 text-xs font-medium text-muted-foreground">Device telemetry</p>
+        <LiveIndicator status={connectionStatus} reading={reading} deviceId={activeDeviceId} isDeviceOnline={isDeviceOnline} />
       </div>
     </aside>
   );
