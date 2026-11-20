@@ -48,8 +48,56 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     setAccessRevokedDeviceId(null);
   }, [activeDeviceId]);
 
-  // Main client lifecycle
+  // Mock Mode subscription
   useEffect(() => {
+    if (!IS_MOCK_MODE || !isAuthenticated || !activeDeviceId) return;
+
+    setConnectionStatus('LIVE');
+
+    const unsubscribe = mockWsManager.subscribe((event) => {
+      if (event.event === 'reading' && event.deviceId.toLowerCase() === activeDeviceId.toLowerCase()) {
+        const p = event.payload;
+        const mockTelemetry: MeterTelemetry = {
+          deviceId: event.deviceId,
+          timestamp: (event as any).timestamp || new Date().toISOString(),
+          seq: p.seq ?? 0,
+          vRms: p.vRms,
+          iRms: p.iRms,
+          frequencyHz: p.frequencyHz,
+          activePowerW: p.activePowerW,
+          apparentPowerVa: p.apparentPowerVa,
+          reactivePowerVar: Math.abs(p.reactivePowerVar),
+          powerFactor: Math.abs(p.powerFactor),
+          activeEnergyKwh: p.activeEnergyKwh,
+          reactiveEnergyKvarh: p.reactiveEnergyKvarh,
+          relayState: p.relayState || 'ON',
+          gridStatus: p.gridStatus || 'NORMAL',
+        };
+        setReading(mockTelemetry);
+        setServerTime(new Date().toISOString());
+        setRelayState(p.relayState || 'ON');
+      }
+    });
+
+    mockWsManager.send({
+      type: 'subscribe',
+      deviceId: activeDeviceId,
+      channels: ['telemetry', 'device_status', 'alert'],
+    });
+
+    return () => {
+      unsubscribe();
+      mockWsManager.send({
+        type: 'unsubscribe',
+        deviceId: activeDeviceId,
+      });
+    };
+  }, [isAuthenticated, activeDeviceId]);
+
+  // Main client lifecycle (Real Mode)
+  useEffect(() => {
+    if (IS_MOCK_MODE) return;
+
     if (!isAuthenticated) {
       if (clientRef.current) {
         clientRef.current.dispose();
@@ -57,51 +105,6 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
       }
       setConnectionStatus('DISCONNECTED');
       setReading(null);
-      return;
-    }
-
-    if (IS_MOCK_MODE) {
-      setConnectionStatus('LIVE');
-      if (activeDeviceId) {
-        mockWsManager.send({
-          type: 'subscribe',
-          deviceId: activeDeviceId,
-          channels: ['telemetry', 'device_status', 'alert'],
-        });
-
-        const unsubscribe = mockWsManager.subscribe((event) => {
-          if (event.event === 'reading' && event.deviceId === activeDeviceId) {
-            const p = event.payload;
-            const mockTelemetry: MeterTelemetry = {
-              deviceId: event.deviceId,
-              timestamp: (event as any).timestamp || new Date().toISOString(),
-              seq: p.seq ?? 0,
-              vRms: p.vRms,
-              iRms: p.iRms,
-              frequencyHz: p.frequencyHz,
-              activePowerW: p.activePowerW,
-              apparentPowerVa: p.apparentPowerVa,
-              reactivePowerVar: Math.abs(p.reactivePowerVar),
-              powerFactor: Math.abs(p.powerFactor),
-              activeEnergyKwh: p.activeEnergyKwh,
-              reactiveEnergyKvarh: p.reactiveEnergyKvarh,
-              relayState: p.relayState || 'ON',
-              gridStatus: p.gridStatus || 'NORMAL',
-            };
-            setReading(mockTelemetry);
-            setServerTime(new Date().toISOString());
-            setRelayState(p.relayState || 'ON');
-          }
-        });
-
-        return () => {
-          unsubscribe();
-          mockWsManager.send({
-            type: 'unsubscribe',
-            deviceId: activeDeviceId,
-          });
-        };
-      }
       return;
     }
 

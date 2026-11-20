@@ -13,6 +13,7 @@ var __assign = (this && this.__assign) || function () {
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import fs from 'fs';
 // https://vitejs.dev/config/
 export default defineConfig(function (_a) {
     var mode = _a.mode, command = _a.command;
@@ -20,6 +21,9 @@ export default defineConfig(function (_a) {
     if (command === 'build' && mode === 'production') {
         if (env.VITE_USE_MOCK === 'true') {
             throw new Error('Production build failed: VITE_USE_MOCK cannot be "true" in production mode. Set VITE_USE_MOCK=false.');
+        }
+        if (env.VITE_DEV_PREVIEW === 'true') {
+            throw new Error('Production build failed: VITE_DEV_PREVIEW cannot be "true" in production mode. Set VITE_DEV_PREVIEW=false or remove it.');
         }
         var requiredEnv = [
             'VITE_SUPABASE_URL',
@@ -39,7 +43,20 @@ export default defineConfig(function (_a) {
         }
     }
     return {
-        plugins: [react()],
+        plugins: [
+            react(),
+            {
+                name: 'exclude-msw-in-production',
+                closeBundle: function () {
+                    if (command === 'build' && mode === 'production') {
+                        var mswPath = path.resolve(__dirname, 'dist/mockServiceWorker.js');
+                        if (fs.existsSync(mswPath)) {
+                            fs.unlinkSync(mswPath);
+                        }
+                    }
+                },
+            },
+        ],
         resolve: {
             alias: {
                 '@': path.resolve(__dirname, './src'),

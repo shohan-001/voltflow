@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { Dialog } from '../ui/Dialog';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { IS_PREVIEW_MODE } from '../../lib/config';
 
 export function AppShell() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -27,6 +28,11 @@ export function AppShell() {
       </Dialog>
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden print:h-auto print:overflow-visible">
+        {IS_PREVIEW_MODE && (
+          <div role="status" className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-center font-mono text-xs text-amber-300 print:hidden">
+            Preview mode: sample data, not a real meter
+          </div>
+        )}
         <div className="print:hidden"><TopBar onToggleMobileNav={() => setMobileNavOpen(true)} /></div>
         <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 print:h-auto print:overflow-visible print:p-0">
           <div className="vf-page-stage mx-auto w-full max-w-canvas">

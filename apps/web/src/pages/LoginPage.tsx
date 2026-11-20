@@ -10,7 +10,7 @@ import { Button } from '../components/ui/Button';
 
 
 export function LoginPage() {
-  const { signInWithPassword } = useAuth();
+  const { signInWithPassword, loginAsPreview } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || (typeof location.state?.from === 'string' ? location.state.from : '/');
@@ -103,9 +103,13 @@ export function LoginPage() {
 
       </form>
 
+      {import.meta.env.DEV && (
       <div className="space-y-3 border-t border-border pt-5">
 
-        <p className="text-xs text-muted-foreground">Demo accounts · Development only</p>
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-muted-foreground">Demo accounts · Development only</p>
+          <span className="font-mono text-[10px] text-accent font-semibold tracking-wider uppercase">Dev Only</span>
+        </div>
 
         <div className="grid grid-cols-2 gap-3">
 
@@ -115,7 +119,21 @@ export function LoginPage() {
 
         </div>
 
+        {import.meta.env.DEV && import.meta.env.VITE_DEV_PREVIEW === 'true' && (
+          <div className="pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full border-accent/60 bg-accent/10 text-accent hover:border-accent hover:bg-accent/20"
+              onClick={() => loginAsPreview?.(true)}
+            >
+              Enter Dev Preview (CEB Admin · Sample Data)
+            </Button>
+          </div>
+        )}
+
       </div>
+      )}
 
       <p className="border-t border-border pt-5 text-sm text-muted-foreground">Don't have an account?{' '}
         <Link to="/register" className="inline-flex min-h-touch items-center text-accent-foreground underline">Claim or join a meter</Link>

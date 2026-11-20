@@ -275,4 +275,41 @@ describe('RelayControlCard & Safety Confirmation', () => {
       ).toBeInTheDocument();
     });
   });
+
+  it('does not change visual state on click, displays neutral intermediate state while pending, and returns to reported state on error', async () => {
+    let rejectCommand: (err: any) => void = () => {};
+    mockSetRelay.mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          rejectCommand = reject;
+        })
+    );
+
+    renderComponent();
+    const switchBtn = screen.getByRole('switch', { name: 'Outlet relay' });
+    expect(switchBtn).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('On')).toBeInTheDocument();
+
+    // 1. Click switch - opens modal, but visual state does NOT toggle
+    fireEvent.click(switchBtn);
+    expect(switchBtn).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('On')).toBeInTheDocument();
+
+    // 2. Confirm command - mutation enters pending state
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm switch off' }));
+
+    // Shows intermediate "Switching…" state while in flight
+    await waitFor(() => {
+      expect(screen.getByText('Switching…')).toBeInTheDocument();
+      expect(screen.getAllByText('Waiting for device confirmation…').length).toBeGreaterThan(0);
+    });
+
+    // 3. Simulate failure / timeout - returns to original reported state (On)
+    rejectCommand(new ApiError(504, 'DEVICE_TIMEOUT', 'Command timed out'));
+
+    await waitFor(() => {
+      expect(screen.getByText('On')).toBeInTheDocument();
+      expect(switchBtn).toHaveAttribute('aria-checked', 'true');
+    });
+  });
 });

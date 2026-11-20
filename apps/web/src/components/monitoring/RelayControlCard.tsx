@@ -97,7 +97,7 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
 
   return <>
 
-    <Card className={className}>
+    <Card className={`${className} ${currentDisplayState === 'ON' ? 'vf-relay-active' : ''}`}>
 
       <div className="space-y-5">
         <div>
@@ -107,9 +107,36 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
 
         <div className="flex items-center justify-between gap-4 border-y border-border py-5">
 
-          <div>
-            <p className="text-2xl font-light">{currentDisplayState === 'ON' ? 'On' : currentDisplayState === 'OFF' ? 'Off' : 'No data'}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{isPending ? 'Waiting for device confirmation…' : 'Remote outlet control'}</p>
+          <div className="flex items-center gap-4">
+            {/* Single-Line Breaker Contact Diagram */}
+            <svg width="44" height="24" viewBox="0 0 44 24" className="shrink-0 select-none overflow-visible" aria-hidden="true">
+              {/* Left Terminal Bus */}
+              <line x1="2" y1="12" x2="14" y2="12" stroke="currentColor" strokeWidth="1.5" className="text-muted-foreground" />
+              <circle cx="14" cy="12" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-muted-foreground" />
+
+              {/* Right Terminal Bus */}
+              <circle cx="30" cy="12" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" className={isPending ? 'text-amber-400' : currentDisplayState === 'ON' ? 'text-accent' : 'text-muted-foreground'} />
+              <line x1="30" y1="12" x2="42" y2="12" stroke="currentColor" strokeWidth="1.5" className={isPending ? 'text-amber-400' : currentDisplayState === 'ON' ? 'text-accent' : 'text-muted-foreground'} />
+
+              {/* Mechanical Contact Arm (Strictly device-reported; neutral intermediate state during in-flight command) */}
+              <line
+                x1="14"
+                y1="12"
+                x2="30"
+                y2={isPending ? 7.5 : currentDisplayState === 'ON' ? 12 : 3}
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                className={`transition-all duration-150 ease-out motion-reduce:transition-none ${
+                  isPending ? 'text-amber-400 animate-pulse' : currentDisplayState === 'ON' ? 'text-accent' : 'text-muted-foreground'
+                }`}
+              />
+            </svg>
+
+            <div>
+              <p className="text-2xl font-light">{isPending ? 'Switching…' : currentDisplayState === 'ON' ? 'On' : currentDisplayState === 'OFF' ? 'Off' : 'No data'}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{isPending ? 'Waiting for device confirmation…' : currentDisplayState === 'ON' ? 'Circuit closed · Energized' : 'Circuit isolated · Safe OFF'}</p>
+            </div>
           </div>
 
           <button
@@ -124,8 +151,22 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
 
             <span
               aria-hidden="true"
-              className={`vf-switch-track flex h-7 w-14 items-center rounded border px-1 ${currentDisplayState === 'ON' ? 'justify-end border-accent bg-accent' : 'justify-start border-border-control bg-surface-hover'}`}>
-              <span className={`vf-switch-thumb h-5 w-5 rounded-sm ${currentDisplayState === 'ON' ? 'bg-white' : 'bg-muted-foreground'}`} />
+              className={`vf-switch-track relative flex h-7 w-14 items-center rounded border p-0.5 transition-colors duration-150 motion-reduce:transition-none ${
+                isPending
+                  ? 'border-amber-500/50 bg-amber-500/20'
+                  : currentDisplayState === 'ON'
+                  ? 'border-accent bg-accent'
+                  : 'border-border-control bg-surface-hover'
+              }`}>
+              <span
+                className={`vf-switch-thumb h-5 w-5 rounded-sm transition-transform duration-150 ease-out motion-reduce:transition-none ${
+                  isPending
+                    ? 'translate-x-[14px] bg-amber-400'
+                    : currentDisplayState === 'ON'
+                    ? 'translate-x-7 bg-white'
+                    : 'translate-x-0.5 bg-muted-foreground'
+                }`}
+              />
             </span>
 
           </button>

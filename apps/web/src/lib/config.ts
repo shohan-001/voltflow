@@ -2,12 +2,26 @@
  * Environment & Runtime Configuration
  *
  * NOTE: VITE_USE_MOCK now defaults to FALSE (connects to real Fastify & Supabase).
- * Mock mode is active only when VITE_USE_MOCK is explicitly set to 'true'.
+ * Mock mode is active only when VITE_USE_MOCK is explicitly set to 'true' AND
+ * we are running a development build (import.meta.env.DEV). In production builds
+ * Vite dead-code-eliminates the mock/preview paths entirely.
  *
  * The service role key must NEVER appear in apps/web. Only the publishable anon key is used.
  */
 
-export const IS_MOCK_MODE: boolean = import.meta.env.VITE_USE_MOCK === 'true';
+/**
+ * Preview mode: in-memory mock session for local UI review. Dev builds only.
+ * Enabled only when running in development AND VITE_DEV_PREVIEW === 'true'.
+ * Never writes to localStorage or sessionStorage.
+ */
+export const IS_PREVIEW_MODE: boolean =
+  import.meta.env.DEV && import.meta.env.VITE_DEV_PREVIEW === 'true';
+
+/**
+ * Mock mode: MSW + fake WebSocket stream for standalone browser demos. Dev builds only.
+ */
+export const IS_MOCK_MODE: boolean =
+  import.meta.env.DEV && (import.meta.env.VITE_USE_MOCK === 'true' || IS_PREVIEW_MODE);
 
 export const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL || '';
 export const SUPABASE_ANON_KEY: string = import.meta.env.VITE_SUPABASE_ANON_KEY || '';

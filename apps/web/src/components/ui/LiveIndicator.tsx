@@ -36,7 +36,7 @@ export function LiveIndicator({ status, reading, deviceId, isDeviceOnline, class
 
   return (
     <div title={summary} className={cn('flex min-h-5 min-w-0 items-center gap-2 whitespace-nowrap text-xs leading-5 text-muted-foreground tabular-nums', className)}>
-      <span aria-hidden="true" className={cn('h-1.5 w-1.5 shrink-0 rounded-full', statusStyles[state.tone].dot)} />
+      <span aria-hidden="true" className={cn('h-1.5 w-1.5 shrink-0 rounded-full', statusStyles[state.tone].dot, visibleStatus === 'LIVE' && 'vf-live-dot')} />
       <span className="min-w-0">
         {/* Announce connection changes, not every one-second numeric update. */}
         <span role="status" aria-live="polite" aria-atomic="true">{state.label}</span>
