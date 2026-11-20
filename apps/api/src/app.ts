@@ -19,6 +19,7 @@ import { AppError, formatError } from './utils/errors';
 import { createPinoLogger } from './utils/logger';
 import { InMemoryDeviceRateLimiter } from './utils/rateLimiter';
 import { WebSocketGateway } from './ws/gateway';
+import { AlertEngine } from './alerts/alertEngine';
 
 export interface BuildAppOptions {
   env?: Partial<EnvConfig>;
@@ -29,6 +30,7 @@ export interface BuildAppOptions {
   telemetryIngest?: TelemetryIngestService;
   rollupService?: RollupService;
   wsGateway?: WebSocketGateway;
+  alertEngine?: AlertEngine;
   fastifyOptions?: FastifyServerOptions;
   loggerDestination?: any;
 }
@@ -250,11 +252,26 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       logger: app.log,
     });
 
+  // 10. Alert Engine
+  const alertEngine =
+    options.alertEngine ||
+    new AlertEngine({
+      supabase,
+      logger: app.log,
+      onAlert: (deviceId, alert) => {
+        wsGateway.broadcastAlert(deviceId, alert);
+      },
+    });
+
+  telemetryIngest.setAlertEngine(alertEngine);
+  await alertEngine.init();
+
   // Decorators for introspection and testing
   app.decorate('telemetryIngest', telemetryIngest);
   app.decorate('mqttClient', mqttClient || null);
   app.decorate('rollupService', rollupService);
   app.decorate('wsGateway', wsGateway);
+  app.decorate('alertEngine', alertEngine);
 
   // 9. Standardized Error Handling (registered BEFORE routes)
   app.setErrorHandler((error: any, request, reply) => {
@@ -317,9 +334,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       app.log.warn({ err }, 'Error closing WebSocket gateway during shutdown');
     }
 
-    // 4. Close tokenCache, rollupService, telemetryIngest intervals
+    // 4. Close tokenCache, rollupService, telemetryIngest, alertEngine intervals
     tokenCache.close();
     rollupService.close();
+    alertEngine.close();
     await telemetryIngest.close();
   });
 

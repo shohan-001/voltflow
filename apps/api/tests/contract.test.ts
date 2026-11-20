@@ -647,5 +647,44 @@ describe('Strict Contract & Schema Validation Suite', () => {
       expect(validated.error.message).toBe('An unexpected server error occurred');
       expect(parsedBody).not.toHaveProperty('statusCode');
     });
+
+    it('authenticated route returns 503 AUTH_UNAVAILABLE strictly matching ErrorResponseSchema when upstream auth fails', async () => {
+      const origGetUser = mockSupabase.client.auth.getUser;
+      // Mock upstream 503 failure from Supabase Auth
+      mockSupabase.client.auth.getUser = vi.fn().mockResolvedValue({
+        data: { user: null },
+        error: { message: 'Database connection failure', status: 503 },
+      });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/devices',
+        headers: { authorization: 'Bearer some_unauthenticated_token_here' },
+      });
+
+      mockSupabase.client.auth.getUser = origGetUser;
+
+      expect(res.statusCode).toBe(503);
+      const parsedBody = JSON.parse(res.body);
+      const validated = ErrorResponseSchema.strict().parse(parsedBody);
+      expect(validated.error.code).toBe('AUTH_UNAVAILABLE');
+      expect(typeof validated.error.message).toBe('string');
+      expect(parsedBody).not.toHaveProperty('statusCode');
+    });
+
+    it('authenticated route returns 401 UNAUTHORIZED strictly matching ErrorResponseSchema when token is invalid', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/v1/devices',
+        headers: { authorization: 'Bearer invalid-token' },
+      });
+
+      expect(res.statusCode).toBe(401);
+      const parsedBody = JSON.parse(res.body);
+      const validated = ErrorResponseSchema.strict().parse(parsedBody);
+      expect(validated.error.code).toBe('UNAUTHORIZED');
+      expect(typeof validated.error.message).toBe('string');
+      expect(parsedBody).not.toHaveProperty('statusCode');
+    });
   });
 });

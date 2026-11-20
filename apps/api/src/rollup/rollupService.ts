@@ -52,6 +52,12 @@ export class RollupService {
       } else {
         this.logger?.debug('Telemetry rollup and 72-hour raw purge executed successfully');
       }
+
+      // Purge alert events older than 90 days
+      const { error: alertPurgeError } = await this.supabase.rpc('purge_old_alert_events');
+      if (alertPurgeError) {
+        this.logger?.debug({ err: alertPurgeError }, 'Optional purge_old_alert_events RPC not found or failed');
+      }
     } catch (err) {
       this.logger?.error({ err }, 'Unexpected exception while running rollup RPC');
     } finally {

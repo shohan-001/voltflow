@@ -14,6 +14,7 @@
     "smoke:live": "tsx scripts/smoke-live.ts",
     "smoke:remote": "tsx scripts/smoke-remote.ts",
     "register-device": "tsx scripts/register-device.ts",
+    "check:env": "tsx scripts/check-env-match.ts",
     "sim": "tsx scripts/simulator.ts",
     "sim:live": "tsx scripts/sim-live.ts",
     "typecheck": "tsc --noEmit"

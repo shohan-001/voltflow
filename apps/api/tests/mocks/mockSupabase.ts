@@ -10,6 +10,7 @@ export interface MockSupabaseStore {
   deletedUsers: string[];
   readingsRaw: any[];
   relayCommands: Map<string, any>;
+  alertEvents: Map<string, any>;
   rpcResponses: Map<string, any>;
   tableErrors: Map<string, any>;
   tableDelays?: Map<string, number>;
@@ -25,6 +26,7 @@ export function createMockSupabaseClient(initialStore?: Partial<MockSupabaseStor
     deletedUsers: initialStore?.deletedUsers || [],
     readingsRaw: initialStore?.readingsRaw || [],
     relayCommands: initialStore?.relayCommands || new Map(),
+    alertEvents: initialStore?.alertEvents || new Map(),
     rpcResponses: initialStore?.rpcResponses || new Map(),
     tableErrors: initialStore?.tableErrors || new Map(),
     tableDelays: initialStore?.tableDelays || new Map(),
@@ -128,6 +130,14 @@ export function createMockSupabaseClient(initialStore?: Partial<MockSupabaseStor
           filters.push({ col, val: vals, op: 'in' });
           return builder;
         }),
+        is: vi.fn((col: string, val: any) => {
+          filters.push({ col, val, op: 'is' });
+          return builder;
+        }),
+        not: vi.fn((col: string, _op: string, val: any) => {
+          filters.push({ col, val, op: 'not' });
+          return builder;
+        }),
         order: vi.fn((_col: string, _opts?: any) => builder),
         limit: vi.fn((count: number) => {
           limitCount = count;
@@ -215,6 +225,76 @@ export function createMockSupabaseClient(initialStore?: Partial<MockSupabaseStor
                 list = list.filter((r) => r[f.col] === f.val);
               }
               list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+              if (limitCount !== null) {
+                list = list.slice(0, limitCount);
+              }
+              return { data: list, error: null };
+            }
+
+            if (tableName === 'alert_events') {
+              if (insertPayload) {
+                const data = Array.isArray(insertPayload) ? insertPayload[0] : insertPayload;
+                const id = data.id || crypto.randomUUID();
+
+                // Partial unique constraint check: device_id + kind where ended_at IS NULL
+                if (!data.ended_at) {
+                  for (const existing of store.alertEvents.values()) {
+                    if (
+                      existing.device_id.toLowerCase() === data.device_id.toLowerCase() &&
+                      existing.kind === data.kind &&
+                      !existing.ended_at &&
+                      existing.id !== id
+                    ) {
+                      return {
+                        data: null,
+                        error: {
+                          message: 'duplicate key value violates unique constraint "idx_alert_events_device_kind_open"',
+                          code: '23505',
+                        },
+                      };
+                    }
+                  }
+                }
+
+                const row = {
+                  id,
+                  device_id: data.device_id.toLowerCase(),
+                  kind: data.kind,
+                  severity: data.severity,
+                  started_at: data.started_at || new Date().toISOString(),
+                  ended_at: data.ended_at || null,
+                  peak_value: data.peak_value ?? null,
+                  threshold: data.threshold ?? null,
+                  message: data.message ?? null,
+                  acknowledged_by: data.acknowledged_by || null,
+                  acknowledged_at: data.acknowledged_at || null,
+                };
+                store.alertEvents.set(id, row);
+                return { data: row, error: null };
+              }
+
+              if (updatePayload && filters.length > 0) {
+                const id = filters.find((f) => f.col === 'id')?.val;
+                if (id && store.alertEvents.has(id)) {
+                  const existing = store.alertEvents.get(id);
+                  const updated = { ...existing, ...updatePayload };
+                  store.alertEvents.set(id, updated);
+                  return { data: updated, error: null };
+                }
+              }
+
+              let list = Array.from(store.alertEvents.values());
+              for (const f of filters) {
+                if (f.op === 'eq') {
+                  list = list.filter((r) => String(r[f.col]).toLowerCase() === String(f.val).toLowerCase());
+                } else if (f.op === 'is') {
+                  list = list.filter((r) => r[f.col] === f.val);
+                } else if (f.op === 'not') {
+                  list = list.filter((r) => r[f.col] !== f.val);
+                }
+              }
+
+              list.sort((a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime());
               if (limitCount !== null) {
                 list = list.slice(0, limitCount);
               }
