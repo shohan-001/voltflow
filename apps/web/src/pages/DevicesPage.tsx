@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useDevice } from '../context/DeviceContext';
 import { useAuth } from '../context/AuthContext';
@@ -155,27 +156,15 @@ export function DevicesPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Admin Tab Switcher if admin */}
+          {/* Admin link if admin */}
           {isAdmin && (
-            <div className="flex rounded-lg bg-surface-elevated border border-border p-1 text-xs font-mono">
-              <button
-                onClick={() => setActiveTab('portal')}
-                className={`px-3 py-1 rounded transition-colors ${
-                  activeTab === 'portal' ? 'bg-primary text-white font-bold' : 'text-muted-foreground'
-                }`}
-              >
-                My Outlets
-              </button>
-              <button
-                onClick={() => setActiveTab('admin')}
-                className={`px-3 py-1 rounded transition-colors flex items-center gap-1.5 ${
-                  activeTab === 'admin' ? 'bg-emerald-neon text-black font-bold' : 'text-muted-foreground'
-                }`}
-              >
-                <Users className="h-3.5 w-3.5" />
-                Admin Console
-              </button>
-            </div>
+            <Link
+              to="/admin"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-neon/15 text-emerald-neon hover:bg-emerald-neon/25 border border-emerald-neon/30 text-xs font-semibold transition-colors"
+            >
+              <Users className="h-3.5 w-3.5" />
+              <span>Admin Fleet Console</span>
+            </Link>
           )}
 
           <Button
@@ -192,9 +181,19 @@ export function DevicesPage() {
 
       {/* ERROR STATE */}
       {error && (
-        <div className="p-4 rounded-xl bg-crimson-alert/15 border border-crimson-alert/30 text-crimson-alert flex items-center justify-between">
+        <div
+          className={`p-4 rounded-xl border flex items-center justify-between ${
+            error.toLowerCase().includes('temporarily unavailable')
+              ? 'bg-amber-500/10 border-amber-500/30 text-amber-500'
+              : 'bg-crimson-alert/15 border-crimson-alert/30 text-crimson-alert'
+          }`}
+        >
           <div className="flex items-center gap-2.5">
-            <AlertCircle className="h-5 w-5" />
+            {error.toLowerCase().includes('temporarily unavailable') ? (
+              <RefreshCw className="h-5 w-5 animate-spin text-amber-500" />
+            ) : (
+              <AlertCircle className="h-5 w-5" />
+            )}
             <span className="text-xs font-mono font-medium">{error}</span>
           </div>
           <Button variant="outline" size="sm" onClick={() => refetchDevices()} className="text-xs gap-1">

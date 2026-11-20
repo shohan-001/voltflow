@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useDevice } from '../context/DeviceContext';
+import { useAlerts } from '../context/AlertContext';
 import { useWebSocketStream } from '../hooks/useWebSocketStream';
+import { getAlertTitle, formatAlertPeakValue, formatAlertDuration } from '../lib/alertUtils';
 import { MetricCard } from '../components/ui/MetricCard';
 import { OutletIcon } from '../components/ui/OutletIcon';
 import { PowerTriangle } from '../components/monitoring/PowerTriangle';
@@ -48,6 +51,7 @@ export function DashboardPage() {
     pendingNotice,
     clearPendingNotice,
   } = useDevice();
+  const { activeAlerts } = useAlerts();
 
   const {
     reading,
@@ -287,6 +291,51 @@ export function DashboardPage() {
           >
             Dismiss
           </Button>
+        </div>
+      )}
+
+      {/* Active Grid Alerts Strip */}
+      {activeAlerts.length > 0 && (
+        <div
+          role="region"
+          aria-label="Active Grid Excursion Alerts"
+          aria-live="polite"
+          className="p-4 rounded-2xl bg-surface border border-crimson-alert/50 shadow-[0_4px_24px_-4px_rgba(255,23,68,0.22)] ring-1 ring-crimson-alert/30 flex flex-col md:flex-row md:items-center justify-between gap-4 font-mono animate-fade-in"
+        >
+          <div className="flex items-start md:items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-crimson-alert/20 text-crimson-alert flex items-center justify-center shrink-0">
+              <AlertOctagon className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-crimson-alert uppercase tracking-wider">
+                  {activeAlerts.length === 1 ? '1 Active Excursion Alert' : `${activeAlerts.length} Active Excursion Alerts`}
+                </span>
+                <span className="text-muted-foreground text-[11px]">|</span>
+                <span className="text-xs text-foreground font-sans font-medium">
+                  {getAlertTitle(activeAlerts[0].kind)}: {activeAlerts[0].message}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-muted-foreground">
+                <span>Peak: <strong className="text-foreground tabular-nums">{formatAlertPeakValue(activeAlerts[0].kind, activeAlerts[0].peakValue)}</strong></span>
+                <span>•</span>
+                <span className="tabular-nums">{formatAlertDuration(activeAlerts[0].startedAt, activeAlerts[0].endedAt)}</span>
+                {activeAlerts.length > 1 && (
+                  <span className="px-1.5 py-0.5 rounded bg-surface-elevated text-foreground text-[10px] font-bold">
+                    +{activeAlerts.length - 1} more
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <Link
+            to="/alerts"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-crimson-alert/15 border border-crimson-alert/30 text-crimson-alert hover:bg-crimson-alert/25 transition-all text-xs font-semibold shrink-0"
+          >
+            <span>View in Alert Monitor</span>
+            <span>→</span>
+          </Link>
         </div>
       )}
 

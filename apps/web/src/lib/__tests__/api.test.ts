@@ -3,6 +3,7 @@ import { ApiError } from '@smartmeter/shared';
 import {
   createAuthRetryProxy,
   getApiErrorCode,
+  isAuthUnavailableError,
   isUnauthorizedError,
 } from '../api';
 
@@ -230,5 +231,62 @@ describe('API Client Auth Retry Proxy', () => {
     expect(registerMock).toHaveBeenCalledTimes(1);
     expect(refreshMock).not.toHaveBeenCalled();
     expect(signOutMock).not.toHaveBeenCalled();
+  });
+
+  it('correctly identifies 503 AUTH_UNAVAILABLE', () => {
+    const authUnavailableError = new ApiError(
+      503,
+      { code: 'AUTH_UNAVAILABLE', message: 'Authentication service temporarily unavailable' } as any,
+      'Authentication service temporarily unavailable'
+    );
+    expect(isAuthUnavailableError(authUnavailableError)).toBe(true);
+
+    const generic503 = new ApiError(
+      503,
+      { code: 'GATEWAY_TIMEOUT', message: 'Gateway timeout' } as any,
+      'Gateway timeout'
+    );
+    expect(isAuthUnavailableError(generic503)).toBe(false);
+
+    const stringCode503 = new ApiError(503, 'AUTH_UNAVAILABLE', 'Temporarily unavailable');
+    expect(isAuthUnavailableError(stringCode503)).toBe(true);
+  });
+
+  it('503 AUTH_UNAVAILABLE retries with backoff, does NOT refresh session, and does NOT sign out', async () => {
+    let callCount = 0;
+    const listMock = vi.fn().mockImplementation(async () => {
+      callCount++;
+      throw new ApiError(
+        503,
+        { code: 'AUTH_UNAVAILABLE', message: 'Service unavailable' } as any,
+        'Service unavailable'
+      );
+    });
+
+    const refreshMock = vi.fn().mockResolvedValue('token');
+    const signOutMock = vi.fn().mockResolvedValue(undefined);
+    const authUnavailableMock = vi.fn();
+
+    const fakeClient = {
+      devices: {
+        list: listMock,
+      },
+    };
+
+    const proxied = createAuthRetryProxy(fakeClient, {
+      refreshSession: refreshMock,
+      signOut: signOutMock,
+      onAuthUnavailable: authUnavailableMock,
+      maxUnavailableRetries: 2,
+      initialBackoffMs: 10,
+    });
+
+    await expect(proxied.devices.list()).rejects.toThrow();
+
+    // 1 initial call + 2 retries = 3 calls
+    expect(callCount).toBe(3);
+    expect(refreshMock).not.toHaveBeenCalled();
+    expect(signOutMock).not.toHaveBeenCalled();
+    expect(authUnavailableMock).toHaveBeenCalledWith(true);
   });
 });

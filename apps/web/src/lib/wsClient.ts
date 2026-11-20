@@ -1,4 +1,4 @@
-import { MeterTelemetry, RelayState } from '@smartmeter/shared';
+import { AlertEventItem, MeterTelemetry, RelayState } from '@smartmeter/shared';
 
 export type WsConnectionStatus =
   | 'LIVE'
@@ -25,6 +25,7 @@ export interface WsClientOptions {
   onTelemetry?: (deviceId: string, telemetry: MeterTelemetry, serverTime: string) => void;
   onDeviceStatus?: (deviceId: string, isOnline: boolean, timestamp: string) => void;
   onRelayState?: (deviceId: string, relayState: RelayState, timestamp: string) => void;
+  onAlert?: (deviceId: string, alert: AlertEventItem, serverTime: string) => void;
   onStatusChange?: (status: WsConnectionStatus) => void;
   onError?: (err: { code: string; deviceId?: string; message?: string }) => void;
   onAccessRevoked?: (deviceId: string) => void;
@@ -316,9 +317,23 @@ export class VoltFlowWsClient {
         break;
       }
 
+      case 'alert': {
+        const devId = (msg.deviceId || '').toLowerCase();
+        const alertItem = msg.event;
+        if (!devId || !alertItem) return;
+        this.options.onAlert?.(devId, alertItem, msg.serverTime || new Date().toISOString());
+        break;
+      }
+
       case 'error': {
         const code = msg.code || 'UNKNOWN';
         const devId = msg.deviceId ? msg.deviceId.toLowerCase() : undefined;
+
+        if (code === 'AUTH_UNAVAILABLE') {
+          this.setStatus('RECONNECTING');
+          this.options.onError?.({ code, deviceId: devId, message: msg.message });
+          return;
+        }
 
         if (code === 'FORBIDDEN' && devId) {
           if (this.currentSubscribedDevice === devId) {
@@ -395,6 +410,13 @@ export class VoltFlowWsClient {
     // 4401: Unauthorized / Token Expired
     if (code === 4401) {
       this.handle4401();
+      return;
+    }
+
+    // 1011: Auth service / server temporarily unavailable -> Reconnect with backoff, NO refresh, NO sign out
+    if (code === 1011) {
+      this.setStatus('RECONNECTING');
+      this.scheduleReconnect(code);
       return;
     }
 

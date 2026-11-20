@@ -15,6 +15,7 @@ import {
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
 import { usePendingOwnerRequests } from '../../hooks/usePendingOwnerRequests';
+import { useAlerts } from '../../context/AlertContext';
 
 interface SidebarProps {
   onNavigate?: () => void;
@@ -23,12 +24,18 @@ interface SidebarProps {
 export function Sidebar({ onNavigate }: SidebarProps) {
   const { isAdmin } = useAuth();
   const pendingRequestsCount = usePendingOwnerRequests();
+  const { unreadCount } = useAlerts();
 
   const navItems = [
     { to: '/', label: 'Dashboard', icon: Home },
     { to: '/history', label: 'Historical Data', icon: LineChart },
     { to: '/energy', label: 'Energy & Billing', icon: Receipt },
-    { to: '/alerts', label: 'Alert Monitor', icon: Bell, badge: '2' },
+    {
+      to: '/alerts',
+      label: 'Alert Monitor',
+      icon: Bell,
+      badge: unreadCount > 0 ? (unreadCount > 99 ? '99+' : String(unreadCount)) : undefined,
+    },
     {
       to: '/devices',
       label: 'Device Management',
@@ -93,12 +100,19 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                 Admin Console
               </span>
               <NavLink
-                to="/devices"
+                to="/admin"
                 onClick={onNavigate}
-                className="mt-1 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-emerald-neon hover:bg-emerald-neon/10 transition-colors"
+                className={({ isActive }) =>
+                  cn(
+                    'mt-1 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all duration-150',
+                    isActive
+                      ? 'bg-gradient-to-r from-emerald-neon/20 to-emerald-neon/10 text-emerald-neon font-semibold border border-emerald-neon/30 shadow-[0_2px_8px_rgba(0,230,118,0.2)]'
+                      : 'text-emerald-neon hover:bg-emerald-neon/10'
+                  )
+                }
               >
                 <Users className="h-4 w-4 shrink-0" />
-                <span>Fleet & Users</span>
+                <span>Fleet & Outlets</span>
               </NavLink>
             </div>
           )}

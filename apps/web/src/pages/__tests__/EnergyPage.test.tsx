@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EnergyPage } from '../EnergyPage';
@@ -25,6 +25,7 @@ describe('EnergyPage (/energy)', () => {
   };
 
   beforeEach(() => {
+    vi.setSystemTime(new Date('2026-11-15T12:00:00Z'));
     vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: {
@@ -52,6 +53,10 @@ describe('EnergyPage (/energy)', () => {
     vi.spyOn(supabase, 'rpc').mockImplementation(mockRpc);
     mockUpdateDevice.mockResolvedValue(mockDevice as any);
     vi.spyOn(rawApi.devices, 'update').mockImplementation(mockUpdateDevice);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   const renderComponent = () =>

@@ -4,11 +4,15 @@ import { useDevice } from '../../context/DeviceContext';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAlerts } from '../../context/AlertContext';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { IS_MOCK_MODE } from '../../lib/config';
+import { getAlertTitle } from '../../lib/alertUtils';
+import { Link } from 'react-router-dom';
 import {
   Activity,
+  AlertOctagon,
   AlertTriangle,
   Bell,
   Check,
@@ -33,6 +37,7 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
   const { connectionStatus, relayState, setScenario } = useWebSocket();
   const { theme, toggleTheme } = useTheme();
   const { user, logout, isAdmin } = useAuth();
+  const { activeAlerts, unreadCount, markAlertsAsRead, refreshActiveAlerts } = useAlerts();
   const queryClient = useQueryClient();
 
   const [scenarioOpen, setScenarioOpen] = useState(false);
@@ -42,21 +47,12 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
 
   const isRelayOn = relayState ? relayState === 'ON' : activeDevice?.relayState === 'ON';
 
-  // Query active alerts for notification bell
-  const { data: alertEvents } = useQuery({
-    queryKey: ['alert-events', activeDeviceId],
-    queryFn: () => (activeDeviceId ? api.alerts.listEvents({ deviceId: activeDeviceId }) : Promise.resolve([])),
-    enabled: Boolean(activeDeviceId),
-    refetchInterval: 5000,
-  });
-
-  const activeAlerts = (Array.isArray(alertEvents) ? alertEvents : []).filter((e) => e.status === 'ACTIVE');
-
   // Acknowledge alert mutation
   const ackMutation = useMutation({
-    mutationFn: (eventId: string) => api.alerts.acknowledgeEvent(eventId),
+    mutationFn: (eventId: string) => api.devices.ackAlert(activeDeviceId, eventId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['alert-events', activeDeviceId] });
+      refreshActiveAlerts();
+      queryClient.invalidateQueries({ queryKey: ['device-alerts', activeDeviceId] });
     },
   });
 
@@ -203,14 +199,20 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => setBellOpen(!bellOpen)}
+            onClick={() => {
+              setBellOpen(!bellOpen);
+              if (!bellOpen) markAlertsAsRead();
+            }}
             className="relative border-border bg-surface-elevated/40 hover:bg-surface-elevated"
             title="Grid Excursion Alerts"
+            aria-label={`Grid Excursion Alerts (${activeAlerts.length} active)`}
           >
             <Bell className="h-4 w-4 text-foreground" />
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-crimson-alert text-[10px] font-bold text-white shadow-sm">
-              {activeAlerts.length > 0 ? activeAlerts.length : 1}
-            </span>
+            {(unreadCount > 0 || activeAlerts.length > 0) && (
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-crimson-alert text-[10px] font-bold text-white shadow-sm tabular-nums">
+                {unreadCount > 0 ? (unreadCount > 99 ? '99+' : unreadCount) : activeAlerts.length}
+              </span>
+            )}
           </Button>
 
           {bellOpen && (
@@ -220,49 +222,73 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
                 <div className="p-3 border-b border-border bg-surface-elevated/50 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Bell className="h-4 w-4 text-primary" />
-                    <span className="font-bold text-foreground">Grid Excursion Alerts</span>
+                    <span className="font-bold text-foreground">Active Grid Alerts</span>
                   </div>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-surface border border-border text-muted-foreground">
-                    {activeAlerts.length > 0 ? activeAlerts.length : 1} Active
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-surface border border-border text-muted-foreground tabular-nums">
+                    {activeAlerts.length} Active
                   </span>
                 </div>
 
                 <div className="max-h-72 overflow-y-auto divide-y divide-border">
                   {activeAlerts.length === 0 ? (
-                    <div className="p-3 hover:bg-surface-elevated/40 transition-colors space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-400 border border-amber-400/30">
-                          VOLTAGE SAG
-                        </span>
-                        <span className="text-[10px] text-muted-foreground">2m ago</span>
-                      </div>
-                      <p className="text-foreground text-xs">Voltage sag detected: 204.2 V (below 207 V nominal limit)</p>
+                    <div className="p-6 text-center space-y-1.5">
+                      <p className="text-foreground text-xs font-semibold">No Active Excursion Alerts</p>
+                      <p className="text-[11px] text-muted-foreground">Grid metrics are currently within statutory limits.</p>
                     </div>
                   ) : (
-                    activeAlerts.map((ev) => (
-                      <div key={ev.eventId} className="p-3 hover:bg-surface-elevated/40 transition-colors space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            ev.severity === 'CRITICAL'
-                              ? 'bg-crimson-alert/20 text-crimson-alert border border-crimson-alert/30'
-                              : 'bg-amber-400/20 text-amber-400 border border-amber-400/30'
-                          }`}>
-                            {ev.metric.replace('_', ' ')}
-                          </span>
-                          <span className="text-[10px] text-muted-foreground">
-                            {new Date(ev.triggeredAt).toLocaleTimeString()}
-                          </span>
+                    activeAlerts.map((ev) => {
+                      const isCritical = ev.severity === 'critical';
+                      return (
+                        <div key={ev.id} className="p-3 hover:bg-surface-elevated/40 transition-colors space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                isCritical
+                                  ? 'bg-crimson-alert/20 text-crimson-alert border border-crimson-alert/30'
+                                  : 'bg-amber-warning/20 text-amber-warning border border-amber-warning/30'
+                              }`}
+                            >
+                              {ev.severity.toUpperCase()} • {getAlertTitle(ev.kind)}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground tabular-nums">
+                              {new Date(ev.startedAt).toLocaleTimeString()}
+                            </span>
+                          </div>
+                          <p className="text-foreground text-xs">{ev.message}</p>
+                          <div className="flex items-center justify-between pt-1">
+                            {!ev.acknowledgedAt ? (
+                              <button
+                                onClick={() => ackMutation.mutate(ev.id)}
+                                disabled={ackMutation.isPending}
+                                className="text-[11px] text-primary hover:underline font-semibold"
+                              >
+                                {ackMutation.isPending ? 'Acknowledging...' : 'Acknowledge'}
+                              </button>
+                            ) : (
+                              <span className="text-[10px] text-emerald-neon font-semibold">Acknowledged</span>
+                            )}
+                            <Link
+                              to="/alerts"
+                              onClick={() => setBellOpen(false)}
+                              className="text-[10px] text-muted-foreground hover:text-foreground underline"
+                            >
+                              Details →
+                            </Link>
+                          </div>
                         </div>
-                        <p className="text-foreground text-xs">{ev.message}</p>
-                        <button
-                          onClick={() => ackMutation.mutate(ev.eventId)}
-                          className="text-[11px] text-primary hover:underline font-semibold"
-                        >
-                          Acknowledge
-                        </button>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
+                </div>
+
+                <div className="p-2.5 border-t border-border bg-surface-elevated/30 text-center">
+                  <Link
+                    to="/alerts"
+                    onClick={() => setBellOpen(false)}
+                    className="text-[11px] font-medium text-primary hover:underline"
+                  >
+                    View Alert Monitor & History →
+                  </Link>
                 </div>
               </div>
             </>

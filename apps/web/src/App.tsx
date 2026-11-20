@@ -5,7 +5,9 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { DeviceProvider } from './context/DeviceContext';
 import { WebSocketProvider } from './context/WebSocketContext';
+import { AlertProvider } from './context/AlertContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import { AdminRoute } from './components/auth/AdminRoute';
 import { AppShell } from './components/layout/AppShell';
 
 // Eagerly loaded in the main chunk
@@ -19,6 +21,7 @@ const EnergyPage = React.lazy(() => import('./pages/EnergyPage').then((m) => ({ 
 const AlertsPage = React.lazy(() => import('./pages/AlertsPage').then((m) => ({ default: m.AlertsPage })));
 const DevicesPage = React.lazy(() => import('./pages/DevicesPage').then((m) => ({ default: m.DevicesPage })));
 const ReportsPage = React.lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const AdminFleetPage = React.lazy(() => import('./pages/AdminFleetPage').then((m) => ({ default: m.AdminFleetPage })));
 
 function PageLoader() {
   return (
@@ -48,7 +51,8 @@ export function App() {
         <AuthProvider>
           <DeviceProvider>
             <WebSocketProvider>
-              <BrowserRouter>
+              <AlertProvider>
+                <BrowserRouter>
                 <Routes>
                   {/* Public Authentication Routes (in main chunk) */}
                   <Route path="/login" element={<LoginPage />} />
@@ -98,12 +102,24 @@ export function App() {
                           </React.Suspense>
                         }
                       />
+                      {/* Admin-only route guard */}
+                      <Route element={<AdminRoute />}>
+                        <Route
+                          path="admin"
+                          element={
+                            <React.Suspense fallback={<PageLoader />}>
+                              <AdminFleetPage />
+                            </React.Suspense>
+                          }
+                        />
+                      </Route>
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Route>
                   </Route>
                 </Routes>
               </BrowserRouter>
-            </WebSocketProvider>
+            </AlertProvider>
+          </WebSocketProvider>
           </DeviceProvider>
         </AuthProvider>
       </ThemeProvider>

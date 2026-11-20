@@ -2,6 +2,20 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { Session, User } from '@supabase/supabase-js';
 import { supabase as defaultSupabase } from '../lib/supabase';
 
+export const LEGACY_AUTH_KEYS = ['access_token', 'refresh_token', 'smart_meter_user'];
+
+export function purgeLegacyAuthKeys(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  for (const key of LEGACY_AUTH_KEYS) {
+    try {
+      localStorage.removeItem(key);
+    } catch {}
+  }
+}
+
+// Purge on module evaluation
+purgeLegacyAuthKeys();
+
 interface AuthContextValue {
   user: User | null;
   session: Session | null;
@@ -29,10 +43,12 @@ export function AuthProvider({
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const adminFetchedUserIdRef = useRef<string | null>(null);
+  const currentUserIdRef = useRef<string | null>(null);
 
   // 1. Initial Session Load & auth subscription
   useEffect(() => {
     let isCancelled = false;
+    purgeLegacyAuthKeys();
 
     // Initial session load
     supabaseClient.auth
@@ -41,6 +57,7 @@ export function AuthProvider({
         if (isCancelled) return;
         setSession(initialSession);
         setUser(initialSession?.user ?? null);
+        currentUserIdRef.current = initialSession?.user?.id ?? null;
 
         if (initialSession?.user) {
           try {
@@ -82,6 +99,15 @@ export function AuthProvider({
     } = supabaseClient.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
+
+      const newUserId = newSession?.user?.id ?? null;
+      if (currentUserIdRef.current && newUserId && currentUserIdRef.current !== newUserId) {
+        // Account switching: user changed, do NOT reuse previous user's active device
+        try {
+          localStorage.removeItem('smart_meter_active_device_id');
+        } catch {}
+      }
+      currentUserIdRef.current = newUserId;
 
       if (event === 'SIGNED_OUT' || !newSession?.user) {
         setIsAdmin(false);
@@ -150,8 +176,14 @@ export function AuthProvider({
       if (error) {
         return { error };
       }
+      if (data.user?.id && user?.id && user.id !== data.user.id) {
+        try {
+          localStorage.removeItem('smart_meter_active_device_id');
+        } catch {}
+      }
       setSession(data.session);
       setUser(data.user);
+      currentUserIdRef.current = data.user?.id ?? null;
       return { error: null };
     } catch (err: unknown) {
       return { error: err instanceof Error ? err : new Error(String(err)) };
@@ -166,9 +198,11 @@ export function AuthProvider({
     setUser(null);
     setIsAdmin(false);
     adminFetchedUserIdRef.current = null;
+    currentUserIdRef.current = null;
     try {
       localStorage.removeItem('smart_meter_active_device_id');
     } catch {}
+    purgeLegacyAuthKeys();
   };
 
   const login = async (email: string, pass: string) => {

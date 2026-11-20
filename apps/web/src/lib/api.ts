@@ -37,9 +37,28 @@ export function isUnauthorizedError(err: unknown): boolean {
   return code?.toUpperCase() === 'UNAUTHORIZED';
 }
 
+/**
+ * Returns true ONLY if the response status is 503 AND the backend error code is AUTH_UNAVAILABLE.
+ */
+export function isAuthUnavailableError(err: unknown): boolean {
+  if (!err) return false;
+  const is503 =
+    err instanceof ApiError
+      ? err.statusCode === 503
+      : (err as any)?.statusCode === 503 || (err as any)?.status === 503;
+
+  if (!is503) return false;
+
+  const code = getApiErrorCode(err);
+  return code?.toUpperCase() === 'AUTH_UNAVAILABLE';
+}
+
 export interface AuthRetryDeps {
   refreshSession?: () => Promise<string | null>;
   signOut?: () => Promise<void>;
+  onAuthUnavailable?: (isUnavailable: boolean) => void;
+  maxUnavailableRetries?: number;
+  initialBackoffMs?: number;
 }
 
 // Module-scoped single-flight promise to coalesce concurrent UNAUTHORIZED refreshes
@@ -73,30 +92,55 @@ function wrapMethodWithRetry(
   thisArg: any,
   fn: Function,
   refreshSession: () => Promise<string | null>,
-  signOut: () => Promise<void>
+  signOut: () => Promise<void>,
+  onAuthUnavailable?: (isUnavailable: boolean) => void,
+  maxUnavailableRetries = 2,
+  initialBackoffMs = 300
 ) {
   return async (...args: any[]) => {
-    try {
-      return await fn.apply(thisArg, args);
-    } catch (err: unknown) {
-      if (!isUnauthorizedError(err)) {
-        // 401 INVALID_CREDENTIALS (wrong claim code), 403, 409, 429, 5xx must never trigger a refresh, a retry or a sign-out
+    let unavailableAttempts = 0;
+
+    while (true) {
+      try {
+        const result = await fn.apply(thisArg, args);
+        if (unavailableAttempts > 0) {
+          onAuthUnavailable?.(false);
+        }
+        return result;
+      } catch (err: unknown) {
+        if (isAuthUnavailableError(err)) {
+          if (unavailableAttempts < maxUnavailableRetries) {
+            unavailableAttempts++;
+            onAuthUnavailable?.(true);
+            const delay = initialBackoffMs * Math.pow(2, unavailableAttempts - 1);
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            continue;
+          }
+          // Exhausted retries for 503 AUTH_UNAVAILABLE:
+          // Do NOT refresh session and do NOT sign out!
+          onAuthUnavailable?.(true);
+          throw err;
+        }
+
+        if (!isUnauthorizedError(err)) {
+          // 401 INVALID_CREDENTIALS (wrong claim code), 403, 409, 429, 5xx must never trigger a refresh, a retry or a sign-out
+          throw err;
+        }
+
+        // 401 UNAUTHORIZED: token has expired or is invalid.
+        // NOTE: Retrying non-idempotent calls (POST/PATCH/DELETE) is safe ONLY on UNAUTHORIZED
+        // because Fastify's authenticate preHandler rejected the request before any route handler
+        // or database mutation was executed. The request never ran.
+        const freshToken = await refreshSession();
+        if (freshToken) {
+          // Retry at most once per request with the fresh session token
+          return await fn.apply(thisArg, args);
+        }
+
+        // Refresh failed; sign out user once and propagate the error
+        await signOut();
         throw err;
       }
-
-      // 401 UNAUTHORIZED: token has expired or is invalid.
-      // NOTE: Retrying non-idempotent calls (POST/PATCH/DELETE) is safe ONLY on UNAUTHORIZED
-      // because Fastify's authenticate preHandler rejected the request before any route handler
-      // or database mutation was executed. The request never ran.
-      const freshToken = await refreshSession();
-      if (freshToken) {
-        // Retry at most once per request with the fresh session token
-        return await fn.apply(thisArg, args);
-      }
-
-      // Refresh failed; sign out user once and propagate the error
-      await signOut();
-      throw err;
     }
   };
 }
@@ -127,6 +171,9 @@ export function createAuthRetryProxy<T extends object>(
   };
 
   const signOut = deps.signOut ?? defaultSignOut;
+  const onAuthUnavailable = deps.onAuthUnavailable;
+  const maxUnavailableRetries = deps.maxUnavailableRetries ?? 2;
+  const initialBackoffMs = deps.initialBackoffMs ?? 300;
 
   return new Proxy(target, {
     get(obj: any, prop: string | symbol) {
@@ -143,7 +190,15 @@ export function createAuthRetryProxy<T extends object>(
             }
             const aVal = aObj[aProp];
             if (typeof aVal === 'function') {
-              return wrapMethodWithRetry(aObj, aVal, refreshSession, signOut);
+              return wrapMethodWithRetry(
+                aObj,
+                aVal,
+                refreshSession,
+                signOut,
+                onAuthUnavailable,
+                maxUnavailableRetries,
+                initialBackoffMs
+              );
             }
             return aVal;
           },
@@ -151,7 +206,15 @@ export function createAuthRetryProxy<T extends object>(
       }
 
       if (typeof val === 'function') {
-        return wrapMethodWithRetry(obj, val, refreshSession, signOut);
+        return wrapMethodWithRetry(
+          obj,
+          val,
+          refreshSession,
+          signOut,
+          onAuthUnavailable,
+          maxUnavailableRetries,
+          initialBackoffMs
+        );
       }
       if (val !== null && typeof val === 'object') {
         return createAuthRetryProxy(val, deps);
@@ -188,6 +251,15 @@ export interface RotateClaimCodeResponse {
   message: string;
 }
 
+export interface DeviceAlertsResponse {
+  alerts: import('@smartmeter/shared').AlertEventItem[];
+}
+
+export interface DeviceAlertAckResponse {
+  alert: import('@smartmeter/shared').AlertEventItem;
+  message: string;
+}
+
 async function authedFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
@@ -216,8 +288,24 @@ async function authedFetch<T>(path: string, options: RequestInit = {}): Promise<
   return response.json();
 }
 
-// Raw API client without onUnauthorized callback that would prematurely sign out on non-UNAUTHORIZED 401s
-export const rawApi = createApiClient({
+type BaseApiClient = ReturnType<typeof createApiClient>;
+
+export type WebApiClient = Omit<BaseApiClient, 'devices' | 'admin'> & {
+  devices: BaseApiClient['devices'] & {
+    getRelayCommands: (deviceId: string, limit?: number) => Promise<RelayCommandAuditListResponse>;
+    rotateClaimCode: (deviceId: string) => Promise<RotateClaimCodeResponse>;
+    getAlerts: (
+      deviceId: string,
+      params?: { status?: 'open' | 'closed' | 'all'; limit?: number }
+    ) => Promise<DeviceAlertsResponse>;
+    ackAlert: (deviceId: string, eventId: string) => Promise<DeviceAlertAckResponse>;
+  };
+  admin: BaseApiClient['admin'] & {
+    rotateClaimCode: (deviceId: string) => Promise<RotateClaimCodeResponse>;
+  };
+};
+
+const baseRawApi = createApiClient({
   baseUrl: API_BASE_URL,
   getAccessToken: async () => {
     const { data } = await supabase.auth.getSession();
@@ -225,23 +313,40 @@ export const rawApi = createApiClient({
   },
 });
 
-// Extend rawApi.devices with endpoints not present in base client
-(rawApi.devices as any).getRelayCommands = (deviceId: string, limit = 20): Promise<RelayCommandAuditListResponse> =>
+// Extend baseRawApi with endpoints not present in base client
+(baseRawApi.devices as any).getRelayCommands = (deviceId: string, limit = 20): Promise<RelayCommandAuditListResponse> =>
   authedFetch<RelayCommandAuditListResponse>(`/api/v1/devices/${deviceId}/relay-commands?limit=${limit}`);
 
-(rawApi.devices as any).rotateClaimCode = (deviceId: string): Promise<RotateClaimCodeResponse> =>
+(baseRawApi.devices as any).rotateClaimCode = (deviceId: string): Promise<RotateClaimCodeResponse> =>
   authedFetch<RotateClaimCodeResponse>(`/api/v1/devices/${deviceId}/claim-code/rotate`, {
     method: 'POST',
   });
 
-type BaseApiClient = ReturnType<typeof createApiClient>;
-
-export type WebApiClient = Omit<BaseApiClient, 'devices'> & {
-  devices: BaseApiClient['devices'] & {
-    getRelayCommands: (deviceId: string, limit?: number) => Promise<RelayCommandAuditListResponse>;
-    rotateClaimCode: (deviceId: string) => Promise<RotateClaimCodeResponse>;
-  };
+(baseRawApi.devices as any).getAlerts = (
+  deviceId: string,
+  params?: { status?: 'open' | 'closed' | 'all'; limit?: number }
+): Promise<DeviceAlertsResponse> => {
+  const query = new URLSearchParams();
+  if (params?.status) query.set('status', params.status);
+  if (params?.limit) query.set('limit', String(params.limit));
+  const qs = query.toString() ? `?${query.toString()}` : '';
+  return authedFetch<DeviceAlertsResponse>(`/api/v1/devices/${deviceId}/alerts${qs}`);
 };
+
+(baseRawApi.devices as any).ackAlert = (
+  deviceId: string,
+  eventId: string
+): Promise<DeviceAlertAckResponse> =>
+  authedFetch<DeviceAlertAckResponse>(`/api/v1/devices/${deviceId}/alerts/${eventId}/ack`, {
+    method: 'POST',
+  });
+
+(baseRawApi.admin as any).rotateClaimCode = (deviceId: string): Promise<RotateClaimCodeResponse> =>
+  authedFetch<RotateClaimCodeResponse>(`/api/v1/admin/devices/${deviceId}/claim-code/rotate`, {
+    method: 'POST',
+  });
+
+export const rawApi = baseRawApi as WebApiClient;
 
 export const api = createAuthRetryProxy(rawApi) as WebApiClient;
 export { ApiError };

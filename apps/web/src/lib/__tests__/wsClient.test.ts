@@ -252,4 +252,108 @@ describe('VoltFlowWsClient', () => {
 
     client.disconnect();
   });
+
+  it('handles alert frame and invokes onAlert callback with normalized event', async () => {
+    const onAlert = vi.fn();
+    const client = new VoltFlowWsClient({
+      url: 'ws://localhost:4000/api/v1/ws',
+      getToken: () => 'token',
+      onAlert,
+      WebSocketClass: MockWebSocket as any,
+    });
+
+    await client.connect();
+    const ws = MockWebSocket.instances[0];
+    ws.simulateOpen();
+    ws.simulateMessage({ type: 'auth_ack', userId: 'user-1' });
+
+    client.subscribe('e83dc1941aa4');
+    const mockAlertEvent = {
+      id: 'alert-uuid-1',
+      deviceId: 'e83dc1941aa4',
+      kind: 'voltage_sag',
+      severity: 'critical',
+      startedAt: '2026-11-16T00:00:00.000Z',
+      endedAt: null,
+      peakValue: 198.5,
+      threshold: 207.0,
+      message: 'Voltage sag detected: 198.50 V dropped below 207.00 V statutory limit',
+      acknowledgedBy: null,
+      acknowledgedAt: null,
+    };
+
+    ws.simulateMessage({
+      type: 'alert',
+      deviceId: 'e83dc1941aa4',
+      event: mockAlertEvent,
+      serverTime: '2026-11-16T00:00:03.000Z',
+    });
+
+    expect(onAlert).toHaveBeenCalledTimes(1);
+    expect(onAlert).toHaveBeenCalledWith('e83dc1941aa4', mockAlertEvent, '2026-11-16T00:00:03.000Z');
+
+    client.disconnect();
+  });
+
+  it('on 1011 (Service Unavailable): reconnects with backoff, does NOT refresh token or sign out', async () => {
+    const onAuthError = vi.fn().mockResolvedValue('refreshed-token');
+    const onSignOut = vi.fn();
+    const onStatusChange = vi.fn();
+
+    const client = new VoltFlowWsClient({
+      url: 'ws://localhost:4000/api/v1/ws',
+      getToken: () => 'token',
+      onAuthError,
+      onSignOut,
+      onStatusChange,
+      WebSocketClass: MockWebSocket as any,
+    });
+
+    await client.connect();
+    const ws1 = MockWebSocket.instances[0];
+    ws1.simulateOpen();
+
+    // Server closes with 1011 (Internal/Auth Service Error)
+    ws1.simulateClose(1011, 'Authentication service unavailable');
+
+    expect(client.status).toBe('RECONNECTING');
+    expect(onAuthError).not.toHaveBeenCalled();
+    expect(onSignOut).not.toHaveBeenCalled();
+
+    client.disconnect();
+  });
+
+  it('on error frame with code AUTH_UNAVAILABLE: marks status RECONNECTING without refreshing or signing out', async () => {
+    const onAuthError = vi.fn().mockResolvedValue('refreshed-token');
+    const onSignOut = vi.fn();
+    const onError = vi.fn();
+
+    const client = new VoltFlowWsClient({
+      url: 'ws://localhost:4000/api/v1/ws',
+      getToken: () => 'token',
+      onAuthError,
+      onSignOut,
+      onError,
+      WebSocketClass: MockWebSocket as any,
+    });
+
+    await client.connect();
+    const ws = MockWebSocket.instances[0];
+    ws.simulateOpen();
+
+    ws.simulateMessage({
+      type: 'error',
+      code: 'AUTH_UNAVAILABLE',
+      message: 'Authentication service temporarily unavailable',
+    });
+
+    expect(client.status).toBe('RECONNECTING');
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'AUTH_UNAVAILABLE' })
+    );
+    expect(onAuthError).not.toHaveBeenCalled();
+    expect(onSignOut).not.toHaveBeenCalled();
+
+    client.disconnect();
+  });
 });
