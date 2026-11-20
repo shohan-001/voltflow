@@ -1,71 +1,316 @@
+@import '@fontsource/manrope/latin-400.css';
+@import '@fontsource/manrope/latin-500.css';
+@import '@fontsource/manrope/latin-600.css';
+@import '@fontsource/manrope/latin-700.css';
+@import '@fontsource/space-grotesk/latin-300.css';
+@import '@fontsource/space-grotesk/latin-400.css';
+@import '@fontsource/space-grotesk/latin-500.css';
+@import '@fontsource/space-grotesk/latin-600.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  /* Light Theme */
-  --color-bg: 248 249 250;
-  --color-surface: 255 255 255;
-  --color-surface-elevated: 241 243 245;
-  --color-border: 222 226 230;
-  --color-fg: 26 31 44;
-  --color-fg-muted: 90 102 115;
+@layer base {
+  :root {
+    color-scheme: light;
+    /* Prose palette from docs/design/design.md; never use the YAML outlines. */
+    --color-bg: 247 247 245; /* #F7F7F5 */
+    --color-surface: 255 255 255; /* #FFFFFF */
+    --color-surface-elevated: 255 255 255;
+    --color-surface-hover: 240 240 238; /* #F0F0EE */
+    --color-border: 228 228 224; /* #E4E4E0: structural dividers only */
+    --color-border-control: 138 138 136; /* #8A8A88: identifiable controls */
+    --color-fg: 26 26 24; /* #1A1A18 */
+    --color-fg-muted: 107 107 102; /* #6B6B66 */
+    --color-primary: 194 70 21; /* #C24615: white button text */
+    --color-primary-hover: 178 63 18; /* #B23F12 */
+    --color-primary-fg: 255 255 255;
+    --color-accent: 217 83 30; /* #D9531E: non-text accents */
+    --color-accent-fg: 188 72 26; /* #BC481A */
+    --color-success: 30 142 90; /* #1E8E5A: dots/borders */
+    --color-success-fg: 26 124 79; /* #1A7C4F */
+    --color-warning: 183 121 31; /* #B7791F: dots/borders */
+    --color-warning-fg: 149 99 25; /* #956319 */
+    --color-danger: 201 59 59; /* #C93B3B: dots/borders/solid destructive */
+    --color-danger-fg: 198 58 58; /* #C63A3A */
+    --color-danger-hover: 181 50 50; /* #B53232 */
+    --color-focus: 217 83 30; /* #D9531E */
+    --color-scrim: 26 26 24;
+    --scrim-opacity: 0.4;
+    /* User-approved depth refinement: neutral lighting, opaque reading surfaces. */
+    --depth-edge: 26 26 24;
+    --depth-highlight: 255 255 255;
+    --shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 3px rgb(26 26 24 / 0.04), 0 12px 28px -12px rgb(26 26 24 / 0.18);
+    --shadow-featured: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 3px 5px rgb(26 26 24 / 0.05), 0 18px 38px -16px rgb(26 26 24 / 0.22);
+    --shadow-overlay: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 8px rgb(26 26 24 / 0.07), 0 24px 56px -12px rgb(26 26 24 / 0.25);
+    --shadow-control: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 0 rgb(26 26 24 / 0.12), 0 4px 6px -3px rgb(26 26 24 / 0.14);
+    --shadow-inset: inset 0 2px 3px rgb(26 26 24 / 0.06), 0 1px 0 rgb(255 255 255 / 0.8);
+    --button-edge: 129 44 12;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --color-bg: 17 18 20; /* #111214 */
+    --color-surface: 24 26 29; /* #181A1D */
+    --color-surface-elevated: 24 26 29;
+    --color-surface-hover: 34 37 41; /* #222529 */
+    --color-border: 42 45 50; /* #2A2D32: structural dividers only */
+    --color-border-control: 108 110 113; /* #6C6E71 */
+    --color-fg: 238 238 236; /* #EEEEEC */
+    --color-fg-muted: 142 144 148; /* #8E9094 */
+    --color-primary-hover: 203 77 27; /* #CB4D1B */
+    --color-accent-fg: 222 104 57; /* #DE6839 */
+    --color-success-fg: 57 156 110; /* #399C6E */
+    --color-warning-fg: 186 127 40; /* #BA7F28 */
+    --color-danger-fg: 214 107 107; /* #D66B6B */
+    --color-danger-hover: 211 62 62; /* #D33E3E */
+    --color-scrim: 0 0 0;
+    --scrim-opacity: 0.7;
+    --depth-edge: 0 0 0;
+    --shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 3px rgb(0 0 0 / 0.2), 0 14px 30px -12px rgb(0 0 0 / 0.4);
+    --shadow-featured: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 3px 5px rgb(0 0 0 / 0.25), 0 20px 40px -16px rgb(0 0 0 / 0.5);
+    --shadow-overlay: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 4px 8px rgb(0 0 0 / 0.25), 0 24px 56px -12px rgb(0 0 0 / 0.65);
+    --shadow-control: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 0 rgb(0 0 0 / 0.4), 0 4px 6px -3px rgb(0 0 0 / 0.4);
+    --shadow-inset: inset 0 2px 3px rgb(0 0 0 / 0.3), 0 1px 0 rgb(255 255 255 / 0.04);
+    --button-edge: 112 37 10;
+  }
+
+  html {
+    font-family: theme('fontFamily.sans');
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: rgb(var(--color-border-control)) rgb(var(--color-bg));
+    scrollbar-width: thin;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background-color: rgb(var(--color-bg));
+    color: rgb(var(--color-fg));
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.571429;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  input, textarea, select, button {
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: theme('fontFamily.display');
+    text-wrap: balance;
+  }
+
+  input, textarea {
+    caret-color: rgb(var(--color-accent-fg));
+  }
+
+  ::placeholder {
+    color: rgb(var(--color-fg-muted));
+    opacity: 1;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: rgb(var(--color-primary));
+    color: rgb(var(--color-primary-fg));
+  }
 }
 
-.dark {
-  /* Dark Cyber-Industrial Engineering Instrument Theme */
-  --color-bg: 11 14 20;               /* #0B0E14 */
-  --color-surface: 20 25 35;           /* #141923 */
-  --color-surface-elevated: 28 35 51;  /* #1C2333 */
-  --color-border: 38 48 68;            /* #263044 */
-  --color-fg: 241 245 249;             /* #F1F5F9 */
-  --color-fg-muted: 156 163 175;       /* #9CA3AF */
+@layer components {
+  .vf-wordmark {
+    font-family: theme('fontFamily.display');
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.055em;
+  }
+  .vf-metric {
+    font-family: theme('fontFamily.display');
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.055em;
+  }
+  .vf-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(var(--color-fg-muted));
+  }
+  .vf-eyebrow::before {
+    content: '';
+    width: 1.5rem;
+    height: 2px;
+    background: rgb(var(--color-accent));
+  }
+  .vf-panel, .vf-panel-featured {
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+  }
+  .vf-device-trigger svg:last-child { transition: transform 200ms ease; }
+  .vf-device-trigger[aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
+  .vf-nav-item { transition: color 180ms ease, background-color 180ms ease, box-shadow 180ms ease; }
+  .vf-nav-item svg { transition: transform 200ms ease; }
+  .vf-inset { transition: border-color 180ms ease, box-shadow 180ms ease; }
+  .vf-inset:focus { box-shadow: inset 0 1px 2px rgb(var(--depth-edge) / 0.04); }
+  .vf-reading-row { transition: background-color 180ms ease; }
+  .vf-reading-row:hover { background-color: rgb(var(--color-surface-hover)); }
+
+  /* Decorative brand object; it represents an outlet, never telemetry. */
+  .vf-schematic { position: relative; height: 280px; perspective: 900px; }
+  .vf-schematic-stack {
+    position: absolute;
+    width: 210px;
+    height: 210px;
+    left: 50%;
+    top: 22px;
+    margin-left: -105px;
+    transform-style: preserve-3d;
+    transform: rotateX(52deg) rotateZ(-32deg);
+  }
+  .vf-schematic-base, .vf-schematic-middle, .vf-schematic-face {
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgb(var(--color-border-control));
+    border-radius: 24px;
+    background: rgb(var(--color-surface));
+  }
+  .vf-schematic-base { transform: translateZ(-24px); box-shadow: 0 24px 30px -10px rgb(var(--depth-edge) / 0.18); }
+  .vf-schematic-middle { inset: 8px; transform: translateZ(-6px); background: rgb(var(--color-surface-hover)); }
+  .vf-schematic-face {
+    display: grid;
+    place-items: center;
+    transform: translateZ(24px);
+    box-shadow: var(--shadow-panel);
+  }
+  .vf-schematic-face::before, .vf-schematic-face::after {
+    content: '';
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border: 1px solid rgb(var(--color-border-control));
+    border-radius: 1px;
+    top: calc(50% - 2px);
+  }
+  .vf-schematic-face::before { left: 14px; }
+  .vf-schematic-face::after { right: 14px; }
+  .vf-schematic-marker { position: absolute; height: 3px; width: 24px; top: 26px; background: rgb(var(--color-accent)); }
+  .vf-schematic-label { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; }
+
+  .vf-panel { box-shadow: var(--shadow-panel); }
+  .vf-panel-featured { box-shadow: var(--shadow-featured); }
+  .vf-overlay { box-shadow: var(--shadow-overlay); }
+  .vf-inset { box-shadow: var(--shadow-inset); }
+  .vf-raised { box-shadow: var(--shadow-control); }
+
+  .vf-button {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .vf-button-primary {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 3px 0 rgb(var(--button-edge)), 0 6px 10px -4px rgb(var(--depth-edge) / 0.25);
+  }
+  .vf-button:enabled:active {
+    transform: translateY(2px);
+    box-shadow: inset 0 2px 3px rgb(var(--depth-edge) / 0.12);
+  }
+  .vf-button:disabled {
+    box-shadow: none;
+    transform: none;
+  }
+  .vf-switch-track {
+    box-shadow: inset 0 2px 3px rgb(var(--depth-edge) / 0.22), 0 1px 0 rgb(var(--depth-highlight) / 0.08);
+  }
+  .vf-switch-thumb {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 0 / 0.25), 0 2px 4px rgb(0 0 0 / 0.18);
+  }
+  .vf-nav-item[aria-current='page'] { box-shadow: var(--shadow-control); }
+
+  .vf-table {
+    width: 100%;
+    text-align: left;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .vf-table th {
+    padding: 0.75rem;
+    background: rgb(var(--color-bg));
+    color: rgb(var(--color-fg-muted));
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .vf-table td { padding: 0.75rem; }
+  .vf-table tr { border-bottom: 1px solid rgb(var(--color-border)); }
+  .vf-table tbody tr:hover { background: rgb(var(--color-surface-hover)); }
+  .vf-dialog::backdrop {
+    background: rgb(var(--color-scrim) / var(--scrim-opacity));
+  }
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background-color: rgb(var(--color-bg));
-  color: rgb(var(--color-fg));
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .vf-button:enabled:hover:not(:active) { transform: translateY(-1px); }
+  .vf-nav-item:hover svg { transform: translateX(2px); }
+  .vf-panel:hover, .vf-panel-featured:hover { box-shadow: var(--shadow-featured); }
 }
 
-/* Accessible focus ring system */
-:focus-visible {
-  outline: 2px solid #FF6600;
-  outline-offset: 2px;
+@keyframes vf-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes vf-dialog-enter {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes vf-object-enter {
+  from { opacity: 0; transform: rotateX(52deg) rotateZ(-24deg) translateY(24px); }
+  to { opacity: 1; transform: rotateX(52deg) rotateZ(-32deg) translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vf-page-stage > * > *, .vf-auth-form > *, .vf-auth-story > * {
+    animation: vf-enter 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .vf-page-stage > * > :nth-child(2), .vf-auth-form > :nth-child(2), .vf-auth-story > :nth-child(2) { animation-delay: 60ms; }
+  .vf-page-stage > * > :nth-child(3), .vf-auth-form > :nth-child(3), .vf-auth-story > :nth-child(3) { animation-delay: 120ms; }
+  .vf-page-stage > * > :nth-child(n+4), .vf-auth-form > :nth-child(n+4), .vf-auth-story > :nth-child(n+4) { animation-delay: 180ms; }
+  .vf-dialog[open] { animation: vf-dialog-enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .vf-overlay:not(dialog) { animation: vf-enter 200ms ease-out both; }
+  .vf-schematic-stack { animation: vf-object-enter 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  /* Keyboard navigation never waits for decorative entry motion. */
+  .vf-page-stage > * > :has(:focus-visible), .vf-auth-form > :has(:focus-visible),
+  .vf-dialog:has(:focus-visible), .vf-overlay:has(:focus-visible) { animation: none; }
 }
 
-/* Themed text selection */
-::selection {
-  background-color: rgba(255, 102, 0, 0.25);
-  color: inherit;
+/* Follow utility rules so legacy focus:outline-none cannot hide keyboard focus. */
+:root :focus-visible {
+  outline: 2px solid rgb(var(--color-focus));
+  outline-offset: 3px;
 }
 
-/* Caret color themed from primary brand */
-input, textarea {
-  caret-color: #FF6600;
+@media (prefers-reduced-motion: reduce) {
+  .vf-button:enabled:active { transform: none; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-/* Link underline offset */
-a {
-  text-underline-offset: 3px;
-}
-
-/* Custom Scrollbar for Engineering Instruments */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 102, 0, 0.25);
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 102, 0, 0.5);
+@media (forced-colors: active) {
+  .vf-panel, .vf-panel-featured, .vf-overlay, .vf-raised, .vf-inset,
+  .vf-button, .vf-switch-track, .vf-switch-thumb, .vf-nav-item { box-shadow: none; }
+  :root :focus-visible {
+    outline-color: Highlight;
+  }
 }

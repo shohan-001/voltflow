@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react';
 
 type Theme = 'dark' | 'light';
 
@@ -11,13 +11,29 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
+  const [preference, setPreference] = useState<Theme | null>(() => {
     const saved = localStorage.getItem('smart_meter_theme');
     if (saved === 'light' || saved === 'dark') return saved;
-    return 'dark'; // Default to cyber-industrial dark
+    return null; // No explicit choice: follow the operating system.
   });
 
+  const [systemTheme, setSystemTheme] = useState<Theme>(() =>
+    typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light'
+  );
+  const theme = preference ?? systemTheme;
+
   useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const syncSystemTheme = () => setSystemTheme(media.matches ? 'dark' : 'light');
+    syncSystemTheme();
+    media.addEventListener('change', syncSystemTheme);
+    return () => media.removeEventListener('change', syncSystemTheme);
+  }, []);
+
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
       root.classList.add('dark');
@@ -26,15 +42,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.classList.add('light');
       root.classList.remove('dark');
     }
-    localStorage.setItem('smart_meter_theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    // Persist only an explicit selection, so a first visit keeps following the OS.
+    if (preference !== null) localStorage.setItem('smart_meter_theme', preference);
+  }, [preference]);
+
   const toggleTheme = () => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setPreference((prev) => (prev ?? systemTheme) === 'dark' ? 'light' : 'dark');
   };
 
   const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
+    setPreference(newTheme);
   };
 
   return (
