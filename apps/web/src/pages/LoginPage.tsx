@@ -130,6 +130,15 @@ export function LoginPage() {
           )}
         </Field>
 
+        <div className="flex items-center justify-end -mt-2">
+          <Link
+            to="/forgot-password"
+            className="text-xs text-muted-foreground hover:text-accent underline min-h-touch inline-flex items-center"
+          >
+            Forgot password?
+          </Link>
+        </div>
+
         <Button type="submit" disabled={submitting} className="w-full">
           {submitting ? 'Authenticating...' : 'Sign in'}
         </Button>

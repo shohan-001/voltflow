@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Bell, FileText, Home, LineChart, Receipt, Settings, Users, Zap } from 'lucide-react';
+import { Bell, FileText, Home, LineChart, Megaphone, Receipt, Settings, Users, Zap } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
 import { useDevice } from '../../context/DeviceContext';
@@ -46,8 +46,11 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         })}
         {isAdmin && <div className={cn('border-border', expanded ? 'mt-4 border-t pt-4' : 'border-l pl-1')}>
           <p className={cn('mb-2 px-3 text-xs font-medium text-muted-foreground', !expanded && 'sr-only')}>Administration</p>
-          <NavLink to="/admin" onClick={onNavigate} title="Fleet and outlets" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', expanded ? 'px-3' : 'justify-center px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
+          <NavLink to="/admin" end onClick={onNavigate} title="Fleet and outlets" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', expanded ? 'px-3' : 'justify-center px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
             <Users aria-hidden="true" className="h-4 w-4 shrink-0" /><span className={labelClass}>Fleet and users</span>
+          </NavLink>
+          <NavLink to="/admin/announcements" onClick={onNavigate} title="Announcements" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', expanded ? 'px-3' : 'justify-center px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
+            <Megaphone aria-hidden="true" className="h-4 w-4 shrink-0" /><span className={labelClass}>Announcements</span>
           </NavLink>
         </div>}
       </nav>

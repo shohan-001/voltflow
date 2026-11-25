@@ -313,6 +313,19 @@ export type WebApiClient = Omit<BaseApiClient, 'devices' | 'admin'> & {
   };
   admin: BaseApiClient['admin'] & {
     rotateClaimCode: (deviceId: string) => Promise<RotateClaimCodeResponse>;
+    listAnnouncements: () => Promise<import('@smartmeter/shared').ListAnnouncementsResponse>;
+    createAnnouncement: (
+      body: import('@smartmeter/shared').CreateAnnouncementRequest
+    ) => Promise<
+      | import('@smartmeter/shared').AnnouncementDryRunResponse
+      | import('@smartmeter/shared').AnnouncementCreatedResponse
+    >;
+  };
+  me: {
+    getNotificationPrefs: () => Promise<import('@smartmeter/shared').NotificationPrefs>;
+    updateNotificationPrefs: (
+      body: import('@smartmeter/shared').UpdateNotificationPrefs
+    ) => Promise<import('@smartmeter/shared').NotificationPrefs>;
   };
 };
 
@@ -359,6 +372,29 @@ const baseRawApi = createApiClient({
     method: 'POST',
     body: '{}',
   });
+
+(baseRawApi.admin as any).listAnnouncements = (): Promise<import('@smartmeter/shared').ListAnnouncementsResponse> =>
+  authedFetch<import('@smartmeter/shared').ListAnnouncementsResponse>('/api/v1/admin/announcements');
+
+(baseRawApi.admin as any).createAnnouncement = (
+  body: import('@smartmeter/shared').CreateAnnouncementRequest
+): Promise<import('@smartmeter/shared').AnnouncementDryRunResponse | import('@smartmeter/shared').AnnouncementCreatedResponse> =>
+  authedFetch('/api/v1/admin/announcements', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+
+(baseRawApi as any).me = {
+  getNotificationPrefs: (): Promise<import('@smartmeter/shared').NotificationPrefs> =>
+    authedFetch<import('@smartmeter/shared').NotificationPrefs>('/api/v1/me/notification-prefs'),
+  updateNotificationPrefs: (
+    body: import('@smartmeter/shared').UpdateNotificationPrefs
+  ): Promise<import('@smartmeter/shared').NotificationPrefs> =>
+    authedFetch<import('@smartmeter/shared').NotificationPrefs>('/api/v1/me/notification-prefs', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+};
 
 export const rawApi = baseRawApi as WebApiClient;
 

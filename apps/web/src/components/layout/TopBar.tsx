@@ -112,7 +112,18 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
 
       <Popover open={profileOpen} onClose={() => setProfileOpen(false)} triggerRef={profileRef} id={`${id}-profile`} label="User account" width={288}>
         <div className="space-y-2 border-b border-border px-3 py-3"><p className="break-words text-sm font-medium">{displayName}</p><p className="break-all text-xs text-muted-foreground">{user?.email || ''}</p><StatusChip>{isAdmin ? 'Admin' : 'Member'}</StatusChip></div>
-        <Button type="button" variant="ghost" className="mt-2 w-full justify-start" onClick={() => { setProfileOpen(false); logout(); }}><LogOut aria-hidden="true" className="h-4 w-4" />Sign out</Button>
+        <div className="p-1 space-y-1">
+          <Link
+            to="/settings/notifications"
+            onClick={() => setProfileOpen(false)}
+            className="flex min-h-touch w-full items-center gap-2 rounded-control px-3 py-2 text-sm text-foreground hover:bg-surface-hover"
+          >
+            <Bell aria-hidden="true" className="h-4 w-4" />Notification settings
+          </Link>
+          <Button type="button" variant="ghost" className="w-full justify-start text-danger hover:text-danger" onClick={() => { setProfileOpen(false); logout(); }}>
+            <LogOut aria-hidden="true" className="h-4 w-4" />Sign out
+          </Button>
+        </div>
       </Popover>
     </header>
   );

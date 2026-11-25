@@ -22,6 +22,10 @@ const AlertsPage = React.lazy(() => import('./pages/AlertsPage').then((m) => ({ 
 const DevicesPage = React.lazy(() => import('./pages/DevicesPage').then((m) => ({ default: m.DevicesPage })));
 const ReportsPage = React.lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 const AdminFleetPage = React.lazy(() => import('./pages/AdminFleetPage').then((m) => ({ default: m.AdminFleetPage })));
+const ForgotPasswordPage = React.lazy(() => import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = React.lazy(() => import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
+const NotificationSettingsPage = React.lazy(() => import('./pages/NotificationSettingsPage').then((m) => ({ default: m.NotificationSettingsPage })));
+const AdminAnnouncementsPage = React.lazy(() => import('./pages/AdminAnnouncementsPage').then((m) => ({ default: m.AdminAnnouncementsPage })));
 
 function PageLoader() {
   return (
@@ -57,11 +61,35 @@ export function App() {
                   {/* Public Authentication Routes (in main chunk) */}
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
+                  <Route
+                    path="/forgot-password"
+                    element={
+                      <React.Suspense fallback={<PageLoader />}>
+                        <ForgotPasswordPage />
+                      </React.Suspense>
+                    }
+                  />
+                  <Route
+                    path="/reset-password"
+                    element={
+                      <React.Suspense fallback={<PageLoader />}>
+                        <ResetPasswordPage />
+                      </React.Suspense>
+                    }
+                  />
 
                   {/* Protected Application Routes */}
                   <Route element={<ProtectedRoute />}>
                     <Route element={<AppShell />}>
                       <Route index element={<DashboardPage />} />
+                      <Route
+                        path="settings/notifications"
+                        element={
+                          <React.Suspense fallback={<PageLoader />}>
+                            <NotificationSettingsPage />
+                          </React.Suspense>
+                        }
+                      />
                       <Route
                         path="history"
                         element={
@@ -109,6 +137,14 @@ export function App() {
                           element={
                             <React.Suspense fallback={<PageLoader />}>
                               <AdminFleetPage />
+                            </React.Suspense>
+                          }
+                        />
+                        <Route
+                          path="admin/announcements"
+                          element={
+                            <React.Suspense fallback={<PageLoader />}>
+                              <AdminAnnouncementsPage />
                             </React.Suspense>
                           }
                         />
