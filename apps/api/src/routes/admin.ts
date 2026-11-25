@@ -3,9 +3,11 @@ import { z } from 'zod';
 import {
   AdminRegisterDeviceRequestSchema,
   AdminUpdateDeviceRequestSchema,
+  CreateAnnouncementRequestSchema,
 } from '@smartmeter/shared';
 import { VoltFlowSupabaseClient } from '../lib/supabase';
 import { provisionDevice, rotateDeviceClaimCode } from '../services/provisionDevice';
+import { EmailService } from '../services/emailService';
 import { AppError, formatError, mapRpcResult } from '../utils/errors';
 
 const DeviceIdParamSchema = z.object({
@@ -16,6 +18,8 @@ export interface AdminRouteOptions extends FastifyPluginOptions {
   supabase: VoltFlowSupabaseClient;
   claimCodePepper: string;
   requireAdmin: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
+  emailService?: EmailService;
+  dailyCap?: number;
 }
 
 export async function adminRoutes(app: FastifyInstance, opts: AdminRouteOptions) {
@@ -268,6 +272,213 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRouteOptions)
         request.log.error({ err }, 'Admin failed to rotate claim code');
         return reply.status(500).send(formatError('ROTATION_FAILED', 'Failed to rotate claim code'));
       }
+    }
+  );
+
+  // Rate limiter for announcements: max 5 per hour
+  const announcementTimestamps: number[] = [];
+  function checkAnnouncementRateLimit(): boolean {
+    const oneHourAgo = Date.now() - 3600 * 1000;
+    while (announcementTimestamps.length > 0 && announcementTimestamps[0] < oneHourAgo) {
+      announcementTimestamps.shift();
+    }
+    if (announcementTimestamps.length >= 5) {
+      return false;
+    }
+    announcementTimestamps.push(Date.now());
+    return true;
+  }
+
+  async function resolveRecipients(
+    audience: 'all' | 'owners' | 'device',
+    deviceId?: string | null,
+    important = false
+  ): Promise<string[]> {
+    let candidateUserIds: string[] = [];
+
+    if (audience === 'device' && deviceId) {
+      const { data } = await supabase
+        .from('device_members')
+        .select('user_id')
+        .eq('device_id', deviceId.toLowerCase())
+        .eq('status', 'approved');
+      candidateUserIds = Array.from(new Set((data || []).map((r) => r.user_id)));
+    } else if (audience === 'owners') {
+      const { data } = await supabase
+        .from('device_members')
+        .select('user_id')
+        .eq('role', 'owner')
+        .eq('status', 'approved');
+      candidateUserIds = Array.from(new Set((data || []).map((r) => r.user_id)));
+    } else {
+      // audience === 'all'
+      try {
+        const { data } = await supabase.auth.admin.listUsers({ perPage: 1000 });
+        candidateUserIds = (data?.users || []).map((u) => u.id);
+      } catch {
+        const { data } = await supabase.from('device_members').select('user_id');
+        candidateUserIds = Array.from(new Set((data || []).map((r) => r.user_id)));
+      }
+    }
+
+    if (important || candidateUserIds.length === 0) {
+      return candidateUserIds;
+    }
+
+    // Filter out users who turned off announcements
+    const { data: optOuts } = await supabase
+      .from('notification_prefs')
+      .select('user_id')
+      .in('user_id', candidateUserIds)
+      .eq('announcements', false);
+
+    const optOutSet = new Set((optOuts || []).map((r) => r.user_id));
+    return candidateUserIds.filter((id) => !optOutSet.has(id));
+  }
+
+  /**
+   * POST /api/v1/admin/announcements
+   * Admin creates or previews an announcement broadcast.
+   */
+  app.post(
+    '/api/v1/admin/announcements',
+    { preHandler: [requireAdmin] },
+    async (request, reply) => {
+      const parseResult = CreateAnnouncementRequestSchema.safeParse(request.body);
+      if (!parseResult.success) {
+        return reply.status(400).send(
+          formatError('VALIDATION_ERROR', 'Invalid announcement payload', parseResult.error.flatten().fieldErrors)
+        );
+      }
+
+      const { subject, body, audience, deviceId, important, confirm } = parseResult.data;
+      const { emailService, dailyCap } = opts;
+
+      // Dry run mode (confirm !== true)
+      if (!confirm) {
+        const recipientIds = await resolveRecipients(audience, deviceId, important);
+        const recipientCount = recipientIds.length;
+        const cap = dailyCap || 80;
+        const estimatedDaysToDeliver = Math.max(1, Math.ceil(recipientCount / cap));
+
+        return reply.status(200).send({
+          dryRun: true,
+          recipientCount,
+          estimatedDaysToDeliver,
+        });
+      }
+
+      // Confirmation mode: check rate limit (max 5 per hour)
+      if (!checkAnnouncementRateLimit()) {
+        return reply.status(429).send(
+          formatError('RATE_LIMIT_EXCEEDED', 'Announcement creation rate limit exceeded (maximum 5 per hour)')
+        );
+      }
+
+      const recipientIds = await resolveRecipients(audience, deviceId, important);
+      const recipientCount = recipientIds.length;
+      const adminUser = (request as any).user;
+      const adminUserId = adminUser?.userId || adminUser?.id;
+
+      const { data: ann, error: insertError } = await supabase
+        .from('announcements')
+        .insert({
+          created_by: adminUserId,
+          subject,
+          body,
+          audience,
+          device_id: deviceId ? deviceId.toLowerCase() : null,
+          important,
+          recipient_count: recipientCount,
+        })
+        .select('*')
+        .single();
+
+      if (insertError || !ann) {
+        request.log.error({ err: insertError }, 'Failed to create announcement row');
+        return reply.status(500).send(formatError('DATABASE_ERROR', 'Failed to create announcement'));
+      }
+
+      if (emailService) {
+        for (const uId of recipientIds) {
+          await emailService.enqueueAnnouncement({
+            announcementId: ann.id,
+            userId: uId,
+            subject,
+            body,
+            important,
+          });
+        }
+      }
+
+      request.log.info(
+        { audit: true, action: 'create_announcement', announcementId: ann.id, recipientCount, audience },
+        'Admin announcement created and queued'
+      );
+
+      return reply.status(201).send({
+        announcementId: ann.id,
+        recipientCount,
+        status: 'queued',
+      });
+    }
+  );
+
+  /**
+   * GET /api/v1/admin/announcements
+   * Admin lists announcements and their delivery progress.
+   */
+  app.get(
+    '/api/v1/admin/announcements',
+    { preHandler: [requireAdmin] },
+    async (request, reply) => {
+      const { data: announcements, error } = await supabase
+        .from('announcements')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) {
+        request.log.error({ err: error }, 'Failed to list announcements');
+        return reply.status(500).send(formatError('DATABASE_ERROR', 'Failed to list announcements'));
+      }
+
+      const items = await Promise.all(
+        (announcements || []).map(async (ann) => {
+          const { data: outboxRows } = await supabase
+            .from('email_outbox')
+            .select('status')
+            .eq('kind', 'announcement')
+            .filter('payload->>announcementId', 'eq', ann.id);
+
+          let deliveredCount = 0;
+          let failedCount = 0;
+          let pendingCount = 0;
+
+          for (const row of outboxRows || []) {
+            if (row.status === 'sent') deliveredCount++;
+            else if (row.status === 'failed' || row.status === 'skipped') failedCount++;
+            else pendingCount++;
+          }
+
+          return {
+            id: ann.id,
+            createdBy: ann.created_by,
+            subject: ann.subject,
+            body: ann.body,
+            audience: ann.audience,
+            deviceId: ann.device_id,
+            important: Boolean(ann.important),
+            createdAt: ann.created_at,
+            recipientCount: ann.recipient_count || 0,
+            deliveredCount,
+            failedCount,
+            pendingCount,
+          };
+        })
+      );
+
+      return reply.status(200).send({ announcements: items });
     }
   );
 }

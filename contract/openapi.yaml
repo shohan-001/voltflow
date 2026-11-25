@@ -994,6 +994,98 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  # ============================================================================
+  # NOTIFICATION PREFERENCES
+  # ============================================================================
+  /api/v1/me/notification-prefs:
+    get:
+      summary: Get user's notification preferences
+      description: Returns the notification preferences for the currently authenticated user.
+      tags: [Notifications]
+      responses:
+        '200':
+          description: Notification preferences retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPrefs'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      summary: Update user's notification preferences
+      description: Updates one or more notification preferences for the currently authenticated user.
+      tags: [Notifications]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNotificationPrefsRequest'
+      responses:
+        '200':
+          description: Notification preferences updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPrefs'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ============================================================================
+  # ANNOUNCEMENTS (ADMIN)
+  # ============================================================================
+  /api/v1/admin/announcements:
+    get:
+      summary: List announcements with delivery stats (Admin only)
+      description: Returns a list of past announcements with recipient and delivery counts.
+      tags: [Admin]
+      responses:
+        '200':
+          description: Announcements list retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAnnouncementsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - Admin role required
+    post:
+      summary: Create or dry-run an announcement broadcast (Admin only)
+      description: >
+        Admin broadcast announcement to all users, device owners, or a specific device's members.
+        Supports dry-run preview (confirm=false) and rate-limited to 5 per hour.
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAnnouncementRequest'
+      responses:
+        '200':
+          description: Dry-run preview calculation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDryRunResponse'
+        '201':
+          description: Announcement created and queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementCreatedResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - Admin role required
+        '429':
+          description: Rate limit exceeded (max 5 per hour)
+
 # ==============================================================================
 # COMPONENTS
 # ==============================================================================
@@ -1830,3 +1922,144 @@ components:
           type: array
           items:
             type: string
+
+    NotificationPrefs:
+      type: object
+      required: [joinRequests, membershipDecisions, alertsCritical, alertsWarning, offlineAlerts, announcements]
+      properties:
+        joinRequests:
+          type: boolean
+          example: true
+        membershipDecisions:
+          type: boolean
+          example: true
+        alertsCritical:
+          type: boolean
+          example: true
+        alertsWarning:
+          type: boolean
+          example: false
+        offlineAlerts:
+          type: boolean
+          example: true
+        announcements:
+          type: boolean
+          example: true
+        updatedAt:
+          type: string
+          format: date-time
+
+    UpdateNotificationPrefsRequest:
+      type: object
+      properties:
+        joinRequests:
+          type: boolean
+        membershipDecisions:
+          type: boolean
+        alertsCritical:
+          type: boolean
+        alertsWarning:
+          type: boolean
+        offlineAlerts:
+          type: boolean
+        announcements:
+          type: boolean
+
+    CreateAnnouncementRequest:
+      type: object
+      required: [subject, body, audience]
+      properties:
+        subject:
+          type: string
+          maxLength: 120
+          example: Scheduled Maintenance
+        body:
+          type: string
+          maxLength: 2000
+          example: We will perform routine maintenance on Saturday.
+        audience:
+          type: string
+          enum: [all, owners, device]
+          example: all
+        deviceId:
+          type: string
+          pattern: '^[0-9a-f]{12}$'
+          example: e83dc1941aa4
+        important:
+          type: boolean
+          default: false
+        confirm:
+          type: boolean
+          default: false
+
+    AnnouncementDryRunResponse:
+      type: object
+      required: [dryRun, recipientCount, estimatedDaysToDeliver]
+      properties:
+        dryRun:
+          type: boolean
+          example: true
+        recipientCount:
+          type: integer
+          example: 45
+        estimatedDaysToDeliver:
+          type: integer
+          example: 1
+
+    AnnouncementCreatedResponse:
+      type: object
+      required: [announcementId, recipientCount, status]
+      properties:
+        announcementId:
+          type: string
+          format: uuid
+        recipientCount:
+          type: integer
+          example: 45
+        status:
+          type: string
+          enum: [queued]
+          example: queued
+
+    AnnouncementItem:
+      type: object
+      required: [id, createdBy, subject, body, audience, important, createdAt, recipientCount, deliveredCount, failedCount, pendingCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdBy:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        body:
+          type: string
+        audience:
+          type: string
+          enum: [all, owners, device]
+        deviceId:
+          type: string
+          nullable: true
+        important:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        recipientCount:
+          type: integer
+        deliveredCount:
+          type: integer
+        failedCount:
+          type: integer
+        pendingCount:
+          type: integer
+
+    ListAnnouncementsResponse:
+      type: object
+      required: [announcements]
+      properties:
+        announcements:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnnouncementItem'

@@ -11,6 +11,9 @@ export interface MockSupabaseStore {
   readingsRaw: any[];
   relayCommands: Map<string, any>;
   alertEvents: Map<string, any>;
+  notificationPrefs: Map<string, any>;
+  emailOutbox: Map<string, any>;
+  announcements: Map<string, any>;
   rpcResponses: Map<string, any>;
   tableErrors: Map<string, any>;
   tableDelays?: Map<string, number>;
@@ -27,6 +30,9 @@ export function createMockSupabaseClient(initialStore?: Partial<MockSupabaseStor
     readingsRaw: initialStore?.readingsRaw || [],
     relayCommands: initialStore?.relayCommands || new Map(),
     alertEvents: initialStore?.alertEvents || new Map(),
+    notificationPrefs: initialStore?.notificationPrefs || new Map(),
+    emailOutbox: initialStore?.emailOutbox || new Map(),
+    announcements: initialStore?.announcements || new Map(),
     rpcResponses: initialStore?.rpcResponses || new Map(),
     tableErrors: initialStore?.tableErrors || new Map(),
     tableDelays: initialStore?.tableDelays || new Map(),
@@ -138,12 +144,40 @@ export function createMockSupabaseClient(initialStore?: Partial<MockSupabaseStor
           filters.push({ col, val, op: 'not' });
           return builder;
         }),
+        gte: vi.fn((col: string, val: any) => {
+          filters.push({ col, val, op: 'gte' });
+          return builder;
+        }),
+        lte: vi.fn((col: string, val: any) => {
+          filters.push({ col, val, op: 'lte' });
+          return builder;
+        }),
+        gt: vi.fn((col: string, val: any) => {
+          filters.push({ col, val, op: 'gt' });
+          return builder;
+        }),
+        lt: vi.fn((col: string, val: any) => {
+          filters.push({ col, val, op: 'lt' });
+          return builder;
+        }),
+        filter: vi.fn((col: string, _op: string, val: any) => {
+          filters.push({ col, val, op: 'filter' });
+          return builder;
+        }),
         order: vi.fn((_col: string, _opts?: any) => builder),
         limit: vi.fn((count: number) => {
           limitCount = count;
           return builder;
         }),
         single: vi.fn(async () => {
+          const res = await builder;
+          if (res.error) return res;
+          return {
+            data: Array.isArray(res.data) ? res.data[0] || null : res.data,
+            error: null,
+          };
+        }),
+        maybeSingle: vi.fn(async () => {
           const res = await builder;
           if (res.error) return res;
           return {
@@ -378,6 +412,132 @@ export function createMockSupabaseClient(initialStore?: Partial<MockSupabaseStor
                 return { data: row ? [row] : [], error: null };
               }
               return { data: Array.from(store.profiles.values()), error: null };
+            }
+
+            if (tableName === 'notification_prefs') {
+              if (insertPayload || isUpsert) {
+                const data = Array.isArray(insertPayload) ? insertPayload[0] : insertPayload;
+                const existing = store.notificationPrefs.get(data.user_id) || {
+                  join_requests: true,
+                  membership_decisions: true,
+                  alerts_critical: true,
+                  alerts_warning: false,
+                  offline_alerts: true,
+                  announcements: true,
+                };
+                const merged = { ...existing, ...data };
+                store.notificationPrefs.set(data.user_id, merged);
+                return { data: merged, error: null };
+              }
+              if (updatePayload && filters.length > 0) {
+                const userId = filters.find((f) => f.col === 'user_id')?.val;
+                const existing = store.notificationPrefs.get(userId) || {};
+                const updated = { ...existing, ...updatePayload };
+                store.notificationPrefs.set(userId, updated);
+                return { data: updated, error: null };
+              }
+              let list = Array.from(store.notificationPrefs.values());
+              for (const f of filters) {
+                if (f.op === 'eq') list = list.filter((r) => r[f.col] === f.val);
+                else if (f.op === 'in') list = list.filter((r) => Array.isArray(f.val) && f.val.includes(r[f.col]));
+              }
+              return { data: list, error: null };
+            }
+
+            if (tableName === 'email_outbox') {
+              if (insertPayload) {
+                const data = Array.isArray(insertPayload) ? insertPayload : [insertPayload];
+                const inserted: any[] = [];
+                for (const item of data) {
+                  const key = item.dedupe_key || item.dedup_key;
+                  if (key) {
+                    const existing = Array.from(store.emailOutbox.values()).find(
+                      (r) => (r.dedupe_key || r.dedup_key) === key
+                    );
+                    if (existing) {
+                      return {
+                        data: null,
+                        error: {
+                          message: 'duplicate key value violates unique constraint "uq_email_outbox_dedup_key"',
+                          code: '23505',
+                        },
+                      };
+                    }
+                  }
+                  const id = item.id || crypto.randomUUID();
+                  const row = {
+                    ...item,
+                    id,
+                    dedupe_key: key,
+                    created_at: item.created_at || new Date().toISOString(),
+                    status: item.status || 'queued',
+                    attempts: item.attempts ?? 0,
+                  };
+                  store.emailOutbox.set(id, row);
+                  inserted.push(row);
+                }
+                return { data: Array.isArray(insertPayload) ? inserted : inserted[0], error: null };
+              }
+              if (updatePayload && filters.length > 0) {
+                const id = filters.find((f) => f.col === 'id')?.val;
+                if (id) {
+                  const existing = store.emailOutbox.get(id);
+                  if (existing) {
+                    const updated = { ...existing, ...updatePayload };
+                    store.emailOutbox.set(id, updated);
+                    return { data: updated, error: null };
+                  }
+                }
+                for (const [idKey, item] of store.emailOutbox.entries()) {
+                  let matches = true;
+                  for (const f of filters) {
+                    if (f.op === 'eq' && item[f.col] !== f.val) matches = false;
+                  }
+                  if (matches) {
+                    const updated = { ...item, ...updatePayload };
+                    store.emailOutbox.set(idKey, updated);
+                  }
+                }
+                return { data: updatePayload, error: null };
+              }
+              let list = Array.from(store.emailOutbox.values());
+              for (const f of filters) {
+                if (f.col === 'payload->>announcementId') {
+                  list = list.filter((r) => r.payload?.announcementId === f.val);
+                } else if (f.op === 'eq') list = list.filter((r) => r[f.col] === f.val);
+                else if (f.op === 'in') list = list.filter((r) => f.val.includes(r[f.col]));
+                else if (f.op === 'gte') list = list.filter((r) => r[f.col] >= f.val);
+                else if (f.op === 'lte') list = list.filter((r) => r[f.col] <= f.val);
+                else if (f.op === 'is') list = list.filter((r) => r[f.col] === f.val);
+                else if (f.op === 'not') list = list.filter((r) => r[f.col] !== f.val);
+              }
+              if (limitCount !== null) {
+                list = list.slice(0, limitCount);
+              }
+              return { data: list, error: null };
+            }
+
+            if (tableName === 'announcements') {
+              if (insertPayload) {
+                const data = Array.isArray(insertPayload) ? insertPayload[0] : insertPayload;
+                const id = data.id || crypto.randomUUID();
+                const row = {
+                  ...data,
+                  id,
+                  created_at: data.created_at || new Date().toISOString(),
+                };
+                store.announcements.set(id, row);
+                return { data: row, error: null };
+              }
+              let list = Array.from(store.announcements.values());
+              for (const f of filters) {
+                if (f.op === 'eq') list = list.filter((r) => r[f.col] === f.val);
+              }
+              list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+              if (limitCount !== null) {
+                list = list.slice(0, limitCount);
+              }
+              return { data: list, error: null };
             }
 
             return { data: [], error: null };
