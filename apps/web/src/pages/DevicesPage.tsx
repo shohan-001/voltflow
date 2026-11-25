@@ -9,6 +9,8 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Banner } from '../components/ui/Banner';
+import { Input } from '../components/ui/Input';
 import { JoinDeviceModal } from '../components/devices/JoinDeviceModal';
 import { DeviceMembersCard } from '../components/devices/DeviceMembersCard';
 import {
@@ -143,15 +145,15 @@ export function DevicesPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="vf-work-page mx-auto max-w-6xl space-y-6">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Smart Meter Device Management
+          <h1 className="font-display text-headline-lg-mobile font-medium tracking-tight text-foreground sm:text-headline-lg">
+            Devices and members
           </h1>
           <p className="text-xs text-muted-foreground font-mono mt-0.5">
-            Fleet surveillance, QR code provisioning, and multi-socket power aggregation
+            Manage outlets, membership requests and shared access.
           </p>
         </div>
 
@@ -160,7 +162,7 @@ export function DevicesPage() {
           {isAdmin && (
             <Link
               to="/admin"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-neon/15 text-emerald-neon hover:bg-emerald-neon/25 border border-emerald-neon/30 text-xs font-semibold transition-colors"
+              className="inline-flex min-h-touch items-center gap-1.5 rounded-control border border-border-control bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover"
             >
               <Users className="h-3.5 w-3.5" />
               <span>Admin Fleet Console</span>
@@ -181,16 +183,13 @@ export function DevicesPage() {
 
       {/* ERROR STATE */}
       {error && (
-        <div
-          className={`p-4 rounded-xl border flex items-center justify-between ${
-            error.toLowerCase().includes('temporarily unavailable')
-              ? 'bg-amber-500/10 border-amber-500/30 text-amber-500'
-              : 'bg-crimson-alert/15 border-crimson-alert/30 text-crimson-alert'
-          }`}
+        <Banner
+          tone={error.toLowerCase().includes('temporarily unavailable') ? 'warning' : 'danger'}
+          className="flex items-center justify-between gap-4"
         >
           <div className="flex items-center gap-2.5">
             {error.toLowerCase().includes('temporarily unavailable') ? (
-              <RefreshCw className="h-5 w-5 animate-spin text-amber-500" />
+              <RefreshCw className="h-5 w-5 animate-spin text-warning-foreground" />
             ) : (
               <AlertCircle className="h-5 w-5" />
             )}
@@ -199,7 +198,7 @@ export function DevicesPage() {
           <Button variant="outline" size="sm" onClick={() => refetchDevices()} className="text-xs gap-1">
             <RefreshCw className="h-3 w-3" /> Retry
           </Button>
-        </div>
+        </Banner>
       )}
 
       {/* ADMIN CONSOLE VIEW */}
@@ -223,9 +222,9 @@ export function DevicesPage() {
                 <Skeleton className="h-10 w-full" />
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left font-mono text-xs">
-                  <thead className="bg-surface-elevated text-muted-foreground text-[10px] uppercase border-b border-border">
+              <div className="overflow-x-auto" role="region" aria-label="Registered users" tabIndex={0}>
+                <table className="vf-table w-full text-left text-xs">
+                  <thead className="bg-surface-elevated text-muted-foreground text-xs border-b border-border">
                     <tr>
                       <th className="py-3 px-4">Full Name</th>
                       <th className="py-3 px-4">Email Address</th>
@@ -241,9 +240,9 @@ export function DevicesPage() {
                         <td className="py-3 px-4 text-muted-foreground">{u.email}</td>
                         <td className="py-3 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            className={`px-2 py-0.5 rounded text-xs font-bold ${
                               u.role === 'admin'
-                                ? 'bg-emerald-neon/15 text-emerald-neon border border-emerald-neon/30'
+                                ? 'bg-surface-hover text-emerald-neon border border-border'
                                 : 'bg-surface-elevated text-muted-foreground border border-border'
                             }`}
                           >
@@ -280,9 +279,9 @@ export function DevicesPage() {
                 <Skeleton className="h-10 w-full" />
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left font-mono text-xs">
-                  <thead className="bg-surface-elevated text-muted-foreground text-[10px] uppercase border-b border-border">
+              <div className="overflow-x-auto" role="region" aria-label="Registered outlets" tabIndex={0}>
+                <table className="vf-table w-full text-left text-xs">
+                  <thead className="bg-surface-elevated text-muted-foreground text-xs border-b border-border">
                     <tr>
                       <th className="py-3 px-4">Device ID (MAC)</th>
                       <th className="py-3 px-4">Alias & Location</th>
@@ -298,11 +297,11 @@ export function DevicesPage() {
                         <td className="py-3 px-4 font-bold text-foreground">{d.deviceId}</td>
                         <td className="py-3 px-4">
                           <span className="text-foreground font-sans font-semibold block">{d.customName}</span>
-                          <span className="text-[10px] text-muted-foreground">{d.locationTag}</span>
+                          <span className="text-xs text-muted-foreground">{d.locationTag}</span>
                         </td>
                         <td className="py-3 px-4">
                           <span className="text-foreground font-sans">{d.ownerName}</span>
-                          <span className="text-[10px] text-muted-foreground block">{d.ownerEmail}</span>
+                          <span className="text-xs text-muted-foreground block">{d.ownerEmail}</span>
                         </td>
                         <td className="py-3 px-4">
                           <StatusBadge type="online" status={d.online ? 'ONLINE' : 'OFFLINE'} size="sm" />
@@ -329,11 +328,11 @@ export function DevicesPage() {
           {/* MULTI-DEVICE OVERVIEW AGGREGATION BAR */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="flex items-center gap-3.5 p-4">
-              <div className="p-3 rounded-xl bg-primary/10 text-primary border border-primary/20">
+              <div className="p-3 rounded-panel bg-surface-hover text-primary border border-border">
                 <Cpu className="h-5 w-5" />
               </div>
               <div>
-                <span className="text-xs text-muted-foreground uppercase font-mono font-semibold">
+                <span className="text-xs text-muted-foreground font-mono font-semibold">
                   Claimed Outlets
                 </span>
                 <div className="text-2xl font-mono font-bold text-foreground">
@@ -343,11 +342,11 @@ export function DevicesPage() {
             </Card>
 
             <Card className="flex items-center gap-3.5 p-4">
-              <div className="p-3 rounded-xl bg-emerald-neon/10 text-emerald-neon border border-emerald-neon/20">
+              <div className="vf-inset rounded-panel border border-border-control bg-surface p-3 text-success-foreground">
                 <Radio className="h-5 w-5" />
               </div>
               <div>
-                <span className="text-xs text-muted-foreground uppercase font-mono font-semibold">
+                <span className="text-xs text-muted-foreground font-mono font-semibold">
                   Meters Online
                 </span>
                 <div className="text-2xl font-mono font-bold text-emerald-neon">
@@ -357,11 +356,11 @@ export function DevicesPage() {
             </Card>
 
             <Card glow="orange" className="flex items-center gap-3.5 p-4">
-              <div className="p-3 rounded-xl bg-primary/10 text-primary border border-primary/20">
+              <div className="p-3 rounded-panel bg-surface-hover text-primary border border-border">
                 <Zap className="h-5 w-5" />
               </div>
               <div>
-                <span className="text-xs text-muted-foreground uppercase font-mono font-semibold">
+                <span className="text-xs text-muted-foreground font-mono font-semibold">
                   Total Active Power
                 </span>
                 <div className="text-2xl font-mono font-bold text-primary">
@@ -371,11 +370,11 @@ export function DevicesPage() {
             </Card>
 
             <Card className="flex items-center gap-3.5 p-4">
-              <div className="p-3 rounded-xl bg-cyan-electric/10 text-cyan-electric border border-cyan-electric/20">
+              <div className="vf-inset rounded-panel border border-border-control bg-surface p-3 text-foreground">
                 <Gauge className="h-5 w-5" />
               </div>
               <div className="flex-1">
-                <span className="text-xs text-muted-foreground uppercase font-mono font-semibold">
+                <span className="text-xs text-muted-foreground font-mono font-semibold">
                   Campus Circuit Load
                 </span>
                 <div className="text-2xl font-mono font-bold text-foreground">
@@ -409,9 +408,9 @@ export function DevicesPage() {
                   {approvedDevices.map((device) => {
                 const isActive = device.deviceId === activeDeviceId;
                 const reading = latestReadings?.[device.deviceId];
-                const v = reading?.vRms ?? 230;
-                const i = reading?.iRms ?? 0;
-                const p = reading?.activePowerW ?? 0;
+                const v = reading?.vRms;
+                const i = reading?.iRms;
+                const p = reading?.activePowerW;
 
                 return (
                   <Card
@@ -426,9 +425,9 @@ export function DevicesPage() {
                       <CardHeader className="pb-2">
                         <div className="flex items-center gap-2.5">
                           <div
-                            className={`p-2.5 rounded-xl border ${
+                            className={`p-2.5 rounded-panel border ${
                               device.isOnline
-                                ? 'bg-primary/10 text-primary border-primary/20 shadow-glow'
+                                ? 'vf-raised bg-surface-hover text-accent-foreground border-border-control'
                                 : 'bg-surface-elevated text-muted-foreground border-border'
                             }`}
                           >
@@ -438,7 +437,7 @@ export function DevicesPage() {
                             <h3 className="text-sm font-bold text-foreground font-sans">
                               {device.customName}
                             </h3>
-                            <span className="font-mono text-[10px] text-muted-foreground block">
+                            <span className="font-mono text-xs text-muted-foreground block">
                               {device.deviceId} · {device.locationTag || 'Wall Outlet'}
                             </span>
                           </div>
@@ -454,20 +453,20 @@ export function DevicesPage() {
                       {/* Live Reading Summary Chip */}
                       <div className="mt-2 p-3 rounded-lg bg-surface-elevated border border-border/80 font-mono text-xs space-y-2">
                         <div className="flex justify-between items-baseline">
-                          <span className="text-[10px] text-muted-foreground uppercase">Live Power:</span>
+                          <span className="text-xs text-muted-foreground">Live Power:</span>
                           <span className="font-bold text-primary text-base">
-                            {formatActivePower(p)}
+                            {p == null ? 'No data' : formatActivePower(p)}
                           </span>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-border/60">
                           <div>
-                            <span className="text-muted-foreground text-[10px] block">Voltage</span>
-                            <span className="text-cyan-electric font-semibold">{formatVoltage(v)}</span>
+                            <span className="text-muted-foreground text-xs block">Voltage</span>
+                            <span className="text-cyan-electric font-semibold">{v == null ? '—' : formatVoltage(v)}</span>
                           </div>
                           <div>
-                            <span className="text-muted-foreground text-[10px] block">Current</span>
-                            <span className="text-emerald-neon font-semibold">{formatCurrent(i)}</span>
+                            <span className="text-muted-foreground text-xs block">Current</span>
+                            <span className="text-emerald-neon font-semibold">{i == null ? '—' : formatCurrent(i)}</span>
                           </div>
                         </div>
                       </div>
@@ -498,7 +497,7 @@ export function DevicesPage() {
                     </div>
 
                     {/* Action Bar */}
-                    <div className="pt-3 border-t border-border flex items-center justify-between gap-2">
+                    <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         {/* Select as active monitor */}
                         <Button
@@ -544,15 +543,15 @@ export function DevicesPage() {
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => setEditingDevice(device)}
-                          className="p-1.5 rounded hover:bg-surface-elevated text-muted-foreground hover:text-foreground transition-colors"
-                          title="Rename Outlet"
+                          className="min-h-touch min-w-touch p-1.5 rounded-control hover:bg-surface-elevated text-muted-foreground hover:text-foreground transition-colors"
+                          title="Rename Outlet" aria-label="Rename outlet"
                         >
                           <Edit2 className="h-4 w-4" />
                         </button>
                         <button
                           onClick={() => setDeletingDeviceId(device.deviceId)}
-                          className="p-1.5 rounded hover:bg-surface-elevated text-muted-foreground hover:text-crimson-alert transition-colors"
-                          title="Disassociate Meter"
+                          className="min-h-touch min-w-touch p-1.5 rounded-control hover:bg-surface-elevated text-muted-foreground hover:text-crimson-alert transition-colors"
+                          title="Disassociate Meter" aria-label="Disassociate meter"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -580,17 +579,17 @@ export function DevicesPage() {
           {pendingDevices.length > 0 && (
             <div className="space-y-3">
               <h3 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
-                <Clock className="h-4 w-4 text-amber-500" />
+                <Clock className="h-4 w-4 text-warning-foreground" />
                 <span>Pending Owner Approval</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {pendingDevices.map((pending) => (
                   <div
                     key={pending.deviceId}
-                    className="p-4 rounded-xl bg-surface-elevated border border-border flex items-center justify-between"
+                    className="p-4 rounded-panel bg-surface-elevated border border-border flex items-center justify-between"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                      <div className="p-2 rounded-lg bg-surface-hover text-warning-foreground border border-border">
                         <Clock className="h-4 w-4" />
                       </div>
                       <div>
@@ -602,7 +601,7 @@ export function DevicesPage() {
                         </div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-surface-hover text-warning-foreground border border-border">
                       Pending
                     </span>
                   </div>
@@ -626,31 +625,29 @@ export function DevicesPage() {
       {/* RENAME MODAL */}
       {/* ===================================================================== */}
       {editingDevice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface border border-border rounded-xl p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 ">
+          <div className="vf-panel w-full max-w-md space-y-4 rounded-dialog border border-border bg-surface p-6">
             <h3 className="text-base font-bold text-foreground">Rename Outlet Configuration</h3>
             <form onSubmit={handleRename} className="space-y-3 font-mono text-xs">
               <div>
                 <label className="block text-muted-foreground mb-1">Device Alias</label>
-                <input
+                <Input
                   type="text"
                   value={editingDevice.customName}
                   onChange={(e) =>
                     setEditingDevice({ ...editingDevice, customName: e.target.value })
                   }
-                  className="w-full p-2.5 rounded-lg bg-surface-elevated border border-border text-foreground font-sans"
                   required
                 />
               </div>
               <div>
                 <label className="block text-muted-foreground mb-1">Location Tag</label>
-                <input
+                <Input
                   type="text"
                   value={editingDevice.locationTag || ''}
                   onChange={(e) =>
                     setEditingDevice({ ...editingDevice, locationTag: e.target.value })
                   }
-                  className="w-full p-2.5 rounded-lg bg-surface-elevated border border-border text-foreground font-sans"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -675,11 +672,9 @@ export function DevicesPage() {
       {/* DELETE CONFIRMATION MODAL */}
       {/* ===================================================================== */}
       {deletingDeviceId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-surface border border-crimson-alert/30 rounded-xl p-6 shadow-2xl space-y-4 text-center">
-            <div className="h-12 w-12 rounded-full bg-crimson-alert/15 text-crimson-alert flex items-center justify-center mx-auto">
-              <ShieldAlert className="h-6 w-6" />
-            </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 ">
+          <div className="vf-panel w-full max-w-sm space-y-4 rounded-dialog border border-danger bg-surface p-6 text-center">
+            <ShieldAlert className="mx-auto h-7 w-7 text-danger-foreground" />
             <h3 className="text-base font-bold text-foreground">Disassociate Smart Meter?</h3>
             <p className="text-xs text-muted-foreground">
               Are you sure you want to remove device <span className="font-mono font-bold text-foreground">{deletingDeviceId}</span> from your profile? Historical TimescaleDB logs will be retained.

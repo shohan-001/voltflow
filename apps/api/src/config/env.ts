@@ -40,6 +40,18 @@ export const EnvSchema = z.object({
   // WebSocket Live Feed Capacity Caps
   WS_MAX_UNAUTH: z.coerce.number().int().min(1).default(200),
   WS_MAX_PER_IP: z.coerce.number().int().min(1).default(20),
+
+  // Email Notifications (Resend & Queued Outbox)
+  EMAIL_ENABLED: z.preprocess((val) => {
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') return val.toLowerCase() === 'true';
+    return false;
+  }, z.boolean()).default(false),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().default('VoltFlow <no-reply@voltflow.isharaka.tech>'),
+  APP_BASE_URL: z.string().url().default('http://localhost:5173'),
+  EMAIL_DAILY_CAP: z.coerce.number().int().min(1).default(80),
+  EMAIL_PER_USER_DAILY_CAP: z.coerce.number().int().min(1).default(10),
 });
 
 export type EnvConfig = Omit<
@@ -78,6 +90,20 @@ export function loadEnv(envInput: Record<string, string | undefined> = process.e
     if (origins.length === 0 || origins.includes('*')) {
       throw new Error(
         '[VoltFlow API Configuration Error] CORS_ORIGINS cannot be empty or contain "*" in production environment.'
+      );
+    }
+    if (!result.data.APP_BASE_URL.startsWith('https://')) {
+      throw new Error(
+        '[VoltFlow API Configuration Error] APP_BASE_URL must use https:// in production.'
+      );
+    }
+  }
+
+  // Email Configuration Validation
+  if (result.data.EMAIL_ENABLED) {
+    if (!result.data.RESEND_API_KEY || result.data.RESEND_API_KEY.trim() === '') {
+      throw new Error(
+        '[VoltFlow API Configuration Error] RESEND_API_KEY is required when EMAIL_ENABLED is true.'
       );
     }
   }

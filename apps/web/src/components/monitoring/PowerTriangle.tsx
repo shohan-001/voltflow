@@ -54,7 +54,7 @@ export function PowerTriangle({
               y1="95"
               x2="215"
               y2="95"
-              stroke="#FF6600"
+              stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
             />
@@ -65,7 +65,7 @@ export function PowerTriangle({
               y1="95"
               x2="140"
               y2="25"
-              stroke="#FF6600"
+              stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
             />
@@ -76,7 +76,7 @@ export function PowerTriangle({
               y1="25"
               x2="215"
               y2="95"
-              stroke="#FF6600"
+              stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
             />
@@ -85,7 +85,7 @@ export function PowerTriangle({
             <path
               d="M 90 95 A 25 25 0 0 0 102 75"
               fill="none"
-              stroke="#94A3B8"
+              stroke="rgb(var(--color-fg-muted))"
               strokeWidth="1.25"
               strokeDasharray="2 2"
             />

@@ -16,6 +16,9 @@ import { Card, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Banner } from '../components/ui/Banner';
+import { Input } from '../components/ui/Input';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
 import {
   HistoryTimeSeriesChart,
   MetricKey,
@@ -203,15 +206,15 @@ export function HistoryPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="vf-work-page mx-auto max-w-6xl space-y-6">
       {/* Top Header & Device Status */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-headline-lg-mobile font-medium tracking-tight text-foreground sm:text-headline-lg">
               Historical Telemetry & Rollup Inspector
             </h1>
-            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-semibold tabular-nums">
+            <span className="rounded border border-border-control bg-surface px-2 py-1 font-mono text-xs font-medium text-muted-foreground tabular-nums">
               {activeDeviceId || 'No Device'}
             </span>
           </div>
@@ -250,45 +253,34 @@ export function HistoryPage() {
 
       {/* CSV Export Error Notification */}
       {exportError && (
-        <div className="p-3 rounded-lg bg-crimson-alert/10 border border-crimson-alert/30 text-crimson-alert text-xs font-mono flex items-center gap-2">
+        <Banner tone="danger" className="flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{exportError}</span>
-        </div>
+        </Banner>
       )}
 
       {/* Control Toolbar: Presets & Metric Selector */}
       <Card className="p-4 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Preset Buttons */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-mono text-muted-foreground mr-1 flex items-center gap-1">
               <Clock className="h-3.5 w-3.5 text-primary" />
               Range:
             </span>
-            {(['1h', '6h', '24h', '7d', '30d', 'custom'] as const).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPreset(p)}
-                aria-pressed={preset === p}
-                className={`px-3 py-1.5 rounded-md text-xs font-mono font-medium transition-colors ${
-                  preset === p
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-surface-elevated text-muted-foreground hover:text-foreground border border-border'
-                }`}
-              >
-                {p === '1h'
-                  ? '1 Hour'
-                  : p === '6h'
-                  ? '6 Hours'
-                  : p === '24h'
-                  ? '24 Hours'
-                  : p === '7d'
-                  ? '7 Days'
-                  : p === '30d'
-                  ? '30 Days'
-                  : 'Custom'}
-              </button>
-            ))}
+            <SegmentedControl
+              label="History range"
+              value={preset}
+              onChange={setPreset}
+              options={[
+                { value: '1h', label: '1 Hour' },
+                { value: '6h', label: '6 Hours' },
+                { value: '24h', label: '24 Hours' },
+                { value: '7d', label: '7 Days' },
+                { value: '30d', label: '30 Days' },
+                { value: 'custom', label: 'Custom' },
+              ]}
+            />
           </div>
 
           {/* Resolution Badge */}
@@ -301,29 +293,29 @@ export function HistoryPage() {
 
         {/* Custom Range Picker Drawer */}
         {preset === 'custom' && (
-          <div className="p-3 rounded-lg bg-surface-elevated border border-border flex flex-wrap items-center gap-4 text-xs font-mono">
+          <div className="vf-inset flex flex-wrap items-center gap-4 rounded-lg border border-border-control bg-surface p-3 text-xs">
             <div className="flex items-center gap-2">
               <label htmlFor="custom-from" className="text-muted-foreground">
                 From:
               </label>
-              <input
+              <Input
                 id="custom-from"
                 type="datetime-local"
                 value={customFrom}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className="bg-surface border border-border rounded px-2.5 py-1 text-foreground focus:outline-none focus:border-primary"
+                className="w-auto font-mono tabular-nums"
               />
             </div>
             <div className="flex items-center gap-2">
               <label htmlFor="custom-to" className="text-muted-foreground">
                 To:
               </label>
-              <input
+              <Input
                 id="custom-to"
                 type="datetime-local"
                 value={customTo}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className="bg-surface border border-border rounded px-2.5 py-1 text-foreground focus:outline-none focus:border-primary"
+                className="w-auto font-mono tabular-nums"
               />
             </div>
             {!isCustomRangeValid && (
@@ -348,10 +340,10 @@ export function HistoryPage() {
                 key={key}
                 onClick={() => setSelectedMetric(key)}
                 aria-pressed={isSelected}
-                className={`px-3 py-1.5 rounded-md text-xs font-mono flex items-center gap-1.5 transition-colors ${
+                className={`px-3 py-1.5 rounded-control text-xs font-mono flex items-center gap-1.5 transition-colors ${
                   isSelected
-                    ? 'bg-surface-elevated border border-primary text-foreground font-semibold shadow-sm'
-                    : 'bg-surface border border-border text-muted-foreground hover:text-foreground'
+                    ? 'vf-raised border-border-control bg-surface-hover text-foreground font-semibold'
+                    : 'border-border-control bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground'
                 }`}
               >
                 <span
@@ -359,7 +351,7 @@ export function HistoryPage() {
                   style={{ backgroundColor: meta.color }}
                 />
                 <span>{meta.label}</span>
-                <span className="text-[10px] opacity-75">({meta.symbol})</span>
+                <span className="text-xs opacity-75">({meta.symbol})</span>
               </button>
             );
           })}
@@ -371,7 +363,7 @@ export function HistoryPage() {
         {/* Metric KPI Summary Row */}
         {stats && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pb-4 border-b border-border">
-            <div className="p-3 rounded-lg bg-surface-elevated border border-border">
+            <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
               <span className="text-[11px] font-mono text-muted-foreground block">
                 {activeMeta.label} (Average)
               </span>
@@ -384,7 +376,7 @@ export function HistoryPage() {
             </div>
 
             {stats.min !== null && (
-              <div className="p-3 rounded-lg bg-surface-elevated border border-border">
+              <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
                 <span className="text-[11px] font-mono text-muted-foreground block">Minimum Recorded</span>
                 <span className="text-lg font-bold font-mono text-foreground tabular-nums">
                   {stats.min.toFixed(
@@ -396,7 +388,7 @@ export function HistoryPage() {
             )}
 
             {stats.max !== null && (
-              <div className="p-3 rounded-lg bg-surface-elevated border border-border">
+              <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
                 <span className="text-[11px] font-mono text-muted-foreground block">Peak / Maximum</span>
                 <span className="text-lg font-bold font-mono text-primary tabular-nums">
                   {stats.max.toFixed(
@@ -407,7 +399,7 @@ export function HistoryPage() {
               </div>
             )}
 
-            <div className="p-3 rounded-lg bg-surface-elevated border border-border">
+            <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
               <span className="text-[11px] font-mono text-muted-foreground block">Data Points Analyzed</span>
               <span className="text-lg font-bold font-mono text-muted-foreground tabular-nums">
                 {stats.count.toLocaleString()}
@@ -427,9 +419,7 @@ export function HistoryPage() {
           </div>
         ) : isError ? (
           <div className="py-12 px-6 flex flex-col items-center justify-center text-center">
-            <div className="h-12 w-12 rounded-full bg-crimson-alert/10 border border-crimson-alert/30 flex items-center justify-center text-crimson-alert mb-3">
-              <AlertTriangle className="h-6 w-6" />
-            </div>
+            <AlertTriangle className="mb-3 h-7 w-7 text-danger-foreground" />
             <h3 className="text-base font-bold text-foreground">Failed to Load Telemetry History</h3>
             <p className="text-xs text-muted-foreground max-w-md font-mono mt-1">
               {error instanceof Error ? error.message : 'Unknown server or network error'}

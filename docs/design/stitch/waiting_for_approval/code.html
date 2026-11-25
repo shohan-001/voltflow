@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_blank" name="shell-type"/><title>VoltFlow — Energy Monitor</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"surface":"#fcf9f5","secondary-fixed":"#90f7ba","tertiary-container":"#a26809","surface-variant":"#e5e2de","on-primary-fixed":"#390c00","on-primary":"#ffffff","inverse-primary":"#ffb59c","secondary-container":"#8df5b7","on-secondary-container":"#007144","on-tertiary-fixed":"#2a1700","surface-container-highest":"#e5e2de","tertiary-fixed":"#ffddb8","outline":"#8d7168","outline-variant":"#e1bfb5","error-container":"#ffdad6","on-background":"#1c1c1a","surface-container":"#f0edea","error":"#ba1a1a","surface-tint":"#ab3600","on-surface":"#1c1c1a","background":"#fcf9f5","on-surface-variant":"#594139","surface-bright":"#fcf9f5","surface-container-low":"#f6f3ef","surface-container-high":"#ebe8e4","on-primary-fixed-variant":"#822700","on-secondary":"#ffffff","on-secondary-fixed":"#002110","on-tertiary":"#ffffff","primary-fixed":"#ffdbcf","on-primary-container":"#fffbff","inverse-surface":"#31302e","primary":"#a73400","surface-dim":"#dcdad6","on-error":"#ffffff","inverse-on-surface":"#f3f0ec","secondary":"#006d41","on-tertiary-fixed-variant":"#653e00","surface-container-lowest":"#ffffff","on-error-container":"#93000a","on-tertiary-container":"#fffbff","tertiary":"#825100","primary-container":"#cb4914","primary-fixed-dim":"#ffb59c","secondary-fixed-dim":"#74db9f","tertiary-fixed-dim":"#ffb95f","on-secondary-fixed-variant":"#005230"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"gutter":"1rem","space-lg":"1.5rem","gutter-desktop":"1.5rem","margin-desktop":"2rem","space-xl":"2rem","space-xs":"0.25rem","space-sm":"0.5rem","margin":"1rem","space-md":"1rem"},"fontFamily":{"body-sm":["Inter"],"body-md":["Inter"],"metric-large":["Inter"],"display-hero":["Inter"],"display-hero-mobile":["Inter"],"code-sm":["JetBrains Mono"],"headline-lg-mobile":["Inter"],"headline-lg":["Inter"],"body-lg":["Inter"],"label-md":["Inter"],"label-sm":["Inter"],"headline-md":["Inter"],"headline-sm":["Inter"]},"fontSize":{"body-sm":["0.75rem",{"lineHeight":"1.125rem","letterSpacing":"0em","fontWeight":"400"}],"body-md":["0.875rem",{"lineHeight":"1.375rem","letterSpacing":"0em","fontWeight":"400"}],"metric-large":["2.5rem",{"lineHeight":"1","letterSpacing":"-0.02em","fontWeight":"300"}],"display-hero":["3.5rem",{"lineHeight":"1.1","letterSpacing":"-0.03em","fontWeight":"300"}],"display-hero-mobile":["2.25rem",{"lineHeight":"1.15","letterSpacing":"-0.02em","fontWeight":"300"}],"code-sm":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"400"}],"headline-lg-mobile":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"400"}],"headline-lg":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"400"}],"body-lg":["1.125rem",{"lineHeight":"1.75rem","letterSpacing":"0em","fontWeight":"400"}],"label-md":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0em","fontWeight":"500"}],"label-sm":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"500"}],"headline-md":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.01em","fontWeight":"500"}],"headline-sm":["1rem",{"lineHeight":"1.5rem","letterSpacing":"0em","fontWeight":"600"}]}}}};</script></head><body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen flex flex-col justify-between selection:bg-primary-fixed selection:text-on-primary-fixed"><header class="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-sm border-b border-surface-variant"><div class="h-14 max-w-7xl mx-auto px-gutter lg:px-gutter-desktop flex items-center justify-between"><div class="flex items-center space-x-space-sm"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface uppercase font-semibold">VoltFlow</span><span class="inline-block w-1.5 h-1.5 rounded-full bg-tertiary-container"></span><span class="font-code-sm text-code-sm uppercase tracking-widest text-on-surface-variant font-medium">Energy Monitor</span></div><div class="flex items-center space-x-space-xs text-on-surface-variant font-code-sm text-code-sm"><span class="inline-block w-1.5 h-1.5 rounded-full bg-secondary"></span><span>230 V · 50 Hz Nominal</span></div></div></header><main class="w-full flex-1 pt-14 flex items-center justify-center"><div class="w-full max-w-md mx-auto px-gutter py-space-xl"><div class="flex flex-col w-full items-center justify-center">
+<div class="w-full max-w-[480px] bg-surface-container-lowest rounded-xl p-[36px] shadow-sm flex flex-col gap-6">
+<div class="flex flex-col items-start gap-4">
+<div class="inline-flex items-center gap-2 px-2 py-0.5 rounded bg-surface-container text-tertiary font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span>Pending authorization</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight leading-snug">
+        Your request has been sent to the owner of this meter
+      </h1>
+</div>
+<div class="bg-surface-container-low rounded-lg p-4 flex flex-col gap-3">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Meter target</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Lab 03 · Bench 04 (Oscilloscope &amp; PSU)</span>
+</div>
+<div class="grid grid-cols-2 gap-3 pt-2">
+<div class="flex flex-col gap-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Hardware ID</span>
+<span class="font-code-sm text-code-sm text-on-surface font-medium">VF-LK-230-0842</span>
+</div>
+<div class="flex flex-col gap-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Requested role</span>
+<span class="font-body-md text-body-md text-on-surface">Lab student / operator</span>
+</div>
+</div>
+<div class="flex flex-col gap-0.5 pt-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Location</span>
+<span class="font-body-sm text-body-sm text-on-surface">Department of Electrical Engineering, University of Peradeniya</span>
+</div>
+</div>
+<div class="flex flex-col gap-3">
+<span class="font-label-md text-label-md text-on-surface font-semibold">What happens next</span>
+<ol class="flex flex-col gap-3 font-body-sm text-body-sm text-on-surface-variant">
+<li class="flex items-start gap-3 bg-surface-container-low/50 p-2.5 rounded">
+<span class="font-code-sm text-code-sm text-primary font-medium shrink-0 pt-0.5">01</span>
+<p class="leading-normal">The lab technician or faculty meter owner will receive your verification request.</p>
+</li>
+<li class="flex items-start gap-3 bg-surface-container-low/50 p-2.5 rounded">
+<span class="font-code-sm text-code-sm text-primary font-medium shrink-0 pt-0.5">02</span>
+<p class="leading-normal">Once approved, this meter will automatically appear in your active switchboard list.</p>
+</li>
+<li class="flex items-start gap-3 bg-surface-container-low/50 p-2.5 rounded">
+<span class="font-code-sm text-code-sm text-primary font-medium shrink-0 pt-0.5">03</span>
+<p class="leading-normal">You will receive an email confirmation at your registered university address when access is granted.</p>
+</li>
+</ol>
+</div>
+<div class="flex flex-col gap-3 pt-2">
+<button class="w-full h-10 px-4 rounded bg-surface-container hover:bg-surface-variant active:bg-surface-container-high transition-colors font-label-md text-label-md text-on-surface flex items-center justify-center gap-2 cursor-pointer" id="check-status-btn" type="button">
+<span class="hidden material-symbols-outlined text-[18px] animate-spin" id="btn-spinner">progress_activity</span>
+<span id="btn-label">Check authorization status</span>
+</button>
+<div class="flex items-center justify-center">
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface underline decoration-outline-variant underline-offset-4 transition-colors" href="#signout">
+          Sign out
+        </a>
+</div>
+</div>
+<div class="bg-surface-container-low p-3 rounded">
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+        Need expedited approval for an active lab session? Contact your switchboard supervisor or lab administrator.
+      </p>
+</div>
+</div>
+</div>
+<script>
+  (function() {
+    const btn = document.getElementById('check-status-btn');
+    const label = document.getElementById('btn-label');
+    const spinner = document.getElementById('btn-spinner');
+
+    if (btn) {
+      btn.addEventListener('click', function() {
+        btn.disabled = true;
+        spinner.classList.remove('hidden');
+        label.textContent = 'Querying telemetry network...';
+
+        setTimeout(function() {
+          spinner.classList.add('hidden');
+          label.textContent = 'Status: Still awaiting review';
+          btn.disabled = false;
+        }, 1200);
+      });
+    }
+  })();
+</script></div></main><footer class="w-full border-t border-surface-variant bg-surface"><div class="h-12 max-w-7xl mx-auto px-gutter lg:px-gutter-desktop flex items-center justify-between text-on-surface-variant font-code-sm text-code-sm"><span>VoltFlow Telemetry Systems</span><span>Institutional Deployment Platform</span></div></footer></body></html>

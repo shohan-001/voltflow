@@ -15,6 +15,8 @@ import { Card, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Input } from '../components/ui/Input';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
 import {
   Printer,
   Download,
@@ -156,41 +158,31 @@ export function ReportsPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="vf-work-page mx-auto max-w-5xl space-y-6">
       {/* Top Action Toolbar (Hidden in Print) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Printable Compliance & Energy Audit Report
+          <h1 className="font-display text-headline-lg-mobile font-medium tracking-tight text-foreground sm:text-headline-lg">
+            Compliance and energy report
           </h1>
           <p className="text-xs text-muted-foreground font-mono mt-0.5">
-            Client-side printable audit summary derived from 1-minute rollups
+            Review or print a summary of the selected period.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Preset Buttons */}
-          <div className="flex rounded-lg bg-surface-elevated border border-border p-1 text-xs font-mono">
-            {(['24h', '48h', '72h', 'custom'] as const).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={`px-3 py-1.5 rounded-md capitalize transition-colors ${
-                  period === p
-                    ? 'bg-primary text-white font-semibold shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {p === '24h'
-                  ? '24 Hours'
-                  : p === '48h'
-                  ? '48 Hours'
-                  : p === '72h'
-                  ? '3 Days'
-                  : 'Custom'}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Report period"
+            value={period}
+            onChange={setPeriod}
+            options={[
+              { value: '24h', label: '24 hours' },
+              { value: '48h', label: '48 hours' },
+              { value: '72h', label: '3 days' },
+              { value: 'custom', label: 'Custom' },
+            ]}
+          />
 
           <Button
             variant="outline"
@@ -224,24 +216,24 @@ export function ReportsPage() {
               <label htmlFor="report-from" className="text-muted-foreground">
                 From:
               </label>
-              <input
+              <Input
                 id="report-from"
                 type="datetime-local"
                 value={customFrom}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className="bg-surface border border-border rounded px-2.5 py-1 text-foreground focus:outline-none focus:border-primary"
+                className="w-auto font-mono tabular-nums"
               />
             </div>
             <div className="flex items-center gap-2">
               <label htmlFor="report-to" className="text-muted-foreground">
                 To:
               </label>
-              <input
+              <Input
                 id="report-to"
                 type="datetime-local"
                 value={customTo}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className="bg-surface border border-border rounded px-2.5 py-1 text-foreground focus:outline-none focus:border-primary"
+                className="w-auto font-mono tabular-nums"
               />
             </div>
             <span className="text-[11px] text-muted-foreground">
@@ -283,17 +275,17 @@ export function ReportsPage() {
         </Card>
       ) : (
         /* Printable Document Paper */
-        <div className="printable-report bg-surface border border-border rounded-xl p-8 sm:p-10 space-y-8 print:p-0 print:border-none print:shadow-none print:bg-white print:text-slate-900">
+        <div className="printable-report vf-panel space-y-8 rounded-panel border border-border bg-surface p-6 sm:p-10 print:border-none print:bg-white print:p-0 print:text-slate-900 print:shadow-none">
           {/* Document Header */}
           <div className="border-b border-border print:border-slate-300 pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-primary print:bg-slate-800" />
-                <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary print:text-slate-800">
+                <Zap className="h-4 w-4 text-primary print:text-slate-800" />
+                <span className="text-xs font-semibold text-accent-foreground print:text-slate-800">
                   VoltFlow Energy Instrument Systems
                 </span>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground print:text-slate-900 mt-1">
+              <h1 className="mt-1 font-display text-2xl font-medium tracking-tight text-foreground print:text-slate-900">
                 Electrical & Grid Quality Audit Report
               </h1>
               <p className="text-xs text-muted-foreground print:text-slate-600 font-mono mt-0.5">
@@ -362,7 +354,7 @@ export function ReportsPage() {
 
           {/* Section 1: Executive KPI Summary */}
           <div className="space-y-3 print-break-inside-avoid">
-            <h2 className="text-sm font-bold font-mono uppercase tracking-wider text-foreground print:text-slate-900 flex items-center gap-2">
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-foreground print:text-slate-900">
               <Zap className="h-4 w-4 text-primary print:text-slate-800" />
               1. Electrical Energy & Demand Summary
             </h2>
@@ -376,7 +368,7 @@ export function ReportsPage() {
                   <span className="text-xl font-bold font-mono text-foreground print:text-slate-900 tabular-nums">
                     {formatActiveEnergy(energyMetrics.totalActiveEnergyKwh)}
                   </span>
-                  <span className="text-[10px] font-mono text-muted-foreground print:text-slate-500 block mt-0.5">
+                  <span className="text-xs font-mono text-muted-foreground print:text-slate-500 block mt-0.5">
                     {formatReactiveEnergy(energyMetrics.totalReactiveEnergyKvarh)} reactive
                   </span>
                 </div>
@@ -388,7 +380,7 @@ export function ReportsPage() {
                   <span className="text-xl font-bold font-mono text-foreground print:text-slate-900 tabular-nums">
                     {formatActivePower(energyMetrics.peakActivePowerW)}
                   </span>
-                  <span className="text-[10px] font-mono text-muted-foreground print:text-slate-500 block mt-0.5 truncate">
+                  <span className="text-xs font-mono text-muted-foreground print:text-slate-500 block mt-0.5 truncate">
                     {energyMetrics.peakActivePowerTime
                       ? `At ${new Date(energyMetrics.peakActivePowerTime).toLocaleTimeString([], {
                           hour: '2-digit',
@@ -405,7 +397,7 @@ export function ReportsPage() {
                   <span className="text-xl font-bold font-mono text-foreground print:text-slate-900 tabular-nums">
                     {formatPowerFactor(energyMetrics.avgPowerFactor)}
                   </span>
-                  <span className="text-[10px] font-mono text-muted-foreground print:text-slate-500 block mt-0.5">
+                  <span className="text-xs font-mono text-muted-foreground print:text-slate-500 block mt-0.5">
                     {energyMetrics.avgPowerFactor >= 0.95 ? 'Normal Power Factor' : 'Poor Power Factor'}
                   </span>
                 </div>
@@ -417,7 +409,7 @@ export function ReportsPage() {
                   <span className="text-xl font-bold font-mono text-emerald-neon print:text-slate-900 tabular-nums">
                     {formatCurrencyLkr(energyMetrics.estimatedCostLkr)}
                   </span>
-                  <span className="text-[10px] font-mono text-muted-foreground print:text-slate-500 block mt-0.5">
+                  <span className="text-xs font-mono text-muted-foreground print:text-slate-500 block mt-0.5">
                     Estimate, flat rate @ Rs. {tariffPerKwhLkr.toFixed(2)}/kWh
                   </span>
                 </div>
@@ -428,7 +420,7 @@ export function ReportsPage() {
           {/* Section 2: Statutory Grid Quality Compliance Table */}
           <div className="space-y-3 print-break-inside-avoid">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <h2 className="text-sm font-bold font-mono uppercase tracking-wider text-foreground print:text-slate-900 flex items-center gap-2">
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-foreground print:text-slate-900">
                 <Activity className="h-4 w-4 text-cyan-electric print:text-slate-800" />
                 2. Grid Quality & Statutory Compliance Table
               </h2>
@@ -438,8 +430,8 @@ export function ReportsPage() {
             </div>
 
             {gridQuality && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs font-mono text-left border border-border print:border-slate-300">
+              <div className="overflow-x-auto" role="region" aria-label="Compliance report readings" tabIndex={0}>
+                <table className="vf-table w-full border border-border text-left text-xs print:border-slate-300">
                   <thead className="bg-surface-elevated print:bg-slate-100 text-muted-foreground print:text-slate-700 border-b border-border print:border-slate-300">
                     <tr>
                       <th className="py-2.5 px-4 font-semibold">Grid Parameter & Statutory Limit</th>
@@ -454,7 +446,7 @@ export function ReportsPage() {
                     <tr>
                       <td className="py-3 px-4 font-medium text-foreground print:text-slate-900">
                         <div>Statutory Voltage Band Excursions</div>
-                        <div className="text-[10px] text-muted-foreground print:text-slate-500">
+                        <div className="text-xs text-muted-foreground print:text-slate-500">
                           CEB/LECO statutory limit: 230 V ± 6%
                         </div>
                       </td>
@@ -472,11 +464,11 @@ export function ReportsPage() {
                       </td>
                       <td className="py-3 px-4 text-center">
                         {gridQuality.voltageOutOfBandMinutes === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-neon/15 text-emerald-neon print:text-slate-800 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-surface-hover text-emerald-neon print:text-slate-800 text-xs font-bold">
                             PASS
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded bg-amber-warn/15 text-amber-warn print:text-slate-800 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-surface-hover text-warning-foreground print:text-slate-800 text-xs font-bold">
                             DEVIATION
                           </span>
                         )}
@@ -487,7 +479,7 @@ export function ReportsPage() {
                     <tr>
                       <td className="py-3 px-4 font-medium text-foreground print:text-slate-900">
                         <div>Severe Voltage Sags (Brownouts)</div>
-                        <div className="text-[10px] text-muted-foreground print:text-slate-500">
+                        <div className="text-xs text-muted-foreground print:text-slate-500">
                           Equipment protection bound: -10%
                         </div>
                       </td>
@@ -505,11 +497,11 @@ export function ReportsPage() {
                       </td>
                       <td className="py-3 px-4 text-center">
                         {gridQuality.voltageSagMinutes === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-neon/15 text-emerald-neon print:text-slate-800 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-surface-hover text-emerald-neon print:text-slate-800 text-xs font-bold">
                             CLEAN
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded bg-crimson-alert/15 text-crimson-alert print:text-slate-800 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-surface-hover text-crimson-alert print:text-slate-800 text-xs font-bold">
                             CRITICAL SAG
                           </span>
                         )}
@@ -520,7 +512,7 @@ export function ReportsPage() {
                     <tr>
                       <td className="py-3 px-4 font-medium text-foreground print:text-slate-900">
                         <div>Severe Voltage Surges (Overvoltage)</div>
-                        <div className="text-[10px] text-muted-foreground print:text-slate-500">
+                        <div className="text-xs text-muted-foreground print:text-slate-500">
                           Equipment protection bound: +10%
                         </div>
                       </td>
@@ -538,11 +530,11 @@ export function ReportsPage() {
                       </td>
                       <td className="py-3 px-4 text-center">
                         {gridQuality.voltageSurgeMinutes === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-neon/15 text-emerald-neon print:text-slate-800 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-surface-hover text-emerald-neon print:text-slate-800 text-xs font-bold">
                             CLEAN
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded bg-crimson-alert/15 text-crimson-alert print:text-slate-800 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-surface-hover text-crimson-alert print:text-slate-800 text-xs font-bold">
                             CRITICAL SURGE
                           </span>
                         )}
@@ -553,7 +545,7 @@ export function ReportsPage() {
                     <tr>
                       <td className="py-3 px-4 font-medium text-foreground print:text-slate-900">
                         <div>Grid Frequency Stability Band</div>
-                        <div className="text-[10px] text-muted-foreground print:text-slate-500">
+                        <div className="text-xs text-muted-foreground print:text-slate-500">
                           Statutory limit: 50.00 Hz ± 1%
                         </div>
                       </td>
@@ -571,11 +563,11 @@ export function ReportsPage() {
                       </td>
                       <td className="py-3 px-4 text-center">
                         {gridQuality.frequencyOutOfBandMinutes === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-neon/15 text-emerald-neon print:text-slate-800 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-surface-hover text-emerald-neon print:text-slate-800 text-xs font-bold">
                             STABLE
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded bg-amber-warn/15 text-amber-warn print:text-slate-800 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-surface-hover text-warning-foreground print:text-slate-800 text-xs font-bold">
                             UNSTABLE
                           </span>
                         )}
@@ -605,7 +597,7 @@ export function ReportsPage() {
             <div className="w-48 text-right border-t border-border print:border-slate-400 pt-2 space-y-1">
               <div className="text-[11px]">Authorized Engineer</div>
               <div className="h-6" />
-              <div className="text-[10px] text-muted-foreground print:text-slate-500">
+              <div className="text-xs text-muted-foreground print:text-slate-500">
                 VoltFlow IoT Smart Meter
               </div>
             </div>

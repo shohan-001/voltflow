@@ -15,6 +15,9 @@ import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { deviceRoutes } from './routes/devices';
 import { healthRoutes } from './routes/health';
+import { meRoutes } from './routes/me';
+import { EmailService } from './services/emailService';
+import { EmailWorker } from './services/emailWorker';
 import { AppError, formatError } from './utils/errors';
 import { createPinoLogger } from './utils/logger';
 import { InMemoryDeviceRateLimiter } from './utils/rateLimiter';
@@ -31,6 +34,8 @@ export interface BuildAppOptions {
   rollupService?: RollupService;
   wsGateway?: WebSocketGateway;
   alertEngine?: AlertEngine;
+  emailService?: EmailService;
+  emailWorker?: EmailWorker;
   fastifyOptions?: FastifyServerOptions;
   loggerDestination?: any;
 }
@@ -55,6 +60,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     ROLLUP_INTERVAL_MS: 60000,
     WS_MAX_UNAUTH: 200,
     WS_MAX_PER_IP: 20,
+    EMAIL_ENABLED: false,
+    RESEND_API_KEY: undefined,
+    EMAIL_FROM: 'VoltFlow <notifications@voltflow.isharaka.tech>',
+    APP_BASE_URL: 'http://localhost:5173',
+    EMAIL_DAILY_CAP: 80,
+    EMAIL_PER_USER_DAILY_CAP: 10,
     corsOriginsList: ['http://localhost:5173'],
   };
 
@@ -252,7 +263,34 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       logger: app.log,
     });
 
-  // 10. Alert Engine
+  // 10. Email Service & Worker
+  const emailService =
+    options.emailService ||
+    new EmailService({
+      supabase,
+      logger: app.log,
+    });
+
+  const emailWorker =
+    options.emailWorker ||
+    new EmailWorker({
+      supabase,
+      logger: app.log,
+      config: {
+        enabled: env.EMAIL_ENABLED,
+        resendApiKey: env.RESEND_API_KEY,
+        emailFrom: env.EMAIL_FROM,
+        appBaseUrl: env.APP_BASE_URL,
+        emailDailyCap: env.EMAIL_DAILY_CAP,
+        emailPerUserDailyCap: env.EMAIL_PER_USER_DAILY_CAP,
+      },
+    });
+
+  if (env.EMAIL_ENABLED || options.emailWorker) {
+    emailWorker.start();
+  }
+
+  // 11. Alert Engine
   const alertEngine =
     options.alertEngine ||
     new AlertEngine({
@@ -260,6 +298,51 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       logger: app.log,
       onAlert: (deviceId, alert) => {
         wsGateway.broadcastAlert(deviceId, alert);
+        // Hook email notification safely in background without blocking
+        (async () => {
+          try {
+            const { data: members, error } = await supabase
+              .from('device_members')
+              .select('user_id')
+              .eq('device_id', deviceId)
+              .eq('status', 'approved');
+
+            if (error || !members || members.length === 0) return;
+
+            const { data: dev } = await supabase
+              .from('devices')
+              .select('name')
+              .eq('id', deviceId)
+              .maybeSingle();
+            const deviceName = dev?.name || deviceId;
+
+            for (const m of members) {
+              if (alert.kind === 'device_offline') {
+                await emailService.enqueueDeviceOffline({
+                  userId: m.user_id,
+                  deviceId,
+                  deviceName,
+                  eventId: alert.id,
+                });
+              } else {
+                await emailService.enqueueAlert({
+                  userId: m.user_id,
+                  deviceId,
+                  deviceName,
+                  alert: {
+                    id: alert.id,
+                    kind: alert.kind,
+                    severity: alert.severity,
+                    message: alert.message,
+                    startedAt: alert.startedAt,
+                  },
+                });
+              }
+            }
+          } catch (err) {
+            app.log.warn({ err, deviceId, alertId: alert.id }, 'Failed to enqueue alert notification emails');
+          }
+        })();
       },
     });
 
@@ -272,6 +355,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.decorate('rollupService', rollupService);
   app.decorate('wsGateway', wsGateway);
   app.decorate('alertEngine', alertEngine);
+  app.decorate('emailService', emailService);
+  app.decorate('emailWorker', emailWorker);
 
   // 9. Standardized Error Handling (registered BEFORE routes)
   app.setErrorHandler((error: any, request, reply) => {
@@ -334,10 +419,11 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       app.log.warn({ err }, 'Error closing WebSocket gateway during shutdown');
     }
 
-    // 4. Close tokenCache, rollupService, telemetryIngest, alertEngine intervals
+    // 4. Close tokenCache, rollupService, telemetryIngest, alertEngine, emailWorker intervals
     tokenCache.close();
     rollupService.close();
     alertEngine.close();
+    emailWorker.stop();
     await telemetryIngest.close();
   });
 
@@ -374,7 +460,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     }
   );
 
-  // 11. Register HTTP Routes
+  // 12. Register HTTP Routes
   await app.register(healthRoutes, {
     getMqttHealth: () => ({
       connected: mqttClient?.connected ?? false,
@@ -387,6 +473,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     claimCodePepper: env.CLAIM_CODE_PEPPER,
     requireEmailConfirmation: env.REQUIRE_EMAIL_CONFIRMATION,
     deviceRateLimiter,
+    emailService,
   });
   await app.register(deviceRoutes, {
     supabase,
@@ -396,11 +483,18 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     telemetryIngest,
     mqttClient,
     wsGateway,
+    emailService,
   });
   await app.register(adminRoutes, {
     supabase,
     claimCodePepper: env.CLAIM_CODE_PEPPER,
     requireAdmin,
+    emailService,
+    dailyCap: env.EMAIL_DAILY_CAP,
+  });
+  await app.register(meRoutes, {
+    supabase,
+    authenticate,
   });
 
   return app;

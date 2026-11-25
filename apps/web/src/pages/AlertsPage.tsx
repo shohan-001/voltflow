@@ -16,6 +16,9 @@ import { Card, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Banner } from '../components/ui/Banner';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { StatusChip } from '../components/ui/StatusChip';
 import {
   Activity,
   AlertCircle,
@@ -92,15 +95,12 @@ export function AlertsPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="vf-work-page mx-auto max-w-6xl space-y-6">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 text-primary" />
-            Grid Compliance & Electrical Alerts
-          </h1>
-          <p className="text-xs text-muted-foreground font-mono mt-0.5">
+          <h1 className="text-headline-lg-mobile sm:text-headline-lg">Grid compliance and electrical alerts</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Automated statutory excursion detection for Sri Lanka National Grid (CEB / LECO)
           </p>
         </div>
@@ -130,42 +130,12 @@ export function AlertsPage() {
       ) : (
         <>
           {/* Active Status Filters & Count */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-surface border border-border">
-            <div className="flex items-center gap-1.5 bg-surface-elevated/70 p-1 rounded-lg border border-border text-xs font-mono">
-              <button
-                type="button"
-                onClick={() => setStatusFilter('open')}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                  statusFilter === 'open'
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Active / Open
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('closed')}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                  statusFilter === 'closed'
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Resolved / Closed
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('all')}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                  statusFilter === 'all'
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                All Events
-              </button>
-            </div>
+          <div className="flex flex-col gap-3 border-y border-border py-4 sm:flex-row sm:items-center sm:justify-between">
+            <SegmentedControl label="Alert status" value={statusFilter} onChange={setStatusFilter} options={[
+              { value: 'open', label: 'Active / Open' },
+              { value: 'closed', label: 'Resolved / Closed' },
+              { value: 'all', label: 'All Events' },
+            ]} />
 
             <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
               <span>Showing:</span>
@@ -176,7 +146,8 @@ export function AlertsPage() {
 
           {/* Error Banner */}
           {isError && (
-            <div className="p-4 rounded-xl bg-crimson-alert/15 border border-crimson-alert/30 text-crimson-alert flex items-center justify-between font-mono text-xs">
+            <Banner tone="danger" role="alert">
+              <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <AlertCircle className="h-5 w-5 shrink-0" />
                 <span>
@@ -186,15 +157,16 @@ export function AlertsPage() {
               <Button variant="outline" size="sm" onClick={() => refetch()} className="text-xs gap-1.5">
                 <RefreshCw className="h-3 w-3" /> Retry
               </Button>
-            </div>
+              </div>
+            </Banner>
           )}
 
           {/* Alerts Table */}
           <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left font-mono text-xs">
+            <div className="overflow-x-auto" role="region" aria-label="Alert events" tabIndex={0}>
+              <table className="vf-table">
                 <thead>
-                  <tr className="border-b border-border bg-surface-elevated/40 text-[11px] text-muted-foreground uppercase tracking-wider">
+                  <tr>
                     <th className="py-3 px-4">Severity & Excursion</th>
                     <th className="py-3 px-4">Statutory Threshold</th>
                     <th className="py-3 px-4">Peak Value</th>
@@ -207,7 +179,7 @@ export function AlertsPage() {
                 <tbody className="divide-y divide-border">
                   {isLoading ? (
                     Array.from({ length: 4 }).map((_, i) => (
-                      <tr key={i} className="animate-pulse">
+                      <tr key={i} className="">
                         <td className="py-4 px-4"><Skeleton className="h-4 w-36" /></td>
                         <td className="py-4 px-4"><Skeleton className="h-4 w-24" /></td>
                         <td className="py-4 px-4"><Skeleton className="h-4 w-20" /></td>
@@ -255,7 +227,7 @@ export function AlertsPage() {
                                 />
                               ) : (
                                 <AlertTriangle
-                                  className="h-4 w-4 text-amber-500 shrink-0 mt-0.5"
+                                  className="h-4 w-4 text-warning-foreground shrink-0 mt-0.5"
                                   aria-hidden="true"
                                 />
                               )}
@@ -264,15 +236,7 @@ export function AlertsPage() {
                                   <span className="font-bold text-foreground font-sans text-sm">
                                     {getAlertTitle(alert.kind)}
                                   </span>
-                                  <span
-                                    className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border ${
-                                      isCritical
-                                        ? 'bg-crimson-alert/20 text-crimson-alert border-crimson-alert/30'
-                                        : 'bg-amber-500/20 text-amber-500 border-amber-500/30'
-                                    }`}
-                                  >
-                                    {alert.severity}
-                                  </span>
+                                  <StatusChip tone={isCritical ? 'danger' : 'warning'}>{alert.severity}</StatusChip>
                                 </div>
                                 <p className="text-[11px] text-muted-foreground font-mono leading-relaxed max-w-sm">
                                   {alert.message}
@@ -288,7 +252,7 @@ export function AlertsPage() {
 
                           {/* Peak Value */}
                           <td className="py-3.5 px-4 whitespace-nowrap">
-                            <span className={`font-bold tabular-nums ${isCritical ? 'text-crimson-alert' : 'text-amber-500'}`}>
+                            <span className={`font-bold tabular-nums ${isCritical ? 'text-crimson-alert' : 'text-warning-foreground'}`}>
                               {formatAlertPeakValue(alert.kind, alert.peakValue)}
                             </span>
                           </td>
@@ -303,7 +267,7 @@ export function AlertsPage() {
                             <span
                               className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                                 isOpen
-                                  ? 'bg-primary/15 text-primary border border-primary/30 animate-pulse'
+                                  ? 'bg-surface-hover text-primary border border-border '
                                   : 'bg-surface-elevated text-muted-foreground border border-border'
                               }`}
                             >
@@ -314,19 +278,10 @@ export function AlertsPage() {
                           {/* Status & Resolution */}
                           <td className="py-3.5 px-4 whitespace-nowrap">
                             <div className="space-y-1">
-                              <span
-                                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                  isOpen
-                                    ? 'bg-crimson-alert/20 text-crimson-alert border border-crimson-alert/30'
-                                    : 'bg-emerald-neon/15 text-emerald-neon border border-emerald-neon/30'
-                                }`}
-                              >
-                                <span className={`h-1.5 w-1.5 rounded-full ${isOpen ? 'bg-crimson-alert animate-ping' : 'bg-emerald-neon'}`} />
-                                {isOpen ? 'Open Excursion' : 'Resolved'}
-                              </span>
+                              <StatusChip tone={isOpen ? 'danger' : 'success'}>{isOpen ? 'Open Excursion' : 'Resolved'}</StatusChip>
 
                               {isAcked && (
-                                <div className="text-[10px] text-muted-foreground flex items-center gap-1">
+                                <div className="text-xs text-muted-foreground flex items-center gap-1">
                                   <CheckCircle2 className="h-3 w-3 text-emerald-neon shrink-0" />
                                   <span>Acked</span>
                                 </div>
@@ -346,7 +301,7 @@ export function AlertsPage() {
                                 size="sm"
                                 onClick={() => handleAcknowledge(alert.id)}
                                 disabled={isAcknowledging}
-                                className="text-xs font-mono h-7 px-3 border-border hover:border-primary/50 text-foreground hover:text-primary gap-1.5"
+                                className="text-xs font-mono h-7 px-3 border-border hover:border-border text-foreground hover:text-primary gap-1.5"
                                 title="Acknowledge grid excursion"
                               >
                                 {isAcknowledging ? (
@@ -373,7 +328,7 @@ export function AlertsPage() {
           </Card>
 
           {/* CEB / LECO Grid Compliance Thresholds Reference Card */}
-          <Card className="p-5 border-border bg-surface-elevated/20 space-y-4">
+          <Card className="space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <Info className="h-4 w-4 text-primary" />
@@ -381,9 +336,7 @@ export function AlertsPage() {
                   CEB / LECO Grid Compliance Thresholds (Statutory Limits)
                 </h2>
               </div>
-              <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-surface border border-border text-muted-foreground">
-                Read-Only System Rules
-              </span>
+              <StatusChip>Read-only system rules</StatusChip>
             </div>
 
             <p className="text-xs text-muted-foreground font-mono">
@@ -402,10 +355,10 @@ export function AlertsPage() {
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-foreground text-xs">{meta.title}</span>
                       <span
-                        className={`text-[9px] font-bold uppercase px-1.5 py-0.2 rounded border ${
+                        className={`text-xs font-bold px-1.5 py-0.2 rounded border ${
                           isCritical
-                            ? 'bg-crimson-alert/20 text-crimson-alert border-crimson-alert/30'
-                            : 'bg-amber-500/20 text-amber-500 border-amber-500/30'
+                            ? 'bg-surface-hover text-crimson-alert border-border'
+                            : 'bg-surface-hover text-warning-foreground border-border'
                         }`}
                       >
                         {meta.defaultSeverity}
@@ -420,7 +373,7 @@ export function AlertsPage() {
                       {meta.description}
                     </p>
 
-                    <div className="text-[10px] text-muted-foreground/80 border-t border-border/50 pt-1.5 mt-1.5">
+                    <div className="text-xs text-muted-foreground/80 border-t border-border/50 pt-1.5 mt-1.5">
                       {meta.standardReference}
                     </div>
                   </div>

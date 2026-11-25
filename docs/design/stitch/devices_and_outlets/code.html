@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#fcf9f5",
+          "on-error-container": "#93000a",
+          "on-surface": "#1c1c1a",
+          "on-tertiary-fixed-variant": "#653e00",
+          "on-primary-container": "#fffbff",
+          "surface-container": "#f0edea",
+          "tertiary": "#825100",
+          "primary-container": "#cb4914",
+          "inverse-primary": "#ffb59c",
+          "surface-container-highest": "#e5e2de",
+          "on-surface-variant": "#594139",
+          "on-primary-fixed-variant": "#822700",
+          "surface-variant": "#e5e2de",
+          "secondary-fixed": "#90f7ba",
+          "outline-variant": "#e1bfb5",
+          "inverse-on-surface": "#f3f0ec",
+          "on-secondary-container": "#007144",
+          "on-tertiary-fixed": "#2a1700",
+          "secondary": "#006d41",
+          "on-secondary-fixed-variant": "#005230",
+          "secondary-fixed-dim": "#74db9f",
+          "inverse-surface": "#31302e",
+          "tertiary-fixed": "#ffddb8",
+          "tertiary-container": "#a26809",
+          "on-secondary": "#ffffff",
+          "surface-dim": "#dcdad6",
+          "surface-container-high": "#ebe8e4",
+          "primary-fixed": "#ffdbcf",
+          "surface-container-lowest": "#ffffff",
+          "on-primary": "#ffffff",
+          "on-background": "#1c1c1a",
+          "on-error": "#ffffff",
+          "tertiary-fixed-dim": "#ffb95f",
+          "outline": "#8d7168",
+          "surface-bright": "#fcf9f5",
+          "secondary-container": "#8df5b7",
+          "background": "#fcf9f5",
+          "on-tertiary": "#ffffff",
+          "surface-container-low": "#f6f3ef",
+          "error": "#ba1a1a",
+          "on-primary-fixed": "#390c00",
+          "error-container": "#ffdad6",
+          "on-tertiary-container": "#fffbff",
+          "on-secondary-fixed": "#002110",
+          "primary-fixed-dim": "#ffb59c",
+          "surface-tint": "#ab3600",
+          "primary": "#a73400"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.125rem",
+          "lg": "0.25rem",
+          "xl": "0.5rem",
+          "full": "0.75rem"
+        },
+        "spacing": {
+          "margin": "1rem",
+          "space-xs": "0.25rem",
+          "space-xl": "2rem",
+          "gutter": "1rem",
+          "space-lg": "1.5rem",
+          "margin-desktop": "2rem",
+          "space-sm": "0.5rem",
+          "space-md": "1rem",
+          "gutter-desktop": "1.5rem"
+        },
+        "fontFamily": {
+          "label-sm": ["Inter"],
+          "body-sm": ["Inter"],
+          "metric-large": ["Inter"],
+          "headline-md": ["Inter"],
+          "body-md": ["Inter"],
+          "display-hero-mobile": ["Inter"],
+          "label-md": ["Inter"],
+          "headline-lg": ["Inter"],
+          "body-lg": ["Inter"],
+          "headline-sm": ["Inter"],
+          "headline-lg-mobile": ["Inter"],
+          "code-sm": ["JetBrains Mono"],
+          "display-hero": ["Inter"]
+        },
+        "fontSize": {
+          "label-sm": ["0.75rem", {"lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500"}],
+          "body-sm": ["0.75rem", {"lineHeight": "1.125rem", "letterSpacing": "0em", "fontWeight": "400"}],
+          "metric-large": ["2.5rem", {"lineHeight": "1", "letterSpacing": "-0.02em", "fontWeight": "300"}],
+          "headline-md": ["1.25rem", {"lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "500"}],
+          "body-md": ["0.875rem", {"lineHeight": "1.375rem", "letterSpacing": "0em", "fontWeight": "400"}],
+          "display-hero-mobile": ["2.25rem", {"lineHeight": "1.15", "letterSpacing": "-0.02em", "fontWeight": "300"}],
+          "label-md": ["0.875rem", {"lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500"}],
+          "headline-lg": ["2rem", {"lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "400"}],
+          "body-lg": ["1.125rem", {"lineHeight": "1.75rem", "letterSpacing": "0em", "fontWeight": "400"}],
+          "headline-sm": ["1rem", {"lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "600"}],
+          "headline-lg-mobile": ["1.5rem", {"lineHeight": "2rem", "letterSpacing": "-0.01em", "fontWeight": "400"}],
+          "code-sm": ["0.75rem", {"lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400"}],
+          "display-hero": ["3.5rem", {"lineHeight": "1.1", "letterSpacing": "-0.03em", "fontWeight": "300"}]
+        }
+      }
+    }
+  }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[260px] bg-surface-container-lowest border-r border-surface-container-highest z-50 flex flex-col justify-between"><div class="flex flex-col"><div class="h-14 px-4 flex items-center gap-3 border-b border-surface-container-highest"><img alt="VoltFlow Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrDeeD_JKjInkIHdTNXhrJXhskcmuZclSDtJbNBfxa8Gr3I0lim7pT_kY7UiMdWm9ctKYdyiJLgt9HGf1HArQrNiAOKmVF5q7MpvbQIJKjYbofESmU5pvwuXA1EwjE9enSU_r3FOPX7cJfuRSI7CdJMZciN_EZCEewa1bkVTY85FX4y9lPw1uTwmoW_ED9tU-A-3PMfQAmKQoF30YOgzCaCtylnQ8bIn4anPatABd0gM"/><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-surface leading-tight tracking-tight">VoltFlow</span><span class="font-code-sm text-code-sm text-on-surface-variant uppercase tracking-wider">Energy Monitor</span></div></div><div class="px-3 py-3"><div class="px-2 py-1.5 mb-1 text-[11px] font-medium uppercase tracking-wider text-outline">Operations</div><nav class="space-y-0.5" data-active-classes="border-l-2 border-primary bg-surface-container-low text-on-surface font-semibold"><a class="flex items-center justify-between px-3 py-2 text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors border-l-2 border-transparent" data-path="live-monitoring" href="#"><span>Live Monitoring</span><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span></a><a aria-current="page" class="flex items-center justify-between px-3 py-2 transition-colors border-l-2 border-primary bg-surface-container-low text-on-surface font-semibold" data-path="devices-and-outlets" href="#"><span>Devices &amp; Outlets</span><span class="font-code-sm text-code-sm px-1.5 py-0.2 rounded border border-surface-container-highest text-on-surface-variant">6</span></a><a class="flex items-center justify-between px-3 py-2 text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors border-l-2 border-transparent" data-path="cost-and-tariffs" href="#"><span>Cost &amp; Tariffs</span><span class="font-code-sm text-code-sm text-outline">CEB ToU</span></a><a class="flex items-center justify-between px-3 py-2 text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors border-l-2 border-transparent" data-path="safety-and-alerts" href="#"><span>Safety &amp; Alerts</span><span class="font-code-sm text-code-sm px-1.5 py-0.2 rounded bg-tertiary-fixed text-on-tertiary-fixed font-medium">1</span></a><a class="flex items-center px-3 py-2 text-body-md font-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors border-l-2 border-transparent" data-path="lab-settings" href="#"><span>Lab Settings</span></a></nav></div></div><div class="flex flex-col border-t border-surface-container-highest p-3 bg-surface-container-low"><div class="flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-[16px] text-outline">lan</span><div class="truncate"><div class="font-label-sm text-label-sm text-on-surface truncate">Dept of Electrical Eng</div><div class="font-code-sm text-code-sm text-on-surface-variant truncate">Lab 03 · Switchboard S2</div></div></div><div class="flex items-center justify-between py-1.5 px-2 bg-surface-container-lowest border border-surface-container-highest rounded mb-2"><span class="font-label-sm text-label-sm text-on-surface-variant">Relay Bus</span><span class="font-code-sm text-code-sm text-secondary font-medium">6 / 6 Closed</span></div><div class="flex items-center justify-between pt-1"><div class="flex items-center gap-2"><div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[14px]">person</span></div><div class="font-label-sm text-label-sm text-on-surface">Operator (SysAdmin)</div></div><span class="material-symbols-outlined text-[16px] text-outline">lock</span></div></div></aside><div class="pl-[260px]"><header class="fixed top-0 left-[260px] right-0 h-14 bg-surface-container-lowest border-b border-surface-container-highest z-40 px-6 flex items-center justify-between"><div class="flex items-center gap-4"><div class="flex items-center gap-2 border border-surface-container-highest px-3 py-1.5 rounded bg-surface-container-low cursor-pointer"><span class="material-symbols-outlined text-[18px] text-outline">power</span><div class="flex items-baseline gap-2"><span class="font-label-md text-label-md text-on-surface font-medium">Lab 03 · Bench 4 (Oscilloscope &amp; PSU)</span><span class="font-code-sm text-code-sm text-outline">VF-230-0842</span></div><span class="material-symbols-outlined text-[16px] text-outline ml-1">expand_more</span></div><div class="flex items-center gap-2 border border-surface-container-highest px-3 py-1.5 rounded bg-surface-container-lowest"><span class="w-2 h-2 rounded-full bg-secondary inline-block"></span><span class="font-label-sm text-label-sm text-on-surface-variant">Mains:</span><span class="font-code-sm text-code-sm text-on-surface font-medium">231.2 V · 50.02 Hz</span><span class="border-l border-surface-container-highest pl-2 font-label-sm text-label-sm text-secondary font-medium">Normal</span></div></div><div class="flex items-center gap-3"><div class="flex items-center border border-outline-variant rounded p-0.5 bg-surface-container-low"><button class="px-3 py-1 bg-primary text-on-primary font-label-sm text-label-sm rounded font-medium flex items-center gap-1.5 transition-colors"><span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>Outlet power: ON</button><button class="px-3 py-1 text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm font-medium transition-colors">OFF</button></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="w-full pt-14 bg-surface px-margin-desktop"><div class="flex flex-col w-full pb-16">
+<!-- Top Utility Context Bar -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pt-6 pb-6 border-b border-surface-container-highest">
+<div>
+<div class="flex items-center gap-2 mb-1.5">
+<span class="font-code-sm text-code-sm uppercase tracking-wider text-outline">Telemetry Inventory</span>
+<span class="text-outline">/</span>
+<span class="font-code-sm text-code-sm uppercase tracking-wider text-primary">Live Switchboard</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Devices and outlets</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">6 monitored outlets across Dept of Electrical Engineering · Bench relays active</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-3.5 py-2 rounded border border-surface-container-highest bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px] text-outline">tune</span>
+<span>Grid Thresholds</span>
+</button>
+<button class="px-4 py-2 rounded bg-primary text-on-primary font-label-md text-label-md hover:bg-on-primary-fixed-variant transition-colors flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Pair new meter plug</span>
+</button>
+</div>
+</div>
+<!-- Operational Metric Tiles (High-Density Tabular) -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 py-6 border-b border-surface-container-highest">
+<div class="p-4 bg-surface-container-lowest border border-surface-container-highest rounded">
+<div class="flex items-center justify-between text-outline mb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Total Active Load</span>
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-metric-large text-metric-large font-normal text-on-surface">2,819.5</span>
+<span class="font-code-sm text-code-sm text-outline">W</span>
+</div>
+<div class="mt-2 text-body-sm font-body-sm text-secondary flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span>Nominal · 12.26 A aggregate load</span>
+</div>
+</div>
+<div class="p-4 bg-surface-container-lowest border border-surface-container-highest rounded">
+<div class="flex items-center justify-between text-outline mb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Today's Tariff Burn</span>
+<span class="material-symbols-outlined text-[18px]">payments</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-metric-large text-metric-large font-normal text-on-surface">1,315.56</span>
+<span class="font-code-sm text-code-sm text-outline">LKR</span>
+</div>
+<div class="mt-2 text-body-sm font-body-sm text-on-surface-variant flex items-center gap-1.5">
+<span class="font-code-sm text-code-sm">23.08 kWh</span>
+<span class="text-outline">·</span>
+<span>CEB Peak ToU Tier</span>
+</div>
+</div>
+<div class="p-4 bg-surface-container-lowest border border-surface-container-highest rounded">
+<div class="flex items-center justify-between text-outline mb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Mains Voltage Phase</span>
+<span class="material-symbols-outlined text-[18px]">speed</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-metric-large text-metric-large font-normal text-on-surface">231.4</span>
+<span class="font-code-sm text-code-sm text-outline">V AC</span>
+</div>
+<div class="mt-2 text-body-sm font-body-sm text-tertiary flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span>Bench 08 reported over-voltage surge</span>
+</div>
+</div>
+<div class="p-4 bg-surface-container-lowest border border-surface-container-highest rounded">
+<div class="flex items-center justify-between text-outline mb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Relay State Bus</span>
+<span class="material-symbols-outlined text-[18px]">electrical_services</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-metric-large text-metric-large font-normal text-on-surface">5 / 6</span>
+<span class="font-code-sm text-code-sm text-outline">ENERGIZED</span>
+</div>
+<div class="mt-2 text-body-sm font-body-sm text-on-surface-variant flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+<span>1 socket disconnected (Manual cut)</span>
+</div>
+</div>
+</div>
+<!-- Search & Filter Controls -->
+<div class="py-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+<!-- Segmented Filter Group -->
+<div class="inline-flex p-0.5 border border-surface-container-highest rounded bg-surface-container-low max-w-fit">
+<button class="px-3.5 py-1.5 rounded font-label-sm text-label-sm bg-surface-container-lowest text-on-surface border border-surface-container-highest font-medium" data-filter="all">
+        All outlets (6)
+      </button>
+<button class="px-3.5 py-1.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors" data-filter="active">
+        Active (5)
+      </button>
+<button class="px-3.5 py-1.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors" data-filter="off">
+        Switched off (1)
+      </button>
+<button class="px-3.5 py-1.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-1.5" data-filter="attention">
+<span>Attention needed</span>
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span class="font-code-sm text-code-sm font-medium">2</span>
+</button>
+</div>
+<!-- Search Input & Auxiliary Quick Actions -->
+<div class="flex items-center gap-3 flex-1 lg:max-w-md">
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-[18px] text-outline">search</span>
+<input class="w-full h-[38px] pl-9 pr-3 rounded border border-surface-container-highest bg-surface-container-lowest font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" placeholder="Search by name, room or claim ID (e.g. VF-LK)..." type="text"/>
+</div>
+<button class="h-[38px] w-[38px] flex items-center justify-center rounded border border-surface-container-highest bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors" title="Refresh telemetry">
+<span class="material-symbols-outlined text-[18px] text-outline">sync</span>
+</button>
+</div>
+</div>
+<!-- Outlets Inventory Telemetry Table -->
+<div class="border border-surface-container-highest rounded bg-surface-container-lowest overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">
+<th class="py-3 px-4 font-medium uppercase tracking-wider text-[11px] text-outline">Device &amp; location</th>
+<th class="py-3 px-4 font-medium uppercase tracking-wider text-[11px] text-outline">Relay switch</th>
+<th class="py-3 px-4 font-medium uppercase tracking-wider text-[11px] text-outline text-right">Live power</th>
+<th class="py-3 px-4 font-medium uppercase tracking-wider text-[11px] text-outline">Voltage &amp; stability</th>
+<th class="py-3 px-4 font-medium uppercase tracking-wider text-[11px] text-outline text-right">Today's consumption</th>
+<th class="py-3 px-4 font-medium uppercase tracking-wider text-[11px] text-outline">Status</th>
+<th class="py-3 px-4 font-medium uppercase tracking-wider text-[11px] text-outline text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-highest font-body-md text-body-md text-on-surface">
+<!-- Device 1: Oscilloscope -->
+<tr class="hover:bg-surface-container-low/50 transition-colors group">
+<td class="py-3 px-4">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded border border-surface-container-highest bg-surface-container-low flex items-center justify-center text-outline mt-0.5">
+<span class="material-symbols-outlined text-[18px]">desktop_windows</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Bench 04 — Oscilloscope &amp; Power Supply</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Lab 02, Block B</span>
+<span class="text-outline">·</span>
+<span class="font-code-sm text-code-sm text-outline">VF-LK-230-0842</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<button class="inline-flex items-center h-7 border border-outline-variant rounded p-0.5 bg-surface-container-low" data-device="1" type="button">
+<span class="px-2.5 py-0.5 rounded text-[11px] font-code-sm bg-primary text-on-primary font-medium tracking-wide">ON</span>
+<span class="px-2.5 py-0.5 text-[11px] font-code-sm text-on-surface-variant">OFF</span>
+</button>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-on-surface">148.6 W</div>
+<div class="font-code-sm text-code-sm text-outline text-[11px]">0.64 A</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2">
+<span class="font-code-sm text-code-sm">231.4 V</span>
+<span class="text-outline">·</span>
+<span class="font-label-sm text-label-sm text-secondary">Normal (50.01 Hz)</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-on-surface">1.84 kWh</div>
+<div class="font-code-sm text-code-sm text-on-surface-variant text-[11px]">LKR 104.88</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-secondary text-secondary font-label-sm text-label-sm bg-surface-container-lowest">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span>Normal</span>
+</span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="inline-flex items-center gap-1">
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high transition-colors">Configure</button>
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high transition-colors">Logs</button>
+</div>
+</td>
+</tr>
+<!-- Device 2: PCB Reflow Oven (Warning load) -->
+<tr class="hover:bg-surface-container-low/50 transition-colors bg-tertiary-fixed/5 group">
+<td class="py-3 px-4">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded border border-surface-container-highest bg-surface-container-low flex items-center justify-center text-outline mt-0.5">
+<span class="material-symbols-outlined text-[18px]">microwave</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Bench 01 — PCB Reflow Oven</span>
+<span class="px-1.5 py-0.2 rounded bg-tertiary-fixed text-on-tertiary-fixed font-code-sm text-[10px] font-medium uppercase">High Load</span>
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Lab 02, Block B</span>
+<span class="text-outline">·</span>
+<span class="font-code-sm text-code-sm text-outline">VF-LK-230-0119</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<button class="inline-flex items-center h-7 border border-outline-variant rounded p-0.5 bg-surface-container-low" data-device="2" type="button">
+<span class="px-2.5 py-0.5 rounded text-[11px] font-code-sm bg-primary text-on-primary font-medium tracking-wide">ON</span>
+<span class="px-2.5 py-0.5 text-[11px] font-code-sm text-on-surface-variant">OFF</span>
+</button>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-tertiary">1,820.4 W</div>
+<div class="font-code-sm text-code-sm text-tertiary text-[11px]">7.99 A (Near 8 A lim)</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2">
+<span class="font-code-sm text-code-sm">227.8 V</span>
+<span class="text-outline">·</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sag -1.4% (50.00 Hz)</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-on-surface">6.12 kWh</div>
+<div class="font-code-sm text-code-sm text-on-surface-variant text-[11px]">LKR 348.84</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-tertiary text-tertiary font-label-sm text-label-sm bg-surface-container-lowest">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span>Warning</span>
+</span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="inline-flex items-center gap-1">
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-error hover:bg-error-container hover:text-on-error-container transition-colors">Cut Load</button>
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high transition-colors">Configure</button>
+</div>
+</td>
+</tr>
+<!-- Device 3: Server Rack Backup UPS A -->
+<tr class="hover:bg-surface-container-low/50 transition-colors group">
+<td class="py-3 px-4">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded border border-surface-container-highest bg-surface-container-low flex items-center justify-center text-outline mt-0.5">
+<span class="material-symbols-outlined text-[18px]">dns</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Server Rack Backup UPS A</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Server Rm 01</span>
+<span class="text-outline">·</span>
+<span class="font-code-sm text-code-sm text-outline">VF-LK-230-0044</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<button class="inline-flex items-center h-7 border border-outline-variant rounded p-0.5 bg-surface-container-low opacity-90 cursor-not-allowed" title="Relay locked for critical infrastructure" type="button">
+<span class="px-2.5 py-0.5 rounded text-[11px] font-code-sm bg-primary text-on-primary font-medium tracking-wide">ON</span>
+<span class="px-2.5 py-0.5 text-[11px] font-code-sm text-outline">LOCKED</span>
+</button>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-on-surface">420.0 W</div>
+<div class="font-code-sm text-code-sm text-outline text-[11px]">1.81 A</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2">
+<span class="font-code-sm text-code-sm">232.1 V</span>
+<span class="text-outline">·</span>
+<span class="font-label-sm text-label-sm text-secondary">Nominal (50.02 Hz)</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-on-surface">10.08 kWh</div>
+<div class="font-code-sm text-code-sm text-on-surface-variant text-[11px]">LKR 574.56</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-secondary text-secondary font-label-sm text-label-sm bg-surface-container-lowest">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span>Normal</span>
+</span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="inline-flex items-center gap-1">
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high transition-colors">Configure</button>
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high transition-colors">Logs</button>
+</div>
+</td>
+</tr>
+<!-- Device 4: 3D Printer Farm #1 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors group">
+<td class="py-3 px-4">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded border border-surface-container-highest bg-surface-container-low flex items-center justify-center text-outline mt-0.5">
+<span class="material-symbols-outlined text-[18px]">precision_manufacturing</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">3D Printer Farm #1</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Fab Lab, Ground Fl</span>
+<span class="text-outline">·</span>
+<span class="font-code-sm text-code-sm text-outline">VF-LK-230-0761</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<button class="inline-flex items-center h-7 border border-outline-variant rounded p-0.5 bg-surface-container-low" data-device="4" type="button">
+<span class="px-2.5 py-0.5 rounded text-[11px] font-code-sm bg-primary text-on-primary font-medium tracking-wide">ON</span>
+<span class="px-2.5 py-0.5 text-[11px] font-code-sm text-on-surface-variant">OFF</span>
+</button>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-on-surface">245.5 W</div>
+<div class="font-code-sm text-code-sm text-outline text-[11px]">1.06 A</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2">
+<span class="font-code-sm text-code-sm">230.9 V</span>
+<span class="text-outline">·</span>
+<span class="font-label-sm text-label-sm text-secondary">Nominal (49.99 Hz)</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-on-surface">2.94 kWh</div>
+<div class="font-code-sm text-code-sm text-on-surface-variant text-[11px]">LKR 167.58</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-secondary text-secondary font-label-sm text-label-sm bg-surface-container-lowest">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span>Normal</span>
+</span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="inline-flex items-center gap-1">
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high transition-colors">Configure</button>
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high transition-colors">Logs</button>
+</div>
+</td>
+</tr>
+<!-- Device 5: Autoclave Sterilizer (Switched OFF) -->
+<tr class="hover:bg-surface-container-low/50 transition-colors bg-surface-container-low/30 group">
+<td class="py-3 px-4">
+<div class="flex items-start gap-3 opacity-70">
+<div class="w-8 h-8 rounded border border-surface-container-highest bg-surface-container-high flex items-center justify-center text-outline mt-0.5">
+<span class="material-symbols-outlined text-[18px]">heat_pump</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Autoclave Sterilizer</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Bio Lab, Rm 104</span>
+<span class="text-outline">·</span>
+<span class="font-code-sm text-code-sm text-outline">VF-LK-230-0305</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<button class="inline-flex items-center h-7 border border-surface-container-highest rounded p-0.5 bg-surface-container-lowest" data-device="5" type="button">
+<span class="px-2.5 py-0.5 text-[11px] font-code-sm text-on-surface-variant">ON</span>
+<span class="px-2.5 py-0.5 rounded text-[11px] font-code-sm bg-surface-container-highest text-on-surface font-medium tracking-wide">OFF</span>
+</button>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-outline">0.0 W</div>
+<div class="font-code-sm text-code-sm text-outline text-[11px]">0.00 A</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-outline">
+<span class="font-code-sm text-code-sm">231.0 V</span>
+<span class="text-outline">·</span>
+<span class="font-label-sm text-label-sm">Relay open (No line draw)</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-outline">0.00 kWh</div>
+<div class="font-code-sm text-code-sm text-outline text-[11px]">LKR 0.00</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-outline text-on-surface-variant font-label-sm text-label-sm bg-surface-container-lowest">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+<span>Standby</span>
+</span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="inline-flex items-center gap-1">
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-primary hover:bg-primary-fixed transition-colors font-medium">Energize</button>
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high transition-colors">Configure</button>
+</div>
+</td>
+</tr>
+<!-- Device 6: Soldering Station Array (Over-voltage Warning) -->
+<tr class="hover:bg-surface-container-low/50 transition-colors bg-tertiary-fixed/5 group">
+<td class="py-3 px-4">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded border border-surface-container-highest bg-surface-container-low flex items-center justify-center text-outline mt-0.5">
+<span class="material-symbols-outlined text-[18px]">handyman</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Bench 08 — Soldering Station Array</span>
+<span class="px-1.5 py-0.2 rounded bg-tertiary-fixed text-on-tertiary-fixed font-code-sm text-[10px] font-medium uppercase">Over-Voltage</span>
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Lab 02, Block B</span>
+<span class="text-outline">·</span>
+<span class="font-code-sm text-code-sm text-outline">VF-LK-230-0912</span>
+</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<button class="inline-flex items-center h-7 border border-outline-variant rounded p-0.5 bg-surface-container-low" data-device="6" type="button">
+<span class="px-2.5 py-0.5 rounded text-[11px] font-code-sm bg-primary text-on-primary font-medium tracking-wide">ON</span>
+<span class="px-2.5 py-0.5 text-[11px] font-code-sm text-on-surface-variant">OFF</span>
+</button>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-on-surface">185.0 W</div>
+<div class="font-code-sm text-code-sm text-outline text-[11px]">0.75 A</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2">
+<span class="font-code-sm text-code-sm font-medium text-tertiary">246.5 V</span>
+<span class="text-outline">·</span>
+<span class="font-label-sm text-label-sm text-tertiary">+7.2% Surge Warning</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="font-code-sm text-code-sm font-medium text-on-surface">2.10 kWh</div>
+<div class="font-code-sm text-code-sm text-on-surface-variant text-[11px]">LKR 119.70</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-tertiary text-tertiary font-label-sm text-label-sm bg-surface-container-lowest">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span>Warning</span>
+</span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="inline-flex items-center gap-1">
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high transition-colors">Configure</button>
+<button class="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high transition-colors">Logs</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Bottom Telemetry Summary Pagination / Metadata -->
+<div class="px-4 py-3 bg-surface-container-low border-t border-surface-container-highest flex flex-col sm:flex-row items-center justify-between gap-3 text-body-sm font-body-sm text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>Polling rate: 1.0 Hz via Modbus RS-485 / MQTT gateway (VF-GW-03)</span>
+</div>
+<div class="flex items-center gap-4 font-code-sm text-code-sm">
+<span>6 sockets mapped</span>
+<span class="text-outline">·</span>
+<span>Last update: 14:28:02 IST</span>
+</div>
+</div>
+</div>
+<!-- Bench Load Heatmap / Micro Telemetry Breakdown -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+<!-- Real-time Phase Balancing View -->
+<div class="p-5 rounded border border-surface-container-highest bg-surface-container-lowest flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Phase Alignment</span>
+<span class="font-code-sm text-code-sm text-secondary">Synchronized</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">3-Phase Distribution</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Single-phase 230 V bench drop balanced across Switchboard S2 feeder lines.</p>
+<!-- Tabular phase rows -->
+<div class="space-y-3 mt-4">
+<div>
+<div class="flex justify-between font-code-sm text-code-sm text-on-surface mb-1">
+<span>L1 (Bench 01, 04)</span>
+<span class="font-medium">1,969.0 W / 8.5 A</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary" style="width: 78%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-code-sm text-code-sm text-on-surface mb-1">
+<span>L2 (Bench 08, UPS A)</span>
+<span class="font-medium">605.0 W / 2.6 A</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-secondary" style="width: 24%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-code-sm text-code-sm text-on-surface mb-1">
+<span>L3 (Fab Lab 3D, Bio)</span>
+<span class="font-medium">245.5 W / 1.1 A</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-secondary" style="width: 10%;"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-4 mt-4 border-t border-surface-container-highest flex items-center justify-between text-body-sm font-body-sm text-outline">
+<span>Neutral return current</span>
+<span class="font-code-sm text-code-sm text-on-surface font-medium">1.42 A (Within safety limit)</span>
+</div>
+</div>
+<!-- CEB Tariff & Peak Hours Advisory -->
+<div class="p-5 rounded border border-surface-container-highest bg-surface-container-lowest flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">CEB Tariff Schedule</span>
+<span class="px-1.5 py-0.2 rounded bg-tertiary-fixed text-on-tertiary-fixed font-code-sm text-[10px] font-medium uppercase">Peak Window Active</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Time of Use (ToU) Rate</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Current period tariff: <span class="font-semibold text-on-surface">57.00 LKR / kWh</span>. Scheduled peak ends at 22:30 IST.</p>
+<div class="mt-4 p-3 bg-surface-container-low rounded border border-surface-container-highest space-y-2">
+<div class="flex justify-between text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Day Rate (05:30 - 18:30)</span>
+<span class="font-code-sm text-code-sm font-medium">32.00 LKR/kWh</span>
+</div>
+<div class="flex justify-between text-body-sm font-body-sm text-primary font-medium">
+<span>Peak Rate (18:30 - 22:30)</span>
+<span class="font-code-sm text-code-sm">57.00 LKR/kWh</span>
+</div>
+<div class="flex justify-between text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Off-Peak (22:30 - 05:30)</span>
+<span class="font-code-sm text-code-sm font-medium">18.00 LKR/kWh</span>
+</div>
+</div>
+</div>
+<div class="pt-4 mt-4 border-t border-surface-container-highest flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-outline">Estimated session cost</span>
+<span class="font-code-sm text-code-sm text-on-surface font-medium">LKR 1,315.56 accum.</span>
+</div>
+</div>
+<!-- Physical Hardware Gateway Node Info -->
+<div class="p-5 rounded border border-surface-container-highest bg-surface-container-lowest flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Hub Diagnostics</span>
+<span class="font-code-sm text-code-sm text-secondary">Online</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Master Bus Node 02</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">DIN-rail power meter gateway mounted in Lab 03 switch cabinet.</p>
+<div class="grid grid-cols-2 gap-3 mt-4">
+<div class="p-2.5 rounded bg-surface-container-low border border-surface-container-highest">
+<span class="font-label-sm text-label-sm text-outline block">Firmware</span>
+<span class="font-code-sm text-code-sm text-on-surface font-medium mt-0.5 block">v2.4.1-prod</span>
+</div>
+<div class="p-2.5 rounded bg-surface-container-low border border-surface-container-highest">
+<span class="font-label-sm text-label-sm text-outline block">Wi-Fi RSSI</span>
+<span class="font-code-sm text-code-sm text-secondary font-medium mt-0.5 block">-54 dBm (Stable)</span>
+</div>
+<div class="p-2.5 rounded bg-surface-container-low border border-surface-container-highest">
+<span class="font-label-sm text-label-sm text-outline block">Relay Cycle Count</span>
+<span class="font-code-sm text-code-sm text-on-surface font-medium mt-0.5 block">142 cycles</span>
+</div>
+<div class="p-2.5 rounded bg-surface-container-low border border-surface-container-highest">
+<span class="font-label-sm text-label-sm text-outline block">Uptime</span>
+<span class="font-code-sm text-code-sm text-on-surface font-medium mt-0.5 block">19d 14h 22m</span>
+</div>
+</div>
+</div>
+<div class="pt-4 mt-4 border-t border-surface-container-highest flex items-center justify-between">
+<a class="font-label-sm text-label-sm text-primary hover:underline flex items-center gap-1" href="#">
+<span>Diagnostics &amp; serial terminal</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</div>
+<!-- Safety & Bulk Action Footer Utility Bar -->
+<div class="mt-8 p-4 rounded border border-surface-container-highest bg-surface-container-lowest flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded border border-error bg-error-container/30 flex items-center justify-center text-error flex-shrink-0">
+<span class="material-symbols-outlined text-[22px]">warning</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Emergency bench load protection</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Instantly de-energize non-essential test benches (Benches 01, 04, 08). Critical server rack remains isolated.</p>
+</div>
+</div>
+<div class="flex items-center gap-3 w-full md:w-auto justify-end">
+<button class="px-3.5 py-2 rounded border border-surface-container-highest bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px] text-outline">file_download</span>
+<span>Export energy report (CSV)</span>
+</button>
+<button class="px-4 py-2 rounded border border-error bg-surface-container-lowest text-error font-label-md text-label-md hover:bg-error hover:text-on-error transition-colors flex items-center gap-2 font-medium" id="emergencyCutoffBtn" type="button">
+<span class="material-symbols-outlined text-[18px]">power_settings_new</span>
+<span>Emergency lab cutoff</span>
+</button>
+</div>
+</div>
+</div>
+<script>
+  // Simple micro-interactions for toggles and filters
+  document.querySelectorAll('[data-filter]').forEach(button => {
+    button.addEventListener('click', (e) => {
+      document.querySelectorAll('[data-filter]').forEach(b => {
+        b.className = 'px-3.5 py-1.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-1.5';
+      });
+      button.className = 'px-3.5 py-1.5 rounded font-label-sm text-label-sm bg-surface-container-lowest text-on-surface border border-surface-container-highest font-medium flex items-center gap-1.5';
+    });
+  });
+
+  const emergencyBtn = document.getElementById('emergencyCutoffBtn');
+  if (emergencyBtn) {
+    emergencyBtn.addEventListener('click', () => {
+      if (confirm('CAUTION: Open relays for Benches 01, 04, and 08? Active testing will be paused.')) {
+        alert('Signal dispatched: 3 non-critical relays switched to OPEN.');
+      }
+    });
+  }
+</script></main></div></body></html>

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase as defaultSupabase } from '../lib/supabase';
+import { IS_PREVIEW_MODE } from '../lib/config';
 
 export const LEGACY_AUTH_KEYS = ['access_token', 'refresh_token', 'smart_meter_user'];
 
@@ -26,6 +27,7 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   login: (email: string, pass: string) => Promise<void>;
   logout: () => void;
+  loginAsPreview?: (asAdmin?: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -49,6 +51,32 @@ export function AuthProvider({
   useEffect(() => {
     let isCancelled = false;
     purgeLegacyAuthKeys();
+
+    if (IS_PREVIEW_MODE) {
+      const previewUser: User = {
+        id: '3c19b884-21f4-432a-8804-0692f891b209',
+        app_metadata: { provider: 'email' },
+        user_metadata: { full_name: 'Dr. Senaka Bandara (Admin)' },
+        aud: 'authenticated',
+        created_at: new Date().toISOString(),
+        email: 'admin@smartmeter.ceb.lk',
+        role: 'authenticated',
+      };
+      const previewSession: Session = {
+        access_token: 'mock_preview_token',
+        refresh_token: 'mock_preview_refresh_token',
+        expires_in: 3600,
+        token_type: 'bearer',
+        user: previewUser,
+      };
+      setSession(previewSession);
+      setUser(previewUser);
+      setIsAdmin(true);
+      setIsLoading(false);
+      adminFetchedUserIdRef.current = previewUser.id;
+      currentUserIdRef.current = previewUser.id;
+      return;
+    }
 
     // Initial session load
     supabaseClient.auth
@@ -205,6 +233,31 @@ export function AuthProvider({
     purgeLegacyAuthKeys();
   };
 
+  const loginAsPreview = import.meta.env.DEV ? (asAdmin = true) => {
+    const previewUser: User = {
+      id: asAdmin ? '3c19b884-21f4-432a-8804-0692f891b209' : '7b284e31-9a72-4d51-8e5b-30234a5d841b',
+      app_metadata: { provider: 'email' },
+      user_metadata: { full_name: asAdmin ? 'Dr. Senaka Bandara (Admin)' : 'Kasun Perera' },
+      aud: 'authenticated',
+      created_at: new Date().toISOString(),
+      email: asAdmin ? 'admin@smartmeter.ceb.lk' : 'student@university.ac.lk',
+      role: 'authenticated',
+    };
+    const previewSession: Session = {
+      access_token: 'mock_preview_token',
+      refresh_token: 'mock_preview_refresh_token',
+      expires_in: 3600,
+      token_type: 'bearer',
+      user: previewUser,
+    };
+    setSession(previewSession);
+    setUser(previewUser);
+    setIsAdmin(asAdmin);
+    setIsLoading(false);
+    adminFetchedUserIdRef.current = previewUser.id;
+    currentUserIdRef.current = previewUser.id;
+  } : undefined;
+
   const login = async (email: string, pass: string) => {
     const { error } = await signInWithPassword(email, pass);
     if (error) {
@@ -230,6 +283,7 @@ export function AuthProvider({
         signOut,
         login,
         logout,
+        loginAsPreview,
       }}
     >
       {children}

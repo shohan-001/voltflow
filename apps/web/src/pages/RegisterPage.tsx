@@ -1,10 +1,15 @@
+import { AuthFrame } from '../components/ui/AuthFrame';
+import { Field } from '../components/ui/Field';
+import { Input } from '../components/ui/Input';
+import { Banner } from '../components/ui/Banner';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { api, ApiError, getApiErrorCode } from '../lib/api';
-import { Card } from '../components/ui/Card';
+import { api, getApiErrorCode } from '../lib/api';
+import { User, Mail, Lock, Eye, EyeOff, Cpu, KeyRound } from 'lucide-react';
+
 import { Button } from '../components/ui/Button';
-import { Clock, Cpu, Gauge, KeyRound, Lock, Mail, ShieldAlert, User, UserPlus } from 'lucide-react';
+
 
 export function RegisterPage() {
   const { signInWithPassword } = useAuth();
@@ -15,6 +20,7 @@ export function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [deviceIdInput, setDeviceIdInput] = useState('');
   const [claimCodeDisplay, setClaimCodeDisplay] = useState('');
 
@@ -170,276 +176,164 @@ export function RegisterPage() {
     }
   };
 
-  // -------------------------------------------------------------
-  // Pending Approval View (When registered as member pending owner approval)
-  // -------------------------------------------------------------
+  // Pending approval remains the existing registration state.
   if (isPendingApproval) {
-    return (
-      <div className="min-h-screen w-full flex items-center justify-center p-4 bg-background">
-        <div className="w-full max-w-md space-y-6">
-          <div className="flex flex-col items-center text-center space-y-2">
-            <div className="h-12 w-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-500 shadow-[0_0_15px_rgba(255,179,0,0.25)]">
-              <Clock className="h-7 w-7" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground font-sans">
-              Request Pending Approval
-            </h1>
-            <p className="text-xs text-muted-foreground font-mono">
-              Smart Energy Meter Portal · Sri Lanka CEB Grid
-            </p>
-          </div>
+    return <AuthFrame title="Request pending approval" description="Your account is ready. The outlet owner will review your membership request.">
+      {signInFailedMessage && <Banner tone="warning" role="status">{signInFailedMessage}
+        <Link to="/login" className="mt-2 flex min-h-touch items-center text-accent-foreground underline">Sign in to your account</Link>
+      </Banner>}
 
-          <Card glow="orange" className="p-6 sm:p-8 space-y-5 text-center">
-            {signInFailedMessage ? (
-              <div className="p-3.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs space-y-2 text-left">
-                <p>{signInFailedMessage}</p>
-                <div className="pt-1">
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center gap-1.5 text-primary hover:underline font-bold"
-                  >
-                    <KeyRound className="h-3.5 w-3.5" />
-                    Sign in to your account
-                  </Link>
-                </div>
-              </div>
-            ) : null}
+      <div className="space-y-4">
 
-            <div className="space-y-3">
-              <div className="h-10 w-10 mx-auto rounded-full bg-surface-elevated border border-border flex items-center justify-center text-amber-400">
-                <ShieldAlert className="h-5 w-5" />
-              </div>
-              <h2 className="text-base font-bold text-foreground">
-                Waiting for Device Owner Confirmation
-              </h2>
-              <p className="text-xs text-muted-foreground font-mono leading-relaxed text-left">
-                Your account (<strong className="text-foreground">{registeredEmail}</strong>) has been created and your request to join outlet <strong className="text-foreground">{deviceIdInput}</strong> was submitted.
-              </p>
-              <div className="p-3.5 rounded-xl bg-surface-elevated/60 border border-border text-xs font-mono text-muted-foreground text-left space-y-2">
-                <div className="flex items-center gap-2 text-foreground font-semibold">
-                  <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-                  Status: PENDING
-                </div>
-                <p className="text-[11px] leading-relaxed">
-                  The meter owner must review and approve your membership application in their Devices portal before live voltage and telemetry data can be streamed to your dashboard.
-                </p>
-              </div>
-            </div>
+        <p className="break-words text-sm text-muted-foreground">Your account (
+          <strong className="font-medium text-foreground">{registeredEmail}</strong>) has been created and your request to join an outlet was submitted.
+        </p>
 
-            <div className="pt-2 border-t border-border flex flex-col gap-2">
-              <Button
-                variant="primary"
-                onClick={() => navigate('/')}
-                className="w-full font-mono text-xs py-2.5"
-              >
-                Go to Dashboard
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => navigate('/login')}
-                className="w-full font-mono text-xs py-2.5"
-              >
-                Return to Sign In
-              </Button>
-            </div>
-          </Card>
-        </div>
+        <Banner tone="warning" title="Waiting for device owner confirmation" role="status">The meter owner must approve your request before you can view its live readings.</Banner>
+
+        <Button onClick={() => navigate('/')} className="w-full">Go to dashboard</Button>
+
+        <Button variant="outline" onClick={() => navigate('/login')} className="w-full">Return to sign in</Button>
+
       </div>
-    );
+
+    </AuthFrame>;
   }
 
-  return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 bg-background">
-      <div className="w-full max-w-md space-y-6">
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center space-y-2">
-          <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-primary to-primary-hover flex items-center justify-center text-white shadow-glow">
-            <Gauge className="h-7 w-7" />
+  return <AuthFrame title="Create account" description="Register your profile and use the device label to claim or join an outlet.">
+    {signInFailedMessage && <Banner tone="warning" role="status">{signInFailedMessage}
+      <Link to="/login" className="mt-2 flex min-h-touch items-center text-accent-foreground underline">Proceed to login</Link>
+    </Banner>}
+    {errorMsg && <Banner tone="danger" role="alert">{errorMsg}{offerSignIn && <Link to="/login" className="mt-2 flex min-h-touch items-center text-accent-foreground underline">Sign in to your existing account</Link>}</Banner>}
+
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <Field label="Full name">
+        {props => (
+          <div className="relative flex items-center">
+            <User aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              {...props}
+              type="text"
+              required
+              autoComplete="name"
+              placeholder="Kasun Perera"
+              className="pl-9"
+              value={fullName}
+              onChange={e => setFullName(e.target.value)}
+            />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground font-sans">
-            VOLT<span className="text-primary font-mono">FLOW</span>
-          </h1>
-          <p className="text-xs text-muted-foreground font-mono">
-            Smart Energy Meter Portal · 230 V / 50 Hz CEB Grid
-          </p>
-        </div>
+        )}
+      </Field>
 
-        <Card glow="orange" className="p-6 sm:p-8 space-y-5">
-          <div>
-            <h2 className="text-base font-bold text-foreground">Create Account & Register Meter</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Enter your meter credentials from the device label to claim or join
-            </p>
+      <Field label="Email address">
+        {props => (
+          <div className="relative flex items-center">
+            <Mail aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              {...props}
+              type="email"
+              required
+              autoComplete="email"
+              inputMode="email"
+              placeholder="student@university.ac.lk"
+              className="pl-9"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+            />
           </div>
+        )}
+      </Field>
 
-          {signInFailedMessage && (
-            <div className="p-3.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs space-y-2">
-              <p>{signInFailedMessage}</p>
-              <div className="pt-1">
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-1.5 text-primary hover:underline font-bold"
-                >
-                  <KeyRound className="h-3.5 w-3.5" />
-                  Proceed to Login
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {errorMsg && (
-            <div className="p-3.5 rounded-lg bg-crimson-alert/15 border border-crimson-alert/30 text-crimson-alert font-mono text-xs space-y-2">
-              <p>{errorMsg}</p>
-              {offerSignIn && (
-                <div className="pt-1">
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center gap-1.5 text-primary hover:underline font-bold"
-                  >
-                    <KeyRound className="h-3.5 w-3.5" />
-                    Sign in to your existing account
-                  </Link>
-                </div>
-              )}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4 font-mono text-xs">
-            {/* Full Name */}
-            <div>
-              <label className="block text-muted-foreground mb-1">Full Name</label>
-              <div className="relative">
-                <User className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
-                <input
-                  type="text"
-                  required
-                  autoComplete="name"
-                  placeholder="Kasun Perera"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-elevated border border-border text-foreground font-sans text-xs focus:outline-none focus:border-primary"
-                />
-              </div>
-            </div>
-
-            {/* Email Address */}
-            <div>
-              <label className="block text-muted-foreground mb-1">Email Address</label>
-              <div className="relative">
-                <Mail className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  inputMode="email"
-                  placeholder="student@university.ac.lk"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-elevated border border-border text-foreground text-xs focus:outline-none focus:border-primary"
-                />
-              </div>
-            </div>
-
-            {/* Password */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-muted-foreground">Password</label>
-                <span className="text-[10px] text-muted-foreground/80">8 to 72 bytes</span>
-              </div>
-              <div className="relative">
-                <Lock className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-elevated border border-border text-foreground text-xs focus:outline-none focus:border-primary"
-                />
-              </div>
-              <p className="text-[10px] text-muted-foreground mt-1">
-                Must be at least 8 characters and at most 72 UTF-8 bytes.
-              </p>
-            </div>
-
-            {/* Device ID (12 Hex Characters) */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-muted-foreground">Device ID (MAC Address)</label>
-                <span className="text-[10px] text-muted-foreground/80">12 hex characters</span>
-              </div>
-              <div className="relative">
-                <Cpu className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
-                <input
-                  type="text"
-                  required
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="a0b7651234ab"
-                  value={deviceIdInput}
-                  onChange={(e) => {
-                    setDeviceIdInput(e.target.value);
-                    if (deviceIdError) setDeviceIdError(null);
-                  }}
-                  onBlur={handleDeviceIdBlur}
-                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-elevated border border-border text-foreground text-xs uppercase tracking-wider focus:outline-none focus:border-primary font-mono"
-                />
-              </div>
-              {deviceIdError ? (
-                <p className="text-[10px] text-crimson-alert mt-1">{deviceIdError}</p>
-              ) : (
-                <p className="text-[10px] text-muted-foreground mt-1">
-                  Accepts colons, dashes, or plain text from hardware label.
-                </p>
-              )}
-            </div>
-
-            {/* Claim Code (XXXXX-XXXXX) */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-muted-foreground">Claim Code</label>
-                <span className="text-[10px] text-muted-foreground/80">Base32 Code</span>
-              </div>
-              <div className="relative">
-                <KeyRound className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
-                <input
-                  type="text"
-                  required
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="ABCDE-FGHJK"
-                  value={claimCodeDisplay}
-                  onChange={handleClaimCodeChange}
-                  maxLength={11}
-                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-elevated border border-border text-foreground text-xs uppercase tracking-widest font-mono focus:outline-none focus:border-primary"
-                />
-              </div>
-              <p className="text-[10px] text-muted-foreground mt-1">
-                Found on the physical smart meter tamper label (10 letters & digits). Claim codes use Crockford Base32 and never contain the letters O, I, L or the digits 0, 1.
-              </p>
-            </div>
-
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={submitting}
-              className="w-full font-mono text-xs gap-2 py-2.5 mt-2"
+      <Field label="Password" hint="At least 8 characters and at most 72 UTF-8 bytes.">
+        {props => (
+          <div className="relative flex items-center">
+            <Lock aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              {...props}
+              type={showPassword ? 'text' : 'password'}
+              required
+              minLength={8}
+              autoComplete="new-password"
+              placeholder="••••••••"
+              className="pl-9 pr-10"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus rounded"
             >
-              <UserPlus className="h-4 w-4" />
-              {submitting ? 'Registering Meter...' : 'Complete Registration'}
-            </Button>
-          </form>
-
-          <div className="text-center pt-2 border-t border-border">
-            <span className="text-xs text-muted-foreground">Already have an account? </span>
-            <Link to="/login" className="text-xs text-primary font-semibold hover:underline">
-              Sign In
-            </Link>
+              {showPassword ? (
+                <EyeOff aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <Eye aria-hidden="true" className="h-4 w-4" />
+              )}
+            </button>
           </div>
-        </Card>
+        )}
+      </Field>
+
+      <div className="space-y-5 border-t border-border pt-5">
+        <Field
+          label="Device ID (MAC address)"
+          hint="12 hex characters. Colons and dashes from the hardware label are accepted."
+          error={deviceIdError}
+        >
+          {props => (
+            <div className="relative flex items-center">
+              <Cpu aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                {...props}
+                type="text"
+                required
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="a0b7651234ab"
+                value={deviceIdInput}
+                onChange={e => {
+                  setDeviceIdInput(e.target.value);
+                  if (deviceIdError) setDeviceIdError(null);
+                }}
+                onBlur={handleDeviceIdBlur}
+                className="pl-9 font-code"
+              />
+            </div>
+          )}
+        </Field>
+
+        <Field
+          label="Claim code"
+          hint="10 letters and digits on the meter label. Codes do not contain O, I, L, 0 or 1."
+        >
+          {props => (
+            <div className="relative flex items-center">
+              <KeyRound aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                {...props}
+                type="text"
+                required
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="ABCDE-FGHJK"
+                value={claimCodeDisplay}
+                onChange={handleClaimCodeChange}
+                maxLength={11}
+                className="pl-9 font-code tracking-wider"
+              />
+            </div>
+          )}
+        </Field>
       </div>
-    </div>
-  );
+
+      <Button type="submit" disabled={submitting} className="w-full">{submitting ? 'Registering meter...' : 'Complete registration'}</Button>
+
+    </form>
+
+    <p className="border-t border-border pt-5 text-sm text-muted-foreground">Already have an account?{' '}
+      <Link to="/login" className="inline-flex min-h-touch min-w-touch items-center justify-center text-accent-foreground underline">Sign in</Link>
+    </p>
+
+  </AuthFrame>;
 }

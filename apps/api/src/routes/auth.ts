@@ -4,12 +4,14 @@ import { VoltFlowSupabaseClient } from '../lib/supabase';
 import { verifyClaimCode } from '../utils/claimCode';
 import { formatError, mapRpcResult } from '../utils/errors';
 import { InMemoryDeviceRateLimiter } from '../utils/rateLimiter';
+import { EmailService } from '../services/emailService';
 
 export interface AuthRouteOptions extends FastifyPluginOptions {
   supabase: VoltFlowSupabaseClient;
   claimCodePepper: string;
   requireEmailConfirmation: boolean;
   deviceRateLimiter: InMemoryDeviceRateLimiter;
+  emailService?: EmailService;
 }
 
 export async function authRoutes(app: FastifyInstance, opts: AuthRouteOptions) {
@@ -162,6 +164,34 @@ export async function authRoutes(app: FastifyInstance, opts: AuthRouteOptions) {
 
       if (joinCode === 'PENDING') {
         deviceRateLimiter.clear(clientKey);
+
+        if (opts.emailService) {
+          try {
+            const { data: dev } = await supabase
+              .from('devices')
+              .select('name, owner_id')
+              .eq('id', normalizedDeviceId)
+              .maybeSingle();
+
+            if (dev?.owner_id) {
+              const { count } = await supabase
+                .from('device_members')
+                .select('*', { count: 'exact', head: true })
+                .eq('device_id', normalizedDeviceId)
+                .eq('status', 'pending');
+
+              await opts.emailService.enqueueJoinRequestDigest({
+                ownerId: dev.owner_id,
+                deviceId: normalizedDeviceId,
+                deviceName: dev.name || normalizedDeviceId,
+                waitingCount: count || 1,
+              });
+            }
+          } catch (err: any) {
+            request.log.warn({ err: err?.message || String(err) }, 'Failed to enqueue join request email (non-fatal)');
+          }
+        }
+
         return reply.status(201).send({
           userId: newUserId,
           status: 'pending',

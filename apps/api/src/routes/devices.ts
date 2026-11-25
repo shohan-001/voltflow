@@ -14,6 +14,7 @@ import { generateClaimCode, hashClaimCode, normalizeClaimCode, verifyClaimCode }
 import { formatError, mapRpcResult } from '../utils/errors';
 import { InMemoryDeviceRateLimiter } from '../utils/rateLimiter';
 import { InMemoryRelayRateLimiter } from '../utils/relayRateLimiter';
+import { EmailService } from '../services/emailService';
 
 const DeviceIdParamSchema = z.object({
   id: z.string().regex(/^[0-9a-f]{12}$/i, 'Device ID must be 12 lowercase hex characters'),
@@ -42,6 +43,7 @@ export interface DeviceRouteOptions extends FastifyPluginOptions {
   telemetryIngest?: TelemetryIngestService;
   mqttClient?: VoltFlowMqttClient | null;
   wsGateway?: WebSocketGateway;
+  emailService?: EmailService;
 }
 
 export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOptions) {
@@ -53,6 +55,7 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
     telemetryIngest = (app as any).telemetryIngest,
     mqttClient = (app as any).mqttClient,
     wsGateway = (app as any).wsGateway,
+    emailService,
   } = opts;
 
   const relayRateLimiter = opts.relayRateLimiter || new InMemoryRelayRateLimiter(10, 60000);
@@ -68,6 +71,15 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
       .single();
 
     return member?.role === 'owner' && member?.status === 'approved';
+  }
+
+  async function getDeviceName(devId: string): Promise<string> {
+    try {
+      const { data } = await supabase.from('devices').select('name').eq('id', devId.toLowerCase()).maybeSingle();
+      return data?.name || devId.toLowerCase();
+    } catch {
+      return devId.toLowerCase();
+    }
   }
 
   // Helper to ensure authenticated user is an approved member (owner or member) of device
@@ -175,6 +187,34 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
 
       if (joinCode === 'PENDING') {
         deviceRateLimiter.clear(userDeviceKey);
+
+        if (emailService) {
+          try {
+            const { data: dev } = await supabase
+              .from('devices')
+              .select('name, owner_id')
+              .eq('id', normalizedDeviceId)
+              .maybeSingle();
+
+            if (dev?.owner_id) {
+              const { count } = await supabase
+                .from('device_members')
+                .select('*', { count: 'exact', head: true })
+                .eq('device_id', normalizedDeviceId)
+                .eq('status', 'pending');
+
+              await emailService.enqueueJoinRequestDigest({
+                ownerId: dev.owner_id,
+                deviceId: normalizedDeviceId,
+                deviceName: dev.name || normalizedDeviceId,
+                waitingCount: count || 1,
+              });
+            }
+          } catch (err: any) {
+            request.log.warn({ err: err?.message || String(err) }, 'Failed to enqueue join request email (non-fatal)');
+          }
+        }
+
         return reply.status(200).send({
           deviceId: normalizedDeviceId,
           role: 'member',
@@ -476,6 +516,22 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
 
       if (code === 'APPROVED') {
         wsGateway?.invalidateMembership(targetUserId, deviceId);
+
+        if (emailService) {
+          getDeviceName(deviceId)
+            .then((devName) =>
+              emailService.enqueueMembershipDecision({
+                userId: targetUserId,
+                deviceId,
+                deviceName: devName,
+                decision: 'approved',
+              })
+            )
+            .catch((err: any) => {
+              request.log.warn({ err: err?.message || String(err) }, 'Failed to enqueue approval email (non-fatal)');
+            });
+        }
+
         return reply.status(200).send({ message: 'Member request approved successfully' });
       }
 
@@ -522,6 +578,22 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
       if (code === 'REJECTED') {
         wsGateway?.invalidateMembership(targetUserId, deviceId);
         wsGateway?.revokeDeviceAccess(targetUserId, deviceId);
+
+        if (emailService) {
+          getDeviceName(deviceId)
+            .then((devName) =>
+              emailService.enqueueMembershipDecision({
+                userId: targetUserId,
+                deviceId,
+                deviceName: devName,
+                decision: 'rejected',
+              })
+            )
+            .catch((err: any) => {
+              request.log.warn({ err: err?.message || String(err) }, 'Failed to enqueue rejection email (non-fatal)');
+            });
+        }
+
         return reply.status(200).send({ message: 'Member application rejected' });
       }
 
@@ -568,6 +640,22 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
       if (code === 'REMOVED') {
         wsGateway?.invalidateMembership(targetUserId, deviceId);
         wsGateway?.revokeDeviceAccess(targetUserId, deviceId);
+
+        if (emailService) {
+          getDeviceName(deviceId)
+            .then((devName) =>
+              emailService.enqueueMembershipDecision({
+                userId: targetUserId,
+                deviceId,
+                deviceName: devName,
+                decision: 'removed',
+              })
+            )
+            .catch((err: any) => {
+              request.log.warn({ err: err?.message || String(err) }, 'Failed to enqueue removal email (non-fatal)');
+            });
+        }
+
         return reply.status(200).send({ message: 'Member successfully removed from device' });
       }
 

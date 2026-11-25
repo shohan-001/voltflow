@@ -190,7 +190,7 @@ describe('RegisterPage Error Handling and State Retention', () => {
       expect(
         screen.getByText(/Registration was successful, but automatic sign-in failed/i)
       ).toBeInTheDocument();
-      expect(screen.getByText('Proceed to Login')).toBeInTheDocument();
+      expect(screen.getByText('Proceed to login')).toBeInTheDocument();
     });
 
     // Everything was cleared

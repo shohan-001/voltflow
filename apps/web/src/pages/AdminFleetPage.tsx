@@ -91,11 +91,11 @@ export function AdminFleetPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="vf-work-page mx-auto max-w-6xl space-y-6">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-emerald-neon font-mono text-xs uppercase tracking-wider font-semibold">
+          <div className="flex items-center gap-2 text-emerald-neon font-mono text-xs tracking-wider font-semibold">
             <Shield className="h-4 w-4" />
             <span>Campus Fleet Administration</span>
           </div>
@@ -135,11 +135,11 @@ export function AdminFleetPage() {
       {/* Fleet Overview Metrics */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="p-4 flex items-center gap-3 bg-surface border-border">
-          <div className="h-10 w-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
+          <div className="h-10 w-10 rounded-panel bg-surface-hover border border-border flex items-center justify-center text-primary">
             <Cpu className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[11px] uppercase font-bold tracking-wider text-muted-foreground font-sans">
+            <span className="text-[11px] font-bold tracking-wider text-muted-foreground font-sans">
               Total Outlets
             </span>
             <div className="text-xl font-black text-foreground font-mono tabular-nums">
@@ -149,11 +149,11 @@ export function AdminFleetPage() {
         </Card>
 
         <Card className="p-4 flex items-center gap-3 bg-surface border-border">
-          <div className="h-10 w-10 rounded-xl bg-emerald-neon/15 border border-emerald-neon/30 flex items-center justify-center text-emerald-neon">
+          <div className="h-10 w-10 rounded-panel bg-surface-hover border border-border flex items-center justify-center text-emerald-neon">
             <Zap className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[11px] uppercase font-bold tracking-wider text-muted-foreground font-sans">
+            <span className="text-[11px] font-bold tracking-wider text-muted-foreground font-sans">
               Meters Online
             </span>
             <div className="text-xl font-black text-emerald-neon font-mono tabular-nums">
@@ -163,11 +163,11 @@ export function AdminFleetPage() {
         </Card>
 
         <Card className="p-4 flex items-center gap-3 bg-surface border-border">
-          <div className="h-10 w-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+          <div className="h-10 w-10 rounded-panel bg-surface-hover border border-border flex items-center justify-center text-muted-foreground">
             <Users className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[11px] uppercase font-bold tracking-wider text-muted-foreground font-sans">
+            <span className="text-[11px] font-bold tracking-wider text-muted-foreground font-sans">
               Approved Members
             </span>
             <div className="text-xl font-black text-foreground font-mono tabular-nums">
@@ -177,11 +177,11 @@ export function AdminFleetPage() {
         </Card>
 
         <Card className="p-4 flex items-center gap-3 bg-surface border-border">
-          <div className="h-10 w-10 rounded-xl bg-amber-warning/15 border border-amber-warning/30 flex items-center justify-center text-amber-warning">
+          <div className="h-10 w-10 rounded-panel bg-surface-hover border border-border flex items-center justify-center text-warning-foreground">
             <Power className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[11px] uppercase font-bold tracking-wider text-muted-foreground font-sans">
+            <span className="text-[11px] font-bold tracking-wider text-muted-foreground font-sans">
               Avg Flat Tariff
             </span>
             <div className="text-xl font-black text-foreground font-mono tabular-nums">
@@ -202,7 +202,7 @@ export function AdminFleetPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by MAC ID, name, location, or owner email..."
-              className="w-full pl-9 pr-4 py-2 rounded-xl bg-surface border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
+              className="w-full pl-9 pr-4 py-2 rounded-panel bg-surface border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
             />
           </div>
 
@@ -213,7 +213,7 @@ export function AdminFleetPage() {
 
         {/* Error Banner */}
         {error && (
-          <div className="m-4 p-3.5 rounded-xl bg-crimson-alert/10 border border-crimson-alert/30 flex items-center justify-between text-xs text-crimson-alert">
+          <div className="m-4 p-3.5 rounded-panel bg-surface-hover border border-border flex items-center justify-between text-xs text-crimson-alert">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{mapAdminError(error)}</span>
@@ -225,9 +225,9 @@ export function AdminFleetPage() {
         )}
 
         {/* Table Content */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-surface-elevated/70 text-muted-foreground uppercase font-mono text-[10px] border-b border-border">
+        <div className="overflow-x-auto" role="region" aria-label="Outlet fleet" tabIndex={0}>
+          <table className="vf-table w-full text-left text-xs">
+            <thead className="bg-surface-elevated/70 text-muted-foreground font-mono text-xs border-b border-border">
               <tr>
                 <th className="py-3 px-4">Device ID</th>
                 <th className="py-3 px-4">Socket Name & Location</th>
@@ -318,7 +318,7 @@ export function AdminFleetPage() {
                             {isOnline ? 'Online' : 'Offline'}
                           </span>
                         </div>
-                        <div className="text-[10px] text-muted-foreground font-mono flex items-center gap-1 mt-0.5">
+                        <div className="text-xs text-muted-foreground font-mono flex items-center gap-1 mt-0.5">
                           <Clock className="h-2.5 w-2.5" />
                           <span>{formatLastSeen(device.lastSeenAt)}</span>
                         </div>
@@ -327,9 +327,9 @@ export function AdminFleetPage() {
                       {/* Relay State */}
                       <td className="py-3.5 px-4">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold uppercase ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold ${
                             isRelayOn
-                              ? 'bg-emerald-neon/15 text-emerald-neon border border-emerald-neon/30'
+                              ? 'bg-surface-hover text-emerald-neon border border-border'
                               : 'bg-surface-elevated text-muted-foreground border border-border'
                           }`}
                         >
@@ -355,7 +355,7 @@ export function AdminFleetPage() {
                             variant="outline"
                             size="sm"
                             onClick={() => setRotatingDevice(device)}
-                            className="text-[11px] h-7 px-2.5 gap-1 hover:text-amber-warning hover:border-amber-warning/40"
+                            className="text-[11px] h-7 px-2.5 gap-1 hover:text-warning-foreground hover:border-border"
                           >
                             <KeyRound className="h-3 w-3" />
                             Rotate Code

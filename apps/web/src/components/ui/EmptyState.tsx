@@ -22,13 +22,13 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center p-8 text-center rounded-xl bg-surface border border-dashed border-border',
+        'flex flex-col items-center justify-center rounded-panel border border-border bg-surface px-4 py-8 text-center sm:px-6',
         className
       )}
     >
-      {icon && <div className="mb-4 p-3 rounded-full bg-surface-elevated text-primary">{icon}</div>}
+      {icon && <div aria-hidden="true" className="mb-4 text-muted-foreground [&>svg]:h-6 [&>svg]:w-6">{icon}</div>}
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      <p className="mt-1 text-sm text-muted-foreground max-w-sm">{description}</p>
+      <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">{description}</p>
       {actionLabel && onAction && (
         <Button variant="primary" size="sm" onClick={onAction} className="mt-4">
           {actionLabel}

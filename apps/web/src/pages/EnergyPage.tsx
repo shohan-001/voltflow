@@ -13,6 +13,10 @@ import { Card, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Banner } from '../components/ui/Banner';
+import { Input } from '../components/ui/Input';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { StatusChip } from '../components/ui/StatusChip';
 import {
   Zap,
   Coins,
@@ -205,40 +209,35 @@ export function EnergyPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="vf-work-page mx-auto max-w-6xl space-y-6">
       {/* Header and Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              Energy Consumption & Flat-Rate Cost
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-headline-lg-mobile font-medium tracking-tight text-foreground sm:text-headline-lg">
+              Energy and estimated cost
             </h1>
-            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-semibold tabular-nums">
+            <span className="rounded border border-border-control bg-surface px-2 py-1 font-mono text-xs font-medium text-muted-foreground tabular-nums">
               {activeDeviceId || 'No Device'}
             </span>
           </div>
           <p className="text-xs text-muted-foreground font-mono mt-1">
-            Calculated from consecutive energy counter rollups in Supabase
+            Consumption for the selected period and estimated cost at the outlet’s flat rate.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Preset Buttons */}
-          <div className="flex rounded-lg bg-surface-elevated border border-border p-1 text-xs font-mono">
-            {(['today', '7d', '30d'] as const).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPreset(p)}
-                className={`px-3 py-1.5 rounded-md capitalize transition-colors ${
-                  preset === p
-                    ? 'bg-primary text-white font-semibold shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {p === 'today' ? 'Today (24h)' : p === '7d' ? 'Past 7 Days' : 'Past 30 Days'}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Energy period"
+            value={preset}
+            onChange={setPreset}
+            options={[
+              { value: 'today', label: 'Today (24h)' },
+              { value: '7d', label: 'Past 7 days' },
+              { value: '30d', label: 'Past 30 days' },
+            ]}
+          />
 
           {/* Edit Tariff (Owner Only) */}
           {isOwner && (
@@ -267,8 +266,7 @@ export function EnergyPage() {
 
       {/* Reset Notification Note (if firmware/PZEM reset occurred) */}
       {energyMetrics?.hasCounterReset && (
-        <div className="p-3.5 rounded-lg bg-amber-warn/10 border border-amber-warn/30 text-amber-warn text-xs font-mono flex items-start gap-2.5">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-surface-hover border border-border text-warning-foreground text-xs font-mono flex items-start gap-2.5">
           <div>
             <span className="font-bold">Hardware Counter Reset Detected:</span> A negative difference
             was recorded across {energyMetrics.counterResetCount} interval(s) (likely due to a bench
@@ -310,7 +308,7 @@ export function EnergyPage() {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Active Energy Consumed */}
-            <div className="p-4 rounded-xl bg-surface border border-border space-y-2">
+            <Card className="space-y-2 p-4">
               <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <Zap className="h-4 w-4 text-primary" />
@@ -327,29 +325,27 @@ export function EnergyPage() {
                   {formatReactiveEnergy(energyMetrics.totalReactiveEnergyKvarh)} react.
                 </span>
               </div>
-            </div>
+            </Card>
 
             {/* Estimated Bill (Estimate, flat rate) */}
-            <div className="p-4 rounded-xl bg-surface border border-border space-y-2">
+            <Card className="space-y-2 p-4">
               <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <Coins className="h-4 w-4 text-emerald-neon" />
                   Estimated Cost
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-emerald-neon/15 text-emerald-neon text-[10px] font-bold">
-                  Estimate, flat rate
-                </span>
+                <StatusChip tone="success">Estimate, flat rate</StatusChip>
               </div>
-              <div className="text-2xl font-bold font-mono text-emerald-neon tabular-nums">
+              <div className="font-display text-2xl font-medium text-success-foreground tabular-nums">
                 {formatCurrencyLkr(energyMetrics.estimatedCostLkr)}
               </div>
               <div className="text-[11px] font-mono text-muted-foreground">
                 At flat rate: <strong className="text-foreground tabular-nums">Rs. {tariffPerKwhLkr.toFixed(2)}</strong> / kWh
               </div>
-            </div>
+            </Card>
 
             {/* Peak Active Power */}
-            <div className="p-4 rounded-xl bg-surface border border-border space-y-2">
+            <Card className="space-y-2 p-4">
               <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <Flame className="h-4 w-4 text-primary" />
@@ -368,10 +364,10 @@ export function EnergyPage() {
                     })}`
                   : 'No peak recorded'}
               </div>
-            </div>
+            </Card>
 
             {/* Average Power Factor */}
-            <div className="p-4 rounded-xl bg-surface border border-border space-y-2">
+            <Card className="space-y-2 p-4">
               <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <BatteryCharging className="h-4 w-4 text-cyan-electric" />
@@ -384,12 +380,12 @@ export function EnergyPage() {
               </div>
               <div className="text-[11px] font-mono text-muted-foreground">
                 {energyMetrics.avgPowerFactor >= 0.95 ? (
-                  <span className="text-emerald-neon font-semibold">High Grid Efficiency</span>
+                  <span className="font-semibold text-success-foreground">High grid efficiency</span>
                 ) : (
-                  <span className="text-amber-warn font-semibold">Inductive Reactance Overhead</span>
+                  <span className="font-semibold text-warning-foreground">Reactive power overhead</span>
                 )}
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* Breakdown Table & Interval Analysis */}
@@ -409,8 +405,8 @@ export function EnergyPage() {
                 No telemetry intervals recorded in this range.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs font-mono text-left">
+              <div className="overflow-x-auto" role="region" aria-label="Energy by interval" tabIndex={0}>
+                <table className="vf-table w-full text-left text-xs">
                   <thead className="bg-surface-elevated text-muted-foreground border-b border-border">
                     <tr>
                       <th className="py-2.5 px-4 font-semibold">Interval (Local Time)</th>
@@ -455,11 +451,11 @@ export function EnergyPage() {
                           </td>
                           <td className="py-2.5 px-4 text-center">
                             {interval.wasReset ? (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-warn/15 text-amber-warn text-[10px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-surface-hover text-warning-foreground text-xs font-bold">
                                 Counter Reset (0 kWh)
                               </span>
                             ) : (
-                              <span className="text-[10px] text-muted-foreground">Normal</span>
+                              <span className="text-xs text-muted-foreground">Normal</span>
                             )}
                           </td>
                         </tr>
@@ -475,8 +471,8 @@ export function EnergyPage() {
 
       {/* Edit Tariff & Device Settings Modal */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="relative w-full max-w-md bg-surface border border-border rounded-xl shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 ">
+          <div className="vf-panel relative w-full max-w-md space-y-4 rounded-dialog border border-border bg-surface p-6">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                 <Settings className="h-4 w-4 text-primary" />
@@ -492,31 +488,30 @@ export function EnergyPage() {
 
             <form onSubmit={handleSaveTariff} className="space-y-4 text-xs font-mono">
               {formError && (
-                <div className="p-3 rounded-lg bg-crimson-alert/15 border border-crimson-alert/30 text-crimson-alert flex items-center gap-2">
+                <Banner tone="danger" className="flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   <span>{formError}</span>
-                </div>
+                </Banner>
               )}
 
               {formSuccess && (
-                <div className="p-3 rounded-lg bg-emerald-neon/15 border border-emerald-neon/30 text-emerald-neon flex items-center gap-2">
+                <Banner tone="success" className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>{formSuccess}</span>
-                </div>
+                </Banner>
               )}
 
               <div className="space-y-1.5">
                 <label className="text-muted-foreground font-semibold block">
                   Outlet Custom Name:
                 </label>
-                <input
+                <Input
                   type="text"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   maxLength={100}
                   required
                   placeholder="e.g. Lab Bench PZEM-01"
-                  className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -524,13 +519,12 @@ export function EnergyPage() {
                 <label className="text-muted-foreground font-semibold block">
                   Location Tag (optional):
                 </label>
-                <input
+                <Input
                   type="text"
                   value={formLocation}
                   onChange={(e) => setFormLocation(e.target.value)}
                   maxLength={50}
                   placeholder="e.g. Electrical Engineering Lab Room 204"
-                  className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -538,7 +532,7 @@ export function EnergyPage() {
                 <label className="text-muted-foreground font-semibold block">
                   Tariff Flat Rate (LKR / kWh):
                 </label>
-                <input
+                <Input
                   type="number"
                   step="0.01"
                   min="0"
@@ -546,7 +540,7 @@ export function EnergyPage() {
                   value={formTariff}
                   onChange={(e) => setFormTariff(e.target.value)}
                   required
-                  className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-foreground font-bold focus:outline-none focus:border-primary tabular-nums"
+                  className="font-semibold tabular-nums"
                 />
                 <p className="text-[11px] text-muted-foreground">
                   Used strictly as an estimated flat rate (e.g. Rs. 50.00 / kWh).
