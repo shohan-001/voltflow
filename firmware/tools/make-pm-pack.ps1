@@ -111,6 +111,7 @@ Set-Content -Path (Join-Path $packDir "README_FIRST.txt") -Value $readmeFirstCon
 
 # Copy docs
 Copy-Item (Join-Path $repoRoot "docs\PM_FIRMWARE_GUIDE.md") (Join-Path $packDir "docs\PM_FIRMWARE_GUIDE.md")
+Copy-Item (Join-Path $repoRoot "docs\PM_HANDOFF_INSTRUCTIONS.md") (Join-Path $packDir "docs\PM_HANDOFF_INSTRUCTIONS.md")
 Copy-Item (Join-Path $repoRoot "docs\firmware-spec.md") (Join-Path $packDir "docs\firmware-spec.md")
 
 # Copy contract

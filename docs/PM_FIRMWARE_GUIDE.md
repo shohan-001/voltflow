@@ -166,7 +166,38 @@ In `secrets.example.h`, an optional development setting is provided:
 
 ---
 
-## 5. Troubleshooting & Operational Rules
+## 6. Web Dashboard Registration & Live End-to-End Testing
+
+In VoltFlow, user accounts are mediated by physical device claim codes. An account cannot be created without a valid physical meter claim code.
+
+### Step 1: Obtain Claim Code from Lead
+The team lead runs the CLI tool in their secure terminal:
+```bash
+npm run register-device -- --id <deviceId> --name "Lab Bench Outlet"
+```
+The script outputs an 11-character claim code (e.g., `4M6K8-9PQ2Z`).
+
+### Step 2: Register on the Web Dashboard
+1. Open **`https://voltflow.isharaka.tech/register`** (or `http://localhost:5173/register`).
+2. Enter:
+   * **Full Name**: Hardware Engineer's name
+   * **Email**: User email
+   * **Password**: Secure password
+   * **Device ID**: 12-character hex ID (e.g. `e83dc1941aa4`)
+   * **Claim Code**: The 11-character code provided by the lead
+3. Submit the registration. The backend verifies the cryptographic hash against `device_secrets`, creates the user in Supabase Auth, and assigns ownership of the device.
+
+### Step 3: Verify Live Operations
+1. Log in at `https://voltflow.isharaka.tech/login`.
+2. Verify live metrics: Voltage ~230 V, Frequency ~50 Hz, and Current ~0.000 A.
+3. Toggle the relay switch on the dashboard:
+   * Physical blue LED on GPIO 2 illuminates.
+   * Telemetry jumps to ~1200 W active power.
+4. Unplug the ESP32: verify that the dashboard locks to **Offline** within 30–45 seconds via broker Last Will (LWT).
+
+---
+
+## 7. Troubleshooting & Operational Rules
 
 1. **Silent Drops on ACL Mismatch**:
    EMQX Serverless drops unauthorized MQTT packets silently without disconnecting the client. If the device connects but no telemetry appears in the dashboard, verify that the username in EMQX matches `meter-<id>` and the `Publish Allow meters/<id>/telemetry` rule exists.
