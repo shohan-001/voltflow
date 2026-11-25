@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS public.announcements (
   subject text NOT NULL,
   body text NOT NULL,
   audience text NOT NULL CHECK (audience IN ('all', 'owners', 'device')),
-  device_id text REFERENCES public.devices(device_id) ON DELETE SET NULL,
+  device_id text REFERENCES public.devices(id) ON DELETE SET NULL,
   important boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   recipient_count integer NOT NULL DEFAULT 0
