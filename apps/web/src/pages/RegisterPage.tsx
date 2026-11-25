@@ -35,7 +35,7 @@ export function RegisterPage() {
   const [isPendingApproval, setIsPendingApproval] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState('');
 
-  // 1. Support prefill from URL: ?device=a0b7651234ab (e.g. from QR code on physical meter)
+  // 1. Support prefill from URL: ?device=a0b7651234ab&code=XXXXX-XXXXX (e.g. from QR code or direct link)
   useEffect(() => {
     const prefillDevice = searchParams.get('device') || searchParams.get('deviceId');
     if (prefillDevice) {
@@ -43,6 +43,16 @@ export function RegisterPage() {
       setDeviceIdInput(normalized);
       if (/^[0-9a-f]{12}$/.test(normalized)) {
         setDeviceIdError(null);
+      }
+    }
+
+    const prefillCode = searchParams.get('code') || searchParams.get('claimCode');
+    if (prefillCode) {
+      const cleaned = prefillCode.replace(/[^23456789ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz]/g, '').toUpperCase();
+      if (cleaned.length <= 5) {
+        setClaimCodeDisplay(cleaned);
+      } else {
+        setClaimCodeDisplay(`${cleaned.slice(0, 5)}-${cleaned.slice(5, 10)}`);
       }
     }
   }, [searchParams]);
