@@ -27,6 +27,7 @@ import { AlertEngine } from './alerts/alertEngine';
 export interface BuildAppOptions {
   env?: Partial<EnvConfig>;
   supabaseClient?: VoltFlowSupabaseClient;
+  supabase?: VoltFlowSupabaseClient;
   tokenCache?: TokenAuthCache;
   deviceRateLimiter?: InMemoryDeviceRateLimiter;
   mqttClient?: VoltFlowMqttClient;
@@ -112,6 +113,17 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     ...options.fastifyOptions,
   });
 
+  // Allow empty bodies on requests that include Content-Type: application/json but 0-length payload
+  app.addHook('onRequest', async (req) => {
+    const cl = req.headers['content-length'];
+    if (cl === '0' && req.headers['content-type']?.includes('application/json')) {
+      delete req.headers['content-type'];
+      if (req.raw?.headers) {
+        delete req.raw.headers['content-type'];
+      }
+    }
+  });
+
   // 1. Security Headers
   await app.register(helmet, {
     contentSecurityPolicy: false,
@@ -165,6 +177,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // 5. Shared Dependencies
   const supabase =
     options.supabaseClient ||
+    options.supabase ||
     createSupabaseServiceClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
   const tokenCache = options.tokenCache || new TokenAuthCache(30);
   const deviceRateLimiter =

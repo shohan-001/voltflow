@@ -97,7 +97,7 @@ export function createApiClient(config: ApiClientConfig) {
     const url = `${baseUrl.replace(/\/$/, '')}${path}`;
     const headers = new Headers(options.headers || {});
 
-    if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
+    if (options.body && !headers.has('Content-Type') && !(options.body instanceof FormData)) {
       headers.set('Content-Type', 'application/json');
     }
 
@@ -130,17 +130,28 @@ export function createApiClient(config: ApiClientConfig) {
     }
 
     if (!response.ok) {
-      let errorBody: { error?: string; message?: string; details?: string[] } = {};
+      let errorBody: any = {};
       try {
-        errorBody = (await response.json()) as { error?: string; message?: string; details?: string[] };
+        errorBody = await response.json();
       } catch {
         // Non-JSON error body
       }
+      const errorCode =
+        (typeof errorBody?.error === 'string' ? errorBody.error : errorBody?.error?.code) ||
+        errorBody?.code ||
+        response.statusText;
+      const errorMessage =
+        (typeof errorBody?.error === 'object' && errorBody?.error?.message ? errorBody.error.message : null) ||
+        errorBody?.message ||
+        (typeof errorBody?.error === 'string' ? errorBody.error : null) ||
+        `HTTP Request failed with status ${response.status}`;
+      const errorDetails = errorBody?.error?.details || errorBody?.details;
+
       throw new ApiError(
         response.status,
-        errorBody.error || response.statusText,
-        errorBody.message || `HTTP Request failed with status ${response.status}`,
-        errorBody.details
+        errorCode,
+        errorMessage,
+        errorDetails
       );
     }
 
@@ -208,12 +219,12 @@ export function createApiClient(config: ApiClientConfig) {
       approveMember: (deviceId: string, userId: string) =>
         request<DeviceMember>(
           `/api/v1/devices/${deviceId}/members/${userId}/approve`,
-          { method: 'POST' }
+          { method: 'POST', body: '{}' }
         ),
       rejectMember: (deviceId: string, userId: string) =>
         request<{ success: boolean }>(
           `/api/v1/devices/${deviceId}/members/${userId}/reject`,
-          { method: 'POST' }
+          { method: 'POST', body: '{}' }
         ),
       removeMember: (deviceId: string, userId: string) =>
         request<void>(`/api/v1/devices/${deviceId}/members/${userId}`, {

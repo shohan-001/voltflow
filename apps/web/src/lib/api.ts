@@ -264,7 +264,7 @@ async function authedFetch<T>(path: string, options: RequestInit = {}): Promise<
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   const headers = new Headers(options.headers || {});
-  if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
+  if (options.body && !headers.has('Content-Type') && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
   if (token && !headers.has('Authorization')) {
@@ -277,11 +277,22 @@ async function authedFetch<T>(path: string, options: RequestInit = {}): Promise<
     try {
       errorBody = await response.json();
     } catch {}
+    const errorCode =
+      (typeof errorBody?.error === 'string' ? errorBody.error : errorBody?.error?.code) ||
+      errorBody?.code ||
+      response.statusText;
+    const errorMessage =
+      (typeof errorBody?.error === 'object' && errorBody?.error?.message ? errorBody.error.message : null) ||
+      errorBody?.message ||
+      (typeof errorBody?.error === 'string' ? errorBody.error : null) ||
+      `HTTP Request failed with status ${response.status}`;
+    const errorDetails = errorBody?.error?.details || errorBody?.details;
+
     throw new ApiError(
       response.status,
-      errorBody.error || response.statusText,
-      errorBody.message || `HTTP Request failed with status ${response.status}`,
-      errorBody.details
+      errorCode,
+      errorMessage,
+      errorDetails
     );
   }
   if (response.status === 204) return undefined as T;
@@ -320,6 +331,7 @@ const baseRawApi = createApiClient({
 (baseRawApi.devices as any).rotateClaimCode = (deviceId: string): Promise<RotateClaimCodeResponse> =>
   authedFetch<RotateClaimCodeResponse>(`/api/v1/devices/${deviceId}/claim-code/rotate`, {
     method: 'POST',
+    body: '{}',
   });
 
 (baseRawApi.devices as any).getAlerts = (
@@ -339,11 +351,13 @@ const baseRawApi = createApiClient({
 ): Promise<DeviceAlertAckResponse> =>
   authedFetch<DeviceAlertAckResponse>(`/api/v1/devices/${deviceId}/alerts/${eventId}/ack`, {
     method: 'POST',
+    body: '{}',
   });
 
 (baseRawApi.admin as any).rotateClaimCode = (deviceId: string): Promise<RotateClaimCodeResponse> =>
   authedFetch<RotateClaimCodeResponse>(`/api/v1/admin/devices/${deviceId}/claim-code/rotate`, {
     method: 'POST',
+    body: '{}',
   });
 
 export const rawApi = baseRawApi as WebApiClient;

@@ -194,13 +194,14 @@ export class VoltFlowMqttClient {
     });
   }
 
-  public async close(): Promise<void> {
+  public async close(force = false): Promise<void> {
     this.isClosing = true;
     this.isConnected = false;
     if (!this.client) return;
 
     return new Promise((resolve) => {
-      this.client!.end(false, {}, () => {
+      const shouldForce = force || !this.client?.connected;
+      this.client!.end(shouldForce, {}, () => {
         this.options.logger?.info({ clientId: this.clientId }, 'MQTT client disconnected cleanly');
         resolve();
       });
