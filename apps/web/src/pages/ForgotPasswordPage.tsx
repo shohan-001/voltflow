@@ -34,11 +34,15 @@ export function ForgotPasswordPage() {
 
     setSubmitting(true);
     try {
-      await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+      const result = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
-    } catch {
-      // Anti-enumeration: intentionally ignore errors so we never reveal whether the email exists
+      if (result?.error) {
+        console.error('Supabase resetPasswordForEmail error:', result.error);
+      }
+    } catch (err) {
+      // Anti-enumeration: intentionally ignore errors in UI so we never reveal whether the email exists
+      console.error('Supabase resetPasswordForEmail error:', err);
     } finally {
       setSubmitting(false);
       setSubmitted(true);

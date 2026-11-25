@@ -83,6 +83,41 @@ export function ResetPasswordPage() {
       }
     });
 
+    const searchParams = new URLSearchParams(window.location.search);
+    const tokenHash = searchParams.get('token_hash');
+    const otpType = searchParams.get('type');
+
+    if (tokenHash && otpType === 'recovery') {
+      supabase.auth
+        .verifyOtp({
+          token_hash: tokenHash,
+          type: 'recovery',
+        })
+        .then(({ data, error }) => {
+          if (isCancelled) return;
+          if (error || !data.session) {
+            setLinkError(
+              error?.message ||
+                'This password reset link is invalid, expired, or has already been used.'
+            );
+            setRecoveryState('invalid');
+            return;
+          }
+          setLinkError(null);
+          setRecoveryState('ready');
+        })
+        .catch(() => {
+          if (isCancelled) return;
+          setLinkError('Unable to verify recovery token. Please request a new reset link.');
+          setRecoveryState('invalid');
+        });
+
+      return () => {
+        isCancelled = true;
+        subscription.unsubscribe();
+      };
+    }
+
     supabase.auth
       .getSession()
       .then(({ data, error }) => {
