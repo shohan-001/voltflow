@@ -1,5 +1,5 @@
 import React from 'react';
-import { GlowCard } from '../ui/GlowCard';
+import { Card } from '../ui/Card';
 import { AlertTriangle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { formatActivePower, formatApparentPower, formatReactivePower } from '@smartmeter/shared';
@@ -25,17 +25,17 @@ export function PowerTriangle({
   const thetaDeg = (thetaRad * 180) / Math.PI;
 
   return (
-    <GlowCard className={cn('p-5 flex flex-col justify-between', className)}>
+    <Card className={cn('flex flex-col justify-between', className)}>
       {/* Card Header */}
-      <div className="flex items-center gap-2 mb-2">
-        <AlertTriangle className="h-4 w-4 text-primary" />
-        <h3 className="text-xs font-semibold tracking-tight text-foreground">
+      <div className="flex items-center gap-2 pb-3">
+        <AlertTriangle aria-hidden="true" className="h-4 w-4 text-primary" />
+        <h2 className="text-headline-md">
           Power Triangle
-        </h3>
+        </h2>
       </div>
 
       {/* Engineering Triangle Visualization */}
-      <div className="relative w-full flex items-center justify-center my-auto py-2">
+      <div className="relative my-auto flex w-full items-center justify-center border-t border-border pt-4">
         <div className="relative w-full max-w-[280px] h-[130px] flex items-center justify-center">
           {/* SVG Diagram */}
           <svg
@@ -124,6 +124,6 @@ export function PowerTriangle({
           </div>
         </div>
       </div>
-    </GlowCard>
+    </Card>
   );
 }

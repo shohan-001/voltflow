@@ -8,7 +8,7 @@ export function Skeleton({
   return (
     <div
       aria-hidden="true"
-      className={cn('min-h-4 rounded-control bg-border-control', className)}
+      className={cn('min-h-4 animate-pulse rounded-control bg-surface-hover', className)}
       {...props}
     />
   );

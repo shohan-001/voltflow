@@ -65,7 +65,7 @@ export function Dialog({ open, onClose, title, description, children, footer, in
       }}
       onCancel={(event) => { event.preventDefault(); if (dismissible) onClose(); }}
       onClose={() => { if (open) onClose(); }}
-      className={cn('vf-dialog vf-overlay m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-dialog border border-border bg-surface p-0 text-foreground', className)}>
+      className={cn('vf-dialog vf-overlay m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-dialog border border-border bg-surface p-0 text-foreground max-sm:mb-0 max-sm:mt-auto max-sm:max-h-[calc(100dvh-1rem)] max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none', className)}>
       <div className="flex items-start gap-4 border-b border-border p-4 sm:p-6">
         <div className="min-w-0 flex-1">
           <h2 id={`${id}-title`} className="text-lg font-medium leading-7">{title}</h2>
@@ -74,7 +74,7 @@ export function Dialog({ open, onClose, title, description, children, footer, in
         {dismissible && <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close dialog"><X aria-hidden="true" className="h-4 w-4" /></Button>}
       </div>
       {children && <div className="p-4 sm:p-6">{children}</div>}
-      {footer && <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border p-4 sm:px-6">{footer}</div>}
+      {footer && <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border p-4 max-sm:flex-col-reverse max-sm:[&>*]:w-full sm:px-6">{footer}</div>}
     </dialog>,
     document.body
   );

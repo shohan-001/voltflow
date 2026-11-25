@@ -337,18 +337,22 @@ export function AdminAnnouncementsPage() {
                   setImportant((prev) => !prev);
                   clearDryRun();
                 }}
-                className={cn(
-                  'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
-                  important ? 'border-accent bg-accent' : 'border-border-control bg-surface-hover'
-                )}
+                className="flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-end rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform',
-                    important ? 'translate-x-6' : 'translate-x-1'
+                    'relative inline-flex h-6 w-11 items-center rounded-full border transition-colors',
+                    important ? 'border-accent bg-accent' : 'border-border-control bg-surface-hover'
                   )}
-                />
+                >
+                  <span
+                    className={cn(
+                      'pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform',
+                      important ? 'translate-x-6' : 'translate-x-1'
+                    )}
+                  />
+                </span>
               </button>
             </div>
 
