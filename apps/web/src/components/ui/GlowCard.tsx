@@ -21,7 +21,7 @@ export function GlowCard({
   // Preserve the existing name/props and content wrapper for feature branches.
   // Decorative cursor/touch spotlights and grid masks are intentionally retired.
   return (
-    <div className={cn('vf-panel relative min-w-0 rounded-xl border border-border bg-surface text-foreground', className)} {...props}>
+    <div className={cn('vf-panel relative min-w-0 rounded-panel border border-border bg-surface text-foreground', className)} {...props}>
       <div className="relative h-full flex flex-col">{children}</div>
     </div>
   );

@@ -65,7 +65,7 @@ export function Dialog({ open, onClose, title, description, children, footer, in
       }}
       onCancel={(event) => { event.preventDefault(); if (dismissible) onClose(); }}
       onClose={() => { if (open) onClose(); }}
-      className={cn('vf-dialog vf-overlay m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-0 text-foreground', className)}>
+      className={cn('vf-dialog vf-overlay m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-dialog border border-border bg-surface p-0 text-foreground', className)}>
       <div className="flex items-start gap-4 border-b border-border p-4 sm:p-6">
         <div className="min-w-0 flex-1">
           <h2 id={`${id}-title`} className="text-lg font-medium leading-7">{title}</h2>

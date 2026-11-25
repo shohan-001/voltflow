@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { MeterTelemetry } from '@smartmeter/shared';
 import type { WsConnectionStatus } from '../../../lib/wsClient';
 import { ThemeProvider } from '../../../context/ThemeContext';
+import { AlertProvider } from '../../../context/AlertContext';
 import { LiveIndicator } from '../../ui/LiveIndicator';
 import { Sidebar } from '../Sidebar';
 import { TopBar } from '../TopBar';
@@ -14,14 +15,14 @@ import { DeviceSwitcher } from '../DeviceSwitcher';
 const mocks = vi.hoisted(() => ({
   device: {} as any,
   ws: {} as any,
-  listEvents: vi.fn(), acknowledgeEvent: vi.fn(), select: vi.fn(), refetch: vi.fn(), logout: vi.fn(), scenario: vi.fn(),
+  getAlerts: vi.fn(), ackAlert: vi.fn(), select: vi.fn(), refetch: vi.fn(), logout: vi.fn(), scenario: vi.fn(),
 }));
 vi.mock('../../../context/DeviceContext', () => ({ useDevice: () => mocks.device }));
 vi.mock('../../../context/WebSocketContext', () => ({ useWebSocket: () => mocks.ws }));
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: false, user: { email: 'preview@example.com', user_metadata: { full_name: 'Preview member' } }, logout: mocks.logout }) }));
 vi.mock('../../../hooks/usePendingOwnerRequests', () => ({ usePendingOwnerRequests: () => 3 }));
 vi.mock('../../../lib/config', () => ({ IS_MOCK_MODE: true }));
-vi.mock('../../../lib/api', () => ({ api: { alerts: { listEvents: mocks.listEvents, acknowledgeEvent: mocks.acknowledgeEvent } } }));
+vi.mock('../../../lib/api', () => ({ api: { devices: { getAlerts: mocks.getAlerts, ackAlert: mocks.ackAlert } } }));
 vi.mock('../../devices/JoinDeviceModal', () => ({ JoinDeviceModal: ({ isOpen, onClose, onSuccess }: any) => isOpen ? <div role="dialog" aria-label="Join preview"><button onClick={onSuccess}>Complete join preview</button><button onClick={onClose}>Close join preview</button></div> : null }));
 
 const reading: MeterTelemetry = {
@@ -34,20 +35,20 @@ const reading: MeterTelemetry = {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.removeItem('smart_meter_theme');
-  mocks.listEvents.mockResolvedValue([]);
-  mocks.acknowledgeEvent.mockResolvedValue({});
+  mocks.getAlerts.mockResolvedValue({ alerts: [] });
+  mocks.ackAlert.mockResolvedValue({});
   const approvedDevices = [
     { deviceId: 'aabbccddee01', customName: 'Lab bench outlet', locationTag: 'Lab', isOnline: true, relayState: 'ON' },
     { deviceId: 'aabbccddee02', customName: 'Library outlet', isOnline: false, relayState: 'OFF' },
   ];
-  mocks.device = { approvedDevices, pendingDevices: [{ deviceId: 'aabbccddee03' }], activeDevice: approvedDevices[0], activeDeviceId: approvedDevices[0].deviceId, setActiveDeviceId: mocks.select, refetchDevices: mocks.refetch, isLoading: false, error: null };
-  mocks.ws = { connectionStatus: 'LIVE', reading, relayState: 'ON', isDeviceOnline: true, setScenario: mocks.scenario };
+  mocks.device = { approvedDevices, pendingDevices: [{ deviceId: 'aabbccddee03' }], hasApprovedDevice: true, activeDevice: approvedDevices[0], activeDeviceId: approvedDevices[0].deviceId, setActiveDeviceId: mocks.select, refetchDevices: mocks.refetch, isLoading: false, error: null };
+  mocks.ws = { connectionStatus: 'LIVE', reading, relayState: 'ON', isDeviceOnline: true, latestAlert: null, setScenario: mocks.scenario };
 });
 afterEach(cleanup);
 
 function mount(element: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(<QueryClientProvider client={client}><ThemeProvider><MemoryRouter>{element}</MemoryRouter></ThemeProvider></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><ThemeProvider><AlertProvider><MemoryRouter>{element}</MemoryRouter></AlertProvider></ThemeProvider></QueryClientProvider>);
 }
 
 describe('Shell truth and interaction contracts', () => {
@@ -85,19 +86,35 @@ describe('Shell truth and interaction contracts', () => {
   it('shows a real empty alert list instead of the invented sag event/count', async () => {
     mount(<TopBar onToggleMobileNav={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Alerts' }));
-    expect(await screen.findByText('No active alerts.')).toBeInTheDocument();
+    expect(await screen.findByText('Grid metrics are currently within statutory limits.')).toBeInTheDocument();
     expect(screen.getByText('0 active')).toBeInTheDocument();
     expect(screen.queryByText(/204.2/)).not.toBeInTheDocument();
-    expect(mocks.listEvents).toHaveBeenCalledWith({ deviceId: reading.deviceId });
+    expect(mocks.getAlerts).toHaveBeenCalledWith(reading.deviceId, { status: 'open', limit: 20 });
   });
 
   it('acknowledges the supplied event ID and refetches the same alert query', async () => {
-    mocks.listEvents.mockResolvedValue([{ eventId: 'sample-event', deviceId: reading.deviceId, ruleId: 'sample-rule', metric: 'VOLTAGE', triggerValue: 204, threshold: 207, status: 'ACTIVE', severity: 'WARNING', message: 'Sample voltage event', triggeredAt: reading.timestamp }]);
+    mocks.getAlerts.mockResolvedValue({
+      alerts: [
+        {
+          id: 'sample-event',
+          deviceId: reading.deviceId,
+          kind: 'VOLTAGE_SAG',
+          metric: 'VOLTAGE',
+          triggerValue: 204,
+          threshold: 207,
+          status: 'open',
+          severity: 'warning',
+          message: 'Sample voltage event',
+          startedAt: reading.timestamp,
+          acknowledgedAt: null,
+        },
+      ],
+    });
     mount(<TopBar onToggleMobileNav={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Alerts, 1 active' }));
     fireEvent.click(screen.getByRole('button', { name: 'Acknowledge' }));
-    await waitFor(() => expect(mocks.acknowledgeEvent).toHaveBeenCalledWith('sample-event'));
-    await waitFor(() => expect(mocks.listEvents).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mocks.ackAlert).toHaveBeenCalledWith(reading.deviceId, 'sample-event'));
+    await waitFor(() => expect(mocks.getAlerts).toHaveBeenCalledTimes(2));
   });
 
   it('shows no relay data when there is no selected device, even with an old stream report', () => {

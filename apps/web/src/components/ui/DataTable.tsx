@@ -7,7 +7,7 @@ export interface DataTableProps extends React.TableHTMLAttributes<HTMLTableEleme
 
 export const DataTable = React.forwardRef<HTMLTableElement, DataTableProps>(
   ({ caption, className, children, ...props }, ref) => (
-    <div role="region" aria-label={caption} tabIndex={0} className="max-w-full overflow-x-auto rounded-lg border border-border bg-surface">
+    <div role="region" aria-label={caption} tabIndex={0} className="max-w-full overflow-x-auto rounded-panel border border-border bg-surface">
       <table ref={ref} className={cn('w-full border-collapse text-left font-sans text-sm text-foreground tabular-nums', className)} {...props}>
         <caption className="sr-only">{caption}</caption>
         {children}

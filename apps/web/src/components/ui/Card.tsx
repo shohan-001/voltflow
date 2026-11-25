@@ -10,7 +10,7 @@ export function Card({ className, glow: _glow = 'none', children, ...props }: Ca
   return (
     <div
       className={cn(
-        'vf-panel min-w-0 rounded-xl border border-border bg-surface p-4 text-foreground sm:p-6',
+        'vf-panel min-w-0 rounded-panel border border-border bg-surface p-4 text-foreground sm:p-6',
         className
       )}
       {...props}

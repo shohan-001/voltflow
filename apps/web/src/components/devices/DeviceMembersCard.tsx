@@ -156,8 +156,8 @@ export function DeviceMembersCard({
           <Button variant="ghost" onClick={() => setErrorMessage(null)}>Dismiss</Button>
         </div>
       </Banner>}
-      {isLoading && memberList.length === 0 ? <p role="status" className="py-4 text-muted-foreground">Loading members…</p> : memberList.length === 0 ? <p className="py-4 text-muted-foreground">No members listed. Join requests and approved members will appear here.</p> : <div className="overflow-x-auto" role="region" aria-label="Device members" tabIndex={0}>
-        <table className="w-full text-left text-sm">
+      {isLoading && memberList.length === 0 ? <p role="status" className="py-4 text-muted-foreground">Loading members…</p> : memberList.length === 0 ? <p className="py-4 text-muted-foreground">No members listed. Join requests and approved members will appear here.</p> : <div className="overflow-x-auto rounded-panel border border-border bg-surface" role="region" aria-label="Device members" tabIndex={0}>
+        <table className="vf-table w-full text-left text-sm">
           <caption className="sr-only">Device members and access</caption>
           <thead className="border-b border-border bg-background text-xs text-muted-foreground">
             <tr>{['Member', 'Email', 'Role', 'Status', 'Joined / requested', ...(isOwner ? ['Actions'] : [])].map(label => <th key={label} scope="col" className="whitespace-nowrap px-3 py-3 font-medium">{label}</th>)}</tr>

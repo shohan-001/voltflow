@@ -28,7 +28,7 @@ export const METRIC_DEFINITIONS: Record<MetricKey, MetricDefinition> = {
     label: 'Active Power',
     symbol: 'P',
     unit: 'W',
-    color: '#FF6600', // Electric Orange
+    color: '#505754',
     hasBand: true,
   },
   voltage: {
@@ -36,7 +36,7 @@ export const METRIC_DEFINITIONS: Record<MetricKey, MetricDefinition> = {
     label: 'RMS Voltage',
     symbol: 'Vrms',
     unit: 'V',
-    color: '#00E5FF', // Neon Cyan
+    color: '#505754',
     hasBand: true,
     minScale: 180,
     maxScale: 280,
@@ -46,7 +46,7 @@ export const METRIC_DEFINITIONS: Record<MetricKey, MetricDefinition> = {
     label: 'RMS Current',
     symbol: 'Irms',
     unit: 'A',
-    color: '#00E676', // Neon Emerald
+    color: '#505754',
     hasBand: true,
     minScale: 0,
     maxScale: 20,
@@ -56,7 +56,7 @@ export const METRIC_DEFINITIONS: Record<MetricKey, MetricDefinition> = {
     label: 'Reactive Power (Magnitude)',
     symbol: '|Q|',
     unit: 'var',
-    color: '#FFB300', // Amber
+    color: '#505754',
     hasBand: false,
   },
   powerFactor: {
@@ -64,7 +64,7 @@ export const METRIC_DEFINITIONS: Record<MetricKey, MetricDefinition> = {
     label: 'Power Factor',
     symbol: 'PF',
     unit: '',
-    color: '#94A3B8', // Slate
+    color: '#505754',
     hasBand: false,
     minScale: 0,
     maxScale: 1.05,
@@ -74,7 +74,7 @@ export const METRIC_DEFINITIONS: Record<MetricKey, MetricDefinition> = {
     label: 'Grid Frequency',
     symbol: 'f',
     unit: 'Hz',
-    color: '#A3E635', // Lime
+    color: '#505754',
     hasBand: false,
     minScale: 48.0,
     maxScale: 52.0,
@@ -264,9 +264,9 @@ export function HistoryTimeSeriesChart({
       axes: [
         {
           scale: 'x',
-          stroke: '#94A3B8',
-          grid: { stroke: '#1E293B', width: 1 },
-          ticks: { stroke: '#94A3B8', width: 1 },
+          stroke: '#555b58',
+          grid: { stroke: '#d8dcd5', width: 1 },
+          ticks: { stroke: '#555b58', width: 1 },
           values: (_self, ticks) =>
             ticks.map((t) => {
               const d = new Date(t * 1000);
@@ -278,7 +278,7 @@ export function HistoryTimeSeriesChart({
         {
           scale: 'y',
           stroke: metricMeta.color,
-          grid: { stroke: '#1E293B', width: 1 },
+          grid: { stroke: '#d8dcd5', width: 1 },
           ticks: { stroke: metricMeta.color, width: 1 },
           values: (_self, ticks) =>
             ticks.map((v) =>
@@ -327,7 +327,7 @@ export function HistoryTimeSeriesChart({
         <div className="flex items-center gap-2">
           <span
             className="inline-block w-3 h-3 rounded-full"
-            style={{ backgroundColor: metricMeta.color }}
+            style={{ backgroundColor: 'currentColor' }}
           />
           <span className="font-semibold text-foreground">{metricMeta.label}</span>
           <span className="text-[11px] text-muted-foreground">({metricMeta.symbol})</span>
@@ -337,7 +337,7 @@ export function HistoryTimeSeriesChart({
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <span
                 className="inline-block w-2.5 h-1.5 rounded-sm opacity-60"
-                style={{ backgroundColor: metricMeta.color }}
+                style={{ backgroundColor: 'currentColor' }}
               />
               Min / Max Band
             </span>
@@ -345,8 +345,8 @@ export function HistoryTimeSeriesChart({
           <span>Points: {processedData.timestamps.length.toLocaleString()}</span>
         </div>
       </div>
-      <div className="w-full overflow-x-auto select-none">
-        <div ref={containerRef} className="w-full min-w-[500px]" />
+      <div className="w-full overflow-x-auto select-none" role="region" aria-label="Scrollable history chart" tabIndex={0}>
+        <div ref={containerRef} className="vf-history-plot w-full min-w-[500px]" />
       </div>
     </div>
   );

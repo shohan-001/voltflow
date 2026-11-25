@@ -2,53 +2,11 @@
 @import '@fontsource/manrope/latin-500.css';
 @import '@fontsource/manrope/latin-600.css';
 @import '@fontsource/manrope/latin-700.css';
+@import '@fontsource/manrope/latin-300.css';
 @import '@fontsource/inter/latin-400.css';
 @import '@fontsource/inter/latin-500.css';
 @import '@fontsource/inter/latin-600.css';
-@import '@fontsource/inter/latin-700.css';
-@import '@fontsource/plus-jakarta-sans/latin-500.css';
-@import '@fontsource/plus-jakarta-sans/latin-600.css';
-@import '@fontsource/plus-jakarta-sans/latin-700.css';
-@import '@fontsource/plus-jakarta-sans/latin-800.css';
-@import '@fontsource/ibm-plex-sans/latin-400.css';
-@import '@fontsource/ibm-plex-sans/latin-500.css';
-@import '@fontsource/ibm-plex-sans/latin-600.css';
-@import '@fontsource/ibm-plex-sans/latin-700.css';
-@import '@fontsource/space-grotesk/latin-300.css';
-@import '@fontsource/space-grotesk/latin-400.css';
-@import '@fontsource/space-grotesk/latin-500.css';
-@import '@fontsource/space-grotesk/latin-600.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
-
-/* Local IBM Plex Mono fonts from Desktop */
-@font-face {
-  font-family: 'IBM Plex Mono';
-  src: url('/fonts/ibm-plex-mono/IBMPlexMono-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  src: url('/fonts/ibm-plex-mono/IBMPlexMono-Medium.ttf') format('truetype');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  src: url('/fonts/ibm-plex-mono/IBMPlexMono-SemiBold.ttf') format('truetype');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  src: url('/fonts/ibm-plex-mono/IBMPlexMono-Bold.ttf') format('truetype');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
 
 @tailwind base;
 @tailwind components;
@@ -57,70 +15,83 @@
 @layer base {
   :root {
     color-scheme: light;
-    /* Prose palette from docs/design/design.md; never use the YAML outlines. */
-    --color-bg: 247 247 245; /* #F7F7F5 */
-    --color-surface: 255 255 255; /* #FFFFFF */
-    --color-surface-elevated: 255 255 255;
-    --color-surface-hover: 240 240 238; /* #F0F0EE */
-    --color-border: 228 228 224; /* #E4E4E0: structural dividers only */
-    --color-border-control: 138 138 136; /* #8A8A88: identifiable controls */
-    --color-fg: 26 26 24; /* #1A1A18 */
-    --color-fg-muted: 107 107 102; /* #6B6B66 */
-    --color-primary: 194 70 21; /* #C24615: white button text */
-    --color-primary-hover: 178 63 18; /* #B23F12 */
+    --color-bg: 242 242 238;
+    --color-surface: 253 253 251;
+    --color-surface-elevated: 253 253 251;
+    --color-surface-hover: 238 239 235;
+    --color-border: 216 220 213;
+    --color-border-control: 104 111 106;
+    --color-fg: 36 39 37;
+    --color-fg-muted: 85 91 88;
+    --color-primary: 185 70 32;
+    --color-primary-hover: 166 61 28;
     --color-primary-fg: 255 255 255;
-    --color-accent: 217 83 30; /* #D9531E: non-text accents */
-    --color-accent-fg: 188 72 26; /* #BC481A */
-    --color-success: 30 142 90; /* #1E8E5A: dots/borders */
-    --color-success-fg: 26 124 79; /* #1A7C4F */
-    --color-warning: 183 121 31; /* #B7791F: dots/borders */
-    --color-warning-fg: 149 99 25; /* #956319 */
-    --color-danger: 201 59 59; /* #C93B3B: dots/borders/solid destructive */
-    --color-danger-fg: 198 58 58; /* #C63A3A */
-    --color-danger-hover: 181 50 50; /* #B53232 */
-    --color-focus: 217 83 30; /* #D9531E */
+    --color-accent: 185 70 32;
+    --color-accent-fg: 36 39 37;
+    --color-success: 37 99 68;
+    --color-success-fg: 37 99 68;
+    --color-warning: 120 83 21;
+    --color-warning-fg: 120 83 21;
+    --color-danger: 158 54 54;
+    --color-danger-fg: 158 54 54;
+    --color-danger-hover: 158 54 54;
+    --color-danger-on-solid: 255 255 255;
+    --color-focus: 36 39 37;
     --color-scrim: 26 26 24;
-    --scrim-opacity: 0.4;
-    /* User-approved depth refinement: neutral lighting, opaque reading surfaces. */
+    --glass-tint: rgba(255, 255, 255, .84);
+    --glass-border: rgba(255, 255, 255, .6);
+    --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .72), 0 0 0 1px rgba(26, 26, 24, .08), 0 8px 24px rgba(26, 26, 24, .05);
+    --glass-filter: blur(18px) saturate(140%);
+    --radius-control: 12px;
+    --radius-panel: 16px;
+    --radius-dialog: 24px;
+    --radius-chip: 9999px;
+    --scrim-opacity: .4;
     --depth-edge: 26 26 24;
     --depth-highlight: 255 255 255;
-    --shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 3px rgb(26 26 24 / 0.04), 0 12px 28px -12px rgb(26 26 24 / 0.18);
-    --shadow-featured: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 3px 5px rgb(26 26 24 / 0.05), 0 18px 38px -16px rgb(26 26 24 / 0.22);
-    --shadow-overlay: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 8px rgb(26 26 24 / 0.07), 0 24px 56px -12px rgb(26 26 24 / 0.25);
-    --shadow-control: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 0 rgb(26 26 24 / 0.12), 0 4px 6px -3px rgb(26 26 24 / 0.14);
-    --shadow-inset: inset 0 2px 3px rgb(26 26 24 / 0.06), 0 1px 0 rgb(255 255 255 / 0.8);
-    --button-edge: 129 44 12;
+    --shadow-panel: none;
+    --shadow-featured: none;
+    --shadow-overlay: none;
+    --shadow-control: none;
+    --shadow-inset: none;
+    --button-edge: var(--color-primary);
   }
 
   .dark {
     color-scheme: dark;
-    --color-bg: 17 18 20; /* #111214 */
-    --color-surface: 24 26 29; /* #181A1D */
-    --color-surface-elevated: 24 26 29;
-    --color-surface-hover: 34 37 41; /* #222529 */
-    --color-border: 42 45 50; /* #2A2D32: structural dividers only */
-    --color-border-control: 108 110 113; /* #6C6E71 */
-    --color-fg: 238 238 236; /* #EEEEEC */
-    --color-fg-muted: 142 144 148; /* #8E9094 */
-    --color-primary-hover: 203 77 27; /* #CB4D1B */
-    --color-accent-fg: 222 104 57; /* #DE6839 */
-    --color-success-fg: 57 156 110; /* #399C6E */
-    --color-warning-fg: 186 127 40; /* #BA7F28 */
-    --color-danger-fg: 214 107 107; /* #D66B6B */
-    --color-danger-hover: 211 62 62; /* #D33E3E */
+    --color-bg: 25 28 30;
+    --color-surface: 35 39 41;
+    --color-surface-elevated: 35 39 41;
+    --color-surface-hover: 45 49 50;
+    --color-border: 65 71 69;
+    --color-border-control: 161 168 161;
+    --color-fg: 241 241 233;
+    --color-fg-muted: 188 193 188;
+    --color-primary: 190 76 40;
+    --color-primary-hover: 178 68 34;
+    --color-primary-fg: 255 255 255;
+    --color-accent: 190 76 40;
+    --color-accent-fg: 241 241 233;
+    --color-success: 156 199 171;
+    --color-success-fg: 156 199 171;
+    --color-warning: 227 197 138;
+    --color-warning-fg: 227 197 138;
+    --color-danger: 233 166 159;
+    --color-danger-fg: 233 166 159;
+    --color-danger-hover: 233 166 159;
+    --color-danger-on-solid: 25 28 30;
+    --color-focus: 241 241 233;
     --color-scrim: 0 0 0;
-    --scrim-opacity: 0.7;
+    --glass-tint: rgba(24, 26, 29, .82);
+    --glass-border: rgba(255, 255, 255, .08);
+    --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 8px 24px rgba(0, 0, 0, .16);
+    --scrim-opacity: .7;
     --depth-edge: 0 0 0;
-    --shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 3px rgb(0 0 0 / 0.2), 0 14px 30px -12px rgb(0 0 0 / 0.4);
-    --shadow-featured: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 3px 5px rgb(0 0 0 / 0.25), 0 20px 40px -16px rgb(0 0 0 / 0.5);
-    --shadow-overlay: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 4px 8px rgb(0 0 0 / 0.25), 0 24px 56px -12px rgb(0 0 0 / 0.65);
-    --shadow-control: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 0 rgb(0 0 0 / 0.4), 0 4px 6px -3px rgb(0 0 0 / 0.4);
-    --shadow-inset: inset 0 2px 3px rgb(0 0 0 / 0.3), 0 1px 0 rgb(255 255 255 / 0.04);
-    --button-edge: 112 37 10;
+    --button-edge: var(--color-primary);
   }
 
   html {
-    font-family: 'IBM Plex Sans', Inter, system-ui, sans-serif;
+    font-family: theme('fontFamily.sans');
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum';
     -webkit-text-size-adjust: 100%;
@@ -134,6 +105,8 @@
     min-height: 100vh;
     min-height: 100dvh;
     background-color: rgb(var(--color-bg));
+    background-image: radial-gradient(ellipse at 68% 4%, rgba(180,158,134,.12), transparent 48%),
+      radial-gradient(ellipse at 12% 65%, rgba(137,157,163,.10), transparent 44%);
     color: rgb(var(--color-fg));
     font-size: 0.875rem;
     font-weight: 400;
@@ -208,69 +181,24 @@
   .vf-reading-row { transition: background-color 180ms ease; }
   .vf-reading-row:hover { background-color: rgb(var(--color-surface-hover)); }
 
-  /* Decorative brand object; it represents an outlet, never telemetry. */
-  .vf-schematic { position: relative; height: 280px; perspective: 900px; }
-  .vf-schematic-stack {
-    position: absolute;
-    width: 210px;
-    height: 210px;
-    left: 50%;
-    top: 22px;
-    margin-left: -105px;
-    transform-style: preserve-3d;
-    transform: rotateX(52deg) rotateZ(-32deg);
-  }
-  .vf-schematic-base, .vf-schematic-middle, .vf-schematic-face {
-    position: absolute;
-    inset: 0;
-    border: 1px solid rgb(var(--color-border-control));
-    border-radius: 24px;
-    background: rgb(var(--color-surface));
-  }
-  .vf-schematic-base { transform: translateZ(-24px); box-shadow: 0 24px 30px -10px rgb(var(--depth-edge) / 0.18); }
-  .vf-schematic-middle { inset: 8px; transform: translateZ(-6px); background: rgb(var(--color-surface-hover)); }
-  .vf-schematic-face {
-    display: grid;
-    place-items: center;
-    transform: translateZ(24px);
-    box-shadow: var(--shadow-panel);
-  }
-  .vf-schematic-face::before, .vf-schematic-face::after {
-    content: '';
-    position: absolute;
-    width: 5px;
-    height: 5px;
-    border: 1px solid rgb(var(--color-border-control));
-    border-radius: 1px;
-    top: calc(50% - 2px);
-  }
-  .vf-schematic-face::before { left: 14px; }
-  .vf-schematic-face::after { right: 14px; }
-  .vf-schematic-marker { position: absolute; height: 3px; width: 24px; top: 26px; background: rgb(var(--color-accent)); }
-  .vf-schematic-label { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; }
-
   .vf-panel { box-shadow: var(--shadow-panel); }
   .vf-panel-featured { box-shadow: var(--shadow-featured); }
   .vf-overlay { box-shadow: var(--shadow-overlay); }
   .vf-inset { box-shadow: var(--shadow-inset); }
   .vf-raised { box-shadow: var(--shadow-control); }
 
-  .vf-button {
-    transition-property: color, background-color, border-color, box-shadow, transform;
-    transition-duration: 150ms;
-    transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  .vf-button { transition: background-color 150ms ease-out, border-color 150ms ease-out; }
+  .vf-button:enabled:active, [role="tab"]:enabled:active,
+  [aria-pressed]:enabled:active { text-decoration: underline; }
+  .vf-button:enabled:active { border-color: rgb(var(--color-fg)); }
+  .vf-inset:is(input, textarea, select):enabled:hover:not([aria-invalid="true"]) {
+    border-color: rgb(var(--color-fg));
   }
-  .vf-button-primary {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 3px 0 rgb(var(--button-edge)), 0 6px 10px -4px rgb(var(--depth-edge) / 0.25);
+  :is(.vf-button, .vf-inset)[aria-busy="true"] {
+    cursor: progress;
+    border-style: dashed;
   }
-  .vf-button:enabled:active {
-    transform: translateY(2px);
-    box-shadow: inset 0 2px 3px rgb(var(--depth-edge) / 0.12);
-  }
-  .vf-button:disabled {
-    box-shadow: none;
-    transform: none;
-  }
+  .vf-button[aria-invalid="true"] { border-color: rgb(var(--color-danger)); }
   .vf-switch-track {
     box-shadow: inset 0 2px 3px rgb(var(--depth-edge) / 0.22), 0 1px 0 rgb(var(--depth-highlight) / 0.08);
   }
@@ -302,7 +230,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .vf-button:enabled:hover:not(:active) { transform: translateY(-1px); }
+
   .vf-nav-item:hover svg { transform: translateX(2px); }
   .vf-panel:hover, .vf-panel-featured:hover { box-shadow: var(--shadow-featured); }
 }
@@ -315,238 +243,105 @@
   from { opacity: 0; transform: translateY(10px) scale(0.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes vf-object-enter {
-  from { opacity: 0; transform: rotateX(52deg) rotateZ(-24deg) translateY(24px); }
-  to { opacity: 1; transform: rotateX(52deg) rotateZ(-32deg) translateY(0); }
-}
-
-/* Motion Design: Ambient & Continuous Electrical Dynamics */
-@keyframes vf-schematic-float {
-  0%, 100% {
-    transform: rotateX(52deg) rotateZ(-32deg) translateY(0);
-  }
-  50% {
-    transform: rotateX(52deg) rotateZ(-32deg) translateY(-8px);
-  }
-}
-
-@keyframes vf-pulse-live {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 1;
-    box-shadow: 0 0 0 0 rgb(var(--color-success) / 0.45);
-  }
-  50% {
-    transform: scale(1.15);
-    opacity: 0.85;
-    box-shadow: 0 0 0 5px rgb(var(--color-success) / 0);
-  }
-}
-
-@keyframes vf-spark-glow {
-  0%, 100% {
-    opacity: 0.35;
-    filter: drop-shadow(0 0 2px rgb(var(--color-accent) / 0.2));
-  }
-  50% {
-    opacity: 0.95;
-    filter: drop-shadow(0 0 8px rgb(var(--color-accent) / 0.8));
-  }
-}
-
-@keyframes vf-relay-energized {
-  0%, 100% {
-    box-shadow: inset 0 0 12px rgb(var(--color-success) / 0.08), 0 0 0 1px rgb(var(--color-success) / 0.3);
-  }
-  50% {
-    box-shadow: inset 0 0 20px rgb(var(--color-success) / 0.16), 0 0 0 1px rgb(var(--color-success) / 0.55);
-  }
-}
-
-/* Kinetic Electric Typography & Circuit Dash */
-@keyframes vf-kinetic-gleam {
-  0%, 100% {
-    background-position: -200% 0;
-  }
-  50% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes dash {
-  to {
-    stroke-dashoffset: -16;
-  }
-}
-
-.vf-kinetic-text {
-  background: linear-gradient(
-    90deg,
-    rgb(var(--color-accent)) 0%,
-    rgb(255 255 255) 45%,
-    rgb(var(--color-accent)) 90%
-  );
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: vf-kinetic-gleam 4500ms ease-in-out infinite;
-}
-
-/* Atmospheric Accent Lines & Login Card Entry */
-.vf-accent-lines {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.65;
-}
-.vf-hline, .vf-vline {
-  position: absolute;
-  background: rgb(var(--color-border));
-  will-change: transform, opacity;
-}
-.dark .vf-hline, .dark .vf-vline {
-  background: #27272a;
-}
-.vf-hline {
-  left: 0;
-  right: 0;
-  height: 1px;
-  transform: scaleX(0);
-  transform-origin: 50% 50%;
-  animation: vfDrawX 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-}
-.vf-vline {
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  transform: scaleY(0);
-  transform-origin: 50% 0%;
-  animation: vfDrawY 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-}
-.vf-hline:nth-child(1) { animation-delay: 0.12s; }
-.vf-hline:nth-child(2) { animation-delay: 0.22s; }
-.vf-hline:nth-child(3) { animation-delay: 0.32s; }
-.vf-vline:nth-child(4) { animation-delay: 0.42s; }
-.vf-vline:nth-child(5) { animation-delay: 0.54s; }
-.vf-vline:nth-child(6) { animation-delay: 0.66s; }
-
-.vf-hline::after, .vf-vline::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(250, 250, 250, 0.2), transparent);
-  opacity: 0;
-  animation: vfShimmer 0.9s ease-out forwards;
-}
-.vf-hline:nth-child(1)::after { animation-delay: 0.12s; }
-.vf-hline:nth-child(2)::after { animation-delay: 0.22s; }
-.vf-hline:nth-child(3)::after { animation-delay: 0.32s; }
-.vf-vline:nth-child(4)::after { animation-delay: 0.42s; }
-.vf-vline:nth-child(5)::after { animation-delay: 0.54s; }
-.vf-vline:nth-child(6)::after { animation-delay: 0.66s; }
-
-@keyframes vfDrawX {
-  0% { transform: scaleX(0); opacity: 0; }
-  60% { opacity: 0.85; }
-  100% { transform: scaleX(1); opacity: 0.5; }
-}
-@keyframes vfDrawY {
-  0% { transform: scaleY(0); opacity: 0; }
-  60% { opacity: 0.85; }
-  100% { transform: scaleY(1); opacity: 0.5; }
-}
-@keyframes vfShimmer {
-  0% { opacity: 0; }
-  35% { opacity: 0.25; }
-  100% { opacity: 0; }
-}
-
-/* IBM Plex Typography mappings */
-.font-display {
-  font-family: 'IBM Plex Sans', sans-serif !important;
-}
-.font-code, .font-mono {
-  font-family: 'IBM Plex Mono', monospace !important;
-}
-.font-sans {
-  font-family: 'IBM Plex Sans', Inter, sans-serif !important;
-}
-
-.vf-auth-card-animate {
-  animation: vfCardFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes vfCardFadeUp {
-  0% {
-    opacity: 0;
-    transform: translateY(14px) scale(0.985);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Schematic Motion Graphics */
-@keyframes vfWaveScroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-360px); }
-}
-
-@keyframes vfCircuitPulse {
-  0% { stroke-dashoffset: 24; }
-  100% { stroke-dashoffset: 0; }
-}
-
-@keyframes vfUartBlink {
-  0%, 100% { opacity: 0.2; transform: scale(0.9); }
-  50% { opacity: 1; transform: scale(1.1); }
-}
-
-@keyframes vfPhaseTracer {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(360px); }
-}
-
-.vf-wave-flow {
-  animation: vfWaveScroll 6s linear infinite;
-  will-change: transform;
-}
-
-.vf-circuit-flow {
-  stroke-dasharray: 4 6;
-  animation: vfCircuitPulse 1.2s linear infinite;
-}
-
-.vf-uart-indicator {
-  animation: vfUartBlink 1s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .vf-page-stage > * > *, .vf-auth-form > *, .vf-auth-story > * {
-    animation: vf-enter 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  .vf-page-stage > * > :nth-child(2), .vf-auth-form > :nth-child(2), .vf-auth-story > :nth-child(2) { animation-delay: 60ms; }
-  .vf-page-stage > * > :nth-child(3), .vf-auth-form > :nth-child(3), .vf-auth-story > :nth-child(3) { animation-delay: 120ms; }
-  .vf-page-stage > * > :nth-child(n+4), .vf-auth-form > :nth-child(n+4), .vf-auth-story > :nth-child(n+4) { animation-delay: 180ms; }
   .vf-dialog[open] { animation: vf-dialog-enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .vf-overlay:not(dialog) { animation: vf-enter 200ms ease-out both; }
-  .vf-schematic-stack {
-    animation: vf-object-enter 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both,
-               vf-schematic-float 4500ms ease-in-out 900ms infinite alternate;
-  }
-  .vf-live-dot {
-    animation: vf-pulse-live 2200ms ease-in-out infinite;
-  }
-  .vf-spark {
-    animation: vf-spark-glow 2600ms ease-in-out infinite;
-  }
-  .vf-relay-active {
-    animation: vf-relay-energized 3000ms ease-in-out infinite;
-  }
   /* Keyboard navigation never waits for decorative entry motion. */
-  .vf-page-stage > * > :has(:focus-visible), .vf-auth-form > :has(:focus-visible),
   .vf-dialog:has(:focus-visible), .vf-overlay:has(:focus-visible) { animation: none; }
+}
+
+@media (any-pointer: coarse) {
+  :is(button, select, input:not([type="hidden"], [type="checkbox"], [type="radio"]), textarea, [role="tab"]) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Page layouts use solid reading surfaces in both themes. */
+.vf-power-hero {
+  background: rgb(var(--color-surface-hover));
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+.vf-power-hero .vf-reading-value > span:first-child {
+  font: 400 clamp(3.5rem, 6vw, 5.5rem)/1.08 theme('fontFamily.display');
+  letter-spacing: -.065em;
+  font-variant-numeric: tabular-nums;
+}
+.vf-readings .vf-reading-value > span:first-child {
+  font: 500 1.5rem/1.25 theme('fontFamily.display');
+  font-variant-numeric: tabular-nums;
+}
+.vf-readings .grid > div {
+  border: 0;
+  border-top: 1px solid rgb(var(--color-border));
+  border-radius: 0;
+  padding: 1rem 0;
+}
+.vf-work-page > :first-child:not(.printable-report) {
+  align-items: start;
+}
+.vf-work-page h1 { text-wrap: balance; }
+.vf-work-page .vf-table { background: rgb(var(--color-surface)); }
+.vf-work-page .vf-table th { text-transform: none; }
+.vf-history-plot { background: rgb(var(--color-surface)); }
+.dark .vf-history-plot canvas { filter: invert(1); }
+.vf-switch-track[data-pending] {
+  background: rgb(var(--color-surface-hover));
+  box-shadow: none;
+}
+.vf-switch-track[data-pending] .vf-switch-thumb {
+  background: rgb(var(--color-fg-muted));
+}
+
+.vf-page-stage [role="region"][tabindex]:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Alert notifications stay opaque even when multiple reports arrive together. */
+[aria-label="Active Grid Alerts"] > .backdrop-blur-md {
+  background: rgb(var(--color-surface));
+  border-radius: var(--radius-panel);
+  border-color: rgb(var(--color-border-control));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  animation: none;
+}
+[aria-label="Active Grid Alerts"] :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Direction C reserves this surface for navigation chrome. */
+.vf-glass {
+  background-color: var(--glass-tint);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .vf-glass {
+    background-color: rgb(var(--color-surface));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .vf-glass {
+    background-color: rgb(var(--color-surface));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  html:not(.light):not(.dark) { color-scheme: dark; background-color: #191c1e; }
+  html:not(.light):not(.dark) body { background: transparent; }
 }
 
 /* Follow utility rules so legacy focus:outline-none cannot hide keyboard focus. */
@@ -565,6 +360,8 @@
 }
 
 @media (forced-colors: active) {
+  .vf-glass { border-color: CanvasText; }
+  .dark .vf-history-plot canvas { filter: none; }
   .vf-panel, .vf-panel-featured, .vf-overlay, .vf-raised, .vf-inset,
   .vf-button, .vf-switch-track, .vf-switch-thumb, .vf-nav-item { box-shadow: none; }
   :root :focus-visible {
@@ -580,7 +377,7 @@
   }
 
   body {
-    background-color: #ffffff !important;
+    background: #ffffff !important;
     color: #0f172a !important;
     font-size: 10pt;
     -webkit-print-color-adjust: exact !important;

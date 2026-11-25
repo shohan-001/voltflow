@@ -209,20 +209,20 @@ export function EnergyPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="vf-work-page mx-auto max-w-6xl space-y-6">
       {/* Header and Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-headline-lg-mobile font-medium tracking-tight text-foreground sm:text-headline-lg">
-              Energy Consumption & Flat-Rate Cost
+              Energy and estimated cost
             </h1>
             <span className="rounded border border-border-control bg-surface px-2 py-1 font-mono text-xs font-medium text-muted-foreground tabular-nums">
               {activeDeviceId || 'No Device'}
             </span>
           </div>
           <p className="text-xs text-muted-foreground font-mono mt-1">
-            Calculated from consecutive energy counter rollups in Supabase
+            Consumption for the selected period and estimated cost at the outlet’s flat rate.
           </p>
         </div>
 
@@ -266,7 +266,7 @@ export function EnergyPage() {
 
       {/* Reset Notification Note (if firmware/PZEM reset occurred) */}
       {energyMetrics?.hasCounterReset && (
-        <div className="p-3.5 rounded-lg bg-amber-warn/10 border border-amber-warn/30 text-amber-warn text-xs font-mono flex items-start gap-2.5">
+        <div className="p-3.5 rounded-lg bg-surface-hover border border-border text-warning-foreground text-xs font-mono flex items-start gap-2.5">
           <div>
             <span className="font-bold">Hardware Counter Reset Detected:</span> A negative difference
             was recorded across {energyMetrics.counterResetCount} interval(s) (likely due to a bench
@@ -405,7 +405,7 @@ export function EnergyPage() {
                 No telemetry intervals recorded in this range.
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" role="region" aria-label="Energy by interval" tabIndex={0}>
                 <table className="vf-table w-full text-left text-xs">
                   <thead className="bg-surface-elevated text-muted-foreground border-b border-border">
                     <tr>
@@ -451,11 +451,11 @@ export function EnergyPage() {
                           </td>
                           <td className="py-2.5 px-4 text-center">
                             {interval.wasReset ? (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-warn/15 text-amber-warn text-[10px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-surface-hover text-warning-foreground text-xs font-bold">
                                 Counter Reset (0 kWh)
                               </span>
                             ) : (
-                              <span className="text-[10px] text-muted-foreground">Normal</span>
+                              <span className="text-xs text-muted-foreground">Normal</span>
                             )}
                           </td>
                         </tr>
@@ -471,8 +471,8 @@ export function EnergyPage() {
 
       {/* Edit Tariff & Device Settings Modal */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="vf-panel relative w-full max-w-md space-y-4 rounded-xl border border-border bg-surface p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 ">
+          <div className="vf-panel relative w-full max-w-md space-y-4 rounded-dialog border border-border bg-surface p-6">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                 <Settings className="h-4 w-4 text-primary" />

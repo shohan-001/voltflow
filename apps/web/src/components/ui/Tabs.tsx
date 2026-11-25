@@ -34,8 +34,8 @@ export function Tabs<T extends string>({ label, value, onChange, items, classNam
             id={`${id}-tab-${index}`} aria-controls={`${id}-panel-${index}`} aria-selected={item.value === value}
             tabIndex={item.value === value ? 0 : -1} disabled={item.disabled}
             onClick={() => onChange(item.value)} onKeyDown={(event) => moveFocus(event, index)}
-            className={cn('min-h-touch min-w-touch border-b-2 px-4 py-2 text-sm font-medium transition-colors enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:text-muted-foreground',
-              item.value === value ? 'border-accent text-foreground' : 'border-transparent text-muted-foreground')}
+            className={cn('min-h-touch min-w-touch border-b-2 px-4 py-2 text-sm font-medium transition-colors enabled:hover:bg-surface-hover enabled:active:bg-surface-hover disabled:cursor-not-allowed disabled:text-muted-foreground',
+              item.value === value ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground')}
           >{item.label}</button>
         ))}
       </div>

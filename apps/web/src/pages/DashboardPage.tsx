@@ -5,6 +5,7 @@ import { useAlerts } from '../context/AlertContext';
 import { useWebSocketStream } from '../hooks/useWebSocketStream';
 import { getAlertTitle, formatAlertPeakValue, formatAlertDuration } from '../lib/alertUtils';
 import { MetricCard } from '../components/ui/MetricCard';
+import { BrandSchematic } from '../components/ui/BrandSchematic';
 import { OutletIcon } from '../components/ui/OutletIcon';
 import { PowerTriangle } from '../components/monitoring/PowerTriangle';
 import { EnergyConsumptionCard } from '../components/monitoring/EnergyConsumptionCard';
@@ -138,14 +139,14 @@ export function DashboardPage() {
         <WifiOff className="h-9 w-9 text-danger-foreground" />
         <div className="space-y-1.5">
           <h2 className="text-xl font-bold text-foreground font-sans tracking-tight">
-            Smart Outlet Offline
+            Device offline
           </h2>
           <p className="text-xs text-muted-foreground font-mono leading-relaxed">
             Meter <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong> ({activeDeviceId}) is currently offline or unreachable.
             Please ensure the wall outlet has mains power and the ESP32 Wi-Fi module is connected.
           </p>
         </div>
-        <div className="p-3.5 rounded-xl bg-surface-elevated/60 border border-border text-xs font-mono text-muted-foreground w-full">
+        <div className="p-3.5 rounded-panel bg-surface-elevated/60 border border-border text-xs font-mono text-muted-foreground w-full">
           {activeDevice?.lastSeenAt ? (
             <span>Last seen at <strong className="text-foreground tabular-nums">{new Date(activeDevice.lastSeenAt).toLocaleString()}</strong></span>
           ) : (
@@ -170,10 +171,10 @@ export function DashboardPage() {
   if (hasApprovedDevice && (connectionStatus === 'DISCONNECTED' || connectionStatus === 'RECONNECTING')) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 space-y-4 max-w-lg mx-auto">
-        <Radio className="h-9 w-9 animate-pulse text-warning-foreground" />
+        <Radio className="h-9 w-9 text-warning-foreground" />
         <div className="space-y-1.5">
           <h2 className="text-xl font-bold text-foreground font-sans tracking-tight">
-            {connectionStatus === 'RECONNECTING' ? 'Reconnecting to Gateway...' : 'Connection Lost'}
+            {connectionStatus === 'RECONNECTING' ? 'Reconnecting' : 'Connection lost'}
           </h2>
           <p className="text-xs text-muted-foreground font-mono leading-relaxed">
             Live telemetry stream disconnected. The dashboard will automatically reconnect with exponential backoff once the gateway is reachable.
@@ -197,10 +198,10 @@ export function DashboardPage() {
   if (!reading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 space-y-4 max-w-lg mx-auto">
-        <Activity className="h-9 w-9 animate-pulse text-accent-foreground" />
+        <Activity className="h-9 w-9 text-accent-foreground" />
         <div className="space-y-1.5">
           <h2 className="text-xl font-bold text-foreground font-sans tracking-tight">
-            Waiting for Telemetry...
+            {connectionStatus === 'CONNECTING' ? 'Connecting' : 'No data'}
           </h2>
           <p className="text-xs text-muted-foreground font-mono leading-relaxed">
             Connected to real-time gateway and subscribed to outlet <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong>.
@@ -208,8 +209,8 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
-          <span className="h-2 w-2 rounded-full bg-emerald-neon animate-pulse" />
-          <span>WebSocket Connected · Status: {connectionStatus}</span>
+          <span className="h-2 w-2 rounded-full bg-emerald-neon" />
+          <span>Awaiting a meter report</span>
         </div>
       </div>
     );
@@ -218,7 +219,8 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   // REAL DATA PRESENTATION
   // -------------------------------------------------------------
-  const isRelayOn = (relayState || reading?.relayState || activeDevice?.relayState) === 'ON';
+  const reportedRelay = relayState || reading?.relayState || activeDevice?.relayState;
+  const isRelayOn = reportedRelay === 'ON';
 
   // 9 Core Measurements (strictly from real reading)
   const vRms = reading!.vRms;
@@ -250,7 +252,7 @@ export function DashboardPage() {
     <div className="mx-auto max-w-7xl space-y-6 pb-8">
       {/* Newly Approved Outlet Notification */}
       {pendingNotice && (
-        <Banner tone="success" className="flex items-center justify-between gap-4 animate-fade-in">
+        <Banner tone="success" className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Check className="h-5 w-5 shrink-0" />
             <span className="font-medium">{pendingNotice}</span>
@@ -295,7 +297,7 @@ export function DashboardPage() {
           role="region"
           aria-label="Active Grid Excursion Alerts"
           aria-live="polite"
-          className="vf-panel flex flex-col justify-between gap-4 rounded-xl border border-danger bg-surface p-4 animate-fade-in md:flex-row md:items-center"
+          className="vf-panel flex flex-col justify-between gap-4 rounded-panel border border-danger bg-surface p-4 md:flex-row md:items-center"
         >
           <div className="flex items-start md:items-center gap-3">
             <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0 text-danger-foreground md:mt-0" />
@@ -359,7 +361,7 @@ export function DashboardPage() {
           <StatusChip tone="success"><Signal className="h-3.5 w-3.5" />Connected</StatusChip>
 
           {/* Last Updated Ticker (using server timestamp) */}
-          <div className="vf-inset flex items-center gap-1.5 rounded-md border border-border-control bg-surface px-3 py-2 text-xs text-muted-foreground">
+          <div className="vf-inset flex items-center gap-1.5 rounded-control border border-border-control bg-surface px-3 py-2 text-xs text-muted-foreground">
             <Clock className="h-3.5 w-3.5 text-primary" />
             <span>
               Updated{' '}
@@ -381,24 +383,24 @@ export function DashboardPage() {
           <div
             className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold ${
               isRelayOn
-                ? 'border-primary text-accent-foreground'
+                ? 'border-border-control text-foreground'
                 : 'border-border-control text-muted-foreground'
             }`}
             title="Physical 16A Outlet Relay Status (Read-only)"
           >
             <Power className={`h-3.5 w-3.5 ${isRelayOn ? 'text-primary' : 'text-muted-foreground'}`} />
-            <span>Relay: {isRelayOn ? 'On' : 'Off'}</span>
+            <span>Relay: {isRelayOn ? 'On' : reportedRelay === 'OFF' ? 'Off' : 'No data'}</span>
           </div>
         </div>
       </Card>
 
       {/* Stale Data Warning Banner */}
       {isStale && (
-        <Banner tone="warning" className="flex items-center justify-between gap-4 animate-pulse">
+        <Banner tone="warning" className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <WifiOff className="h-5 w-5 flex-shrink-0" />
             <div>
-              <p className="text-sm font-semibold">Stale Telemetry Data Warning</p>
+              <p className="text-sm font-semibold">Last reported readings</p>
               <p className="text-xs font-mono opacity-90">
                 No packet received for {lastUpdatedSecondsAgo} seconds. Outlet connection may be lagging.
               </p>
@@ -410,133 +412,125 @@ export function DashboardPage() {
 
       {/* Grid Voltage Excursion Alert */}
       {isVoltageCritical && (
-        <div className="p-4 rounded-xl bg-crimson-alert/15 border border-crimson-alert/40 text-crimson-alert flex items-center justify-between animate-pulse">
+        <div className="p-4 rounded-panel bg-surface border border-crimson-alert/40 text-crimson-alert flex items-center justify-between">
           <div className="flex items-center gap-3">
             <AlertOctagon className="h-5 w-5 flex-shrink-0" />
             <div>
               <p className="text-sm font-semibold">Grid Voltage Safety Excursion (&lt;207 V or &gt;253 V)</p>
               <p className="text-xs font-mono opacity-90">
-                Active RMS voltage is <strong className="tabular-nums">{vRms.toFixed(2)} V</strong>. Standard CEB nominal range is 216.2–243.8 V. Safety trip envelope engaged.
+                Active RMS voltage is <strong className="tabular-nums">{vRms.toFixed(2)} V</strong>. Standard CEB nominal range is 216.2–243.8 V. Voltage is outside the excursion limits.
               </p>
             </div>
           </div>
-          <span className="text-xs font-mono font-bold uppercase px-2.5 py-1 rounded bg-crimson-alert text-white">
+          <span className="text-xs font-mono font-bold uppercase px-2.5 py-1 rounded bg-surface text-danger-foreground">
             CRITICAL
           </span>
         </div>
       )}
 
-      {/* 2. Live Electrical Measurements Section Header */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-display text-base font-semibold tracking-tight text-foreground">
-            <Activity className="h-4 w-4 text-primary animate-pulse" />
-            <span>Live Electrical Measurements</span>
-          </h2>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-            <span>1 Hz Continuous Stream</span>
-          </div>
-        </div>
-
-        {/* 6 Primary Metric Cards (2 rows of 3) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* 1. RMS Voltage */}
-          <MetricCard
-            title="RMS Voltage"
-            symbol="V"
-            value={formatVoltage(vRms).replace(' V', '')}
-            unit="V"
-            subValue="Nominal: 216.2 – 243.8 V"
-            isAbnormal={isVoltageCritical}
-            statusVariant={voltageStatusVariant}
-            trend={trends.vRms.direction}
-            deltaText={trends.vRms.delta !== 0 ? `${trends.vRms.delta > 0 ? '+' : ''}${trends.vRms.delta.toFixed(2)} V` : undefined}
-            icon={<Zap className="h-4 w-4 text-primary fill-primary" />}
-          />
-
-          {/* 2. RMS Current */}
-          <MetricCard
-            title="RMS Current"
-            symbol="A"
-            value={formatCurrent(iRms).replace(' A', '')}
-            unit="A"
-            subValue="Max Continuous: 16.0 A"
-            isAbnormal={iRms >= 16.0}
-            trend={trends.iRms.direction}
-            deltaText={trends.iRms.delta !== 0 ? `${trends.iRms.delta > 0 ? '+' : ''}${trends.iRms.delta.toFixed(3)} A` : undefined}
-            icon={<span className="font-mono text-sm font-bold">A</span>}
-          />
-
-          {/* 3. Grid Frequency */}
-          <MetricCard
-            title="Grid Frequency"
-            symbol="f"
-            value={formatFrequency(freq).replace(' Hz', '')}
-            unit="Hz"
-            subValue="Nominal CEB: 49.50 – 50.50 Hz"
-            isAbnormal={isFreqCritical}
-            statusVariant={freqStatusVariant}
-            trend={trends.frequencyHz.direction}
-            deltaText={trends.frequencyHz.delta !== 0 ? `${trends.frequencyHz.delta > 0 ? '+' : ''}${trends.frequencyHz.delta.toFixed(2)} Hz` : undefined}
-            icon={<Activity className="h-4 w-4" />}
-          />
-
-          {/* 4. Active Power */}
-          <MetricCard
-            title="Active Power"
-            symbol="P"
-            value={formatActivePower(pActive).replace(' W', '')}
-            unit="W"
-            subValue="Rating: 4000 W (Warning: ≥3600 W)"
-            isAbnormal={isPowerCritical}
-            statusVariant={powerStatusVariant}
-            trend={trends.activePowerW.direction}
-            deltaText={trends.activePowerW.delta !== 0 ? `${trends.activePowerW.delta > 0 ? '+' : ''}${trends.activePowerW.delta.toFixed(1)} W` : undefined}
-            icon={<span className="font-mono text-sm font-bold">P</span>}
-          />
-
-          {/* 5. Reactive Power Magnitude (|Q|) */}
-          <MetricCard
-            title="Reactive Power"
-            symbol="|Q|"
-            value={formatReactivePower(qReactive).replace(' var', '')}
-            unit="var"
-            subValue="Unsigned Magnitude |Q|"
-            trend={trends.reactivePowerVar.direction}
-            deltaText={trends.reactivePowerVar.delta !== 0 ? `${trends.reactivePowerVar.delta > 0 ? '+' : ''}${trends.reactivePowerVar.delta.toFixed(1)} var` : undefined}
-            icon={<span className="font-mono text-sm font-bold">|Q|</span>}
-          />
-
-          {/* 6. Apparent Power */}
-          <MetricCard
-            title="Apparent Power"
-            symbol="S"
-            value={formatApparentPower(sApparent).replace(' VA', '')}
-            unit="VA"
-            subValue="Vector Magnitude √(P² + Q²)"
-            trend={trends.apparentPowerVa.direction}
-            deltaText={trends.apparentPowerVa.delta !== 0 ? `${trends.apparentPowerVa.delta > 0 ? '+' : ''}${trends.apparentPowerVa.delta.toFixed(1)} VA` : undefined}
-            icon={<span className="font-mono text-sm font-bold">S</span>}
-          />
-        </div>
+      <section aria-label="Power now" className="relative">
+        <MetricCard
+          className="vf-power-hero"
+          title="Power now"
+          symbol="P"
+          value={formatActivePower(pActive).replace(' W', '')}
+          unit="W"
+          subValue={isPowerCritical ? "Critical · at or above 4,000 W" : isPowerWarning ? "Warning · at or above 3,600 W" : "Warning at 3,600 W · trip at 4,000 W"}
+          isAbnormal={isPowerCritical}
+          statusVariant={powerStatusVariant}
+          trend={trends.activePowerW.direction}
+          deltaText={trends.activePowerW.delta !== 0 ? `${trends.activePowerW.delta > 0 ? '+' : ''}${trends.activePowerW.delta.toFixed(1)} W` : undefined}
+          icon={<span className="font-mono text-sm font-bold">P</span>}
+        />
+        <div className="pointer-events-none absolute inset-y-4 right-8 hidden w-1/4 sm:block"><BrandSchematic /></div>
       </section>
 
-      {/* 3. Bottom Row: 3 Analytical Cards */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <section className="vf-readings rounded-panel border border-border bg-surface p-4 sm:p-6">
+          <h2 className="mb-4 text-headline-md">Meter readings</h2>
+          <div className="grid gap-x-6 sm:grid-cols-2">
+            <MetricCard title="Power factor" symbol="PF" value={formatPowerFactor(pf)} />
+            {/* RMS voltage */}
+            <MetricCard
+              title="RMS voltage"
+              symbol="V"
+              value={formatVoltage(vRms).replace(' V', '')}
+              unit="V"
+              subValue="Nominal: 216.2 – 243.8 V"
+              isAbnormal={isVoltageCritical}
+              statusVariant={voltageStatusVariant}
+              trend={trends.vRms.direction}
+              deltaText={trends.vRms.delta !== 0 ? `${trends.vRms.delta > 0 ? '+' : ''}${trends.vRms.delta.toFixed(2)} V` : undefined}
+              icon={<Zap className="h-4 w-4 text-foreground" />}
+            />
+
+            {/* 2. RMS Current */}
+            <MetricCard
+              title="RMS current"
+              symbol="A"
+              value={formatCurrent(iRms).replace(' A', '')}
+              unit="A"
+              subValue="Max Continuous: 16.0 A"
+              isAbnormal={iRms >= 16.0}
+              trend={trends.iRms.direction}
+              deltaText={trends.iRms.delta !== 0 ? `${trends.iRms.delta > 0 ? '+' : ''}${trends.iRms.delta.toFixed(3)} A` : undefined}
+              icon={<span className="font-mono text-sm font-bold">A</span>}
+            />
+
+            {/* 3. Grid Frequency */}
+            <MetricCard
+              title="Grid frequency"
+              symbol="f"
+              value={formatFrequency(freq).replace(' Hz', '')}
+              unit="Hz"
+              subValue="Nominal CEB: 49.50 – 50.50 Hz"
+              isAbnormal={isFreqCritical}
+              statusVariant={freqStatusVariant}
+              trend={trends.frequencyHz.direction}
+              deltaText={trends.frequencyHz.delta !== 0 ? `${trends.frequencyHz.delta > 0 ? '+' : ''}${trends.frequencyHz.delta.toFixed(2)} Hz` : undefined}
+              icon={<Activity className="h-4 w-4" />}
+            />
+
+            {/* 5. Reactive Power Magnitude (|Q|) */}
+            <MetricCard
+              title="Reactive power magnitude"
+              symbol="|Q|"
+              value={formatReactivePower(qReactive).replace(' var', '')}
+              unit="var"
+              subValue="Unsigned Magnitude |Q|"
+              trend={trends.reactivePowerVar.direction}
+              deltaText={trends.reactivePowerVar.delta !== 0 ? `${trends.reactivePowerVar.delta > 0 ? '+' : ''}${trends.reactivePowerVar.delta.toFixed(1)} var` : undefined}
+              icon={<span className="font-mono text-sm font-bold">|Q|</span>}
+            />
+
+            {/* 6. Apparent Power */}
+            <MetricCard
+              title="Apparent power"
+              symbol="S"
+              value={formatApparentPower(sApparent).replace(' VA', '')}
+              unit="VA"
+              subValue="Vector Magnitude √(P² + Q²)"
+              trend={trends.apparentPowerVa.direction}
+              deltaText={trends.apparentPowerVa.delta !== 0 ? `${trends.apparentPowerVa.delta > 0 ? '+' : ''}${trends.apparentPowerVa.delta.toFixed(1)} VA` : undefined}
+              icon={<span className="font-mono text-sm font-bold">S</span>}
+            />
+          </div>
+        </section>
+
+          <aside className="grid gap-4">
+          <RelayControlCard />
+          <EnergyConsumptionCard eActive={eActive} eReactive={eReactive} />
+        </aside>
+      </div>
+
+      {/* Electrical relationships and grid checks */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Card 1: Power Triangle */}
         <PowerTriangle
           pActive={pActive}
           qReactive={qReactive}
           sApparent={sApparent}
           powerFactor={pf}
-          className="h-full"
-        />
-
-        {/* Card 2: Energy Consumption */}
-        <EnergyConsumptionCard
-          eActive={eActive}
-          eReactive={eReactive}
           className="h-full"
         />
 
@@ -554,15 +548,11 @@ export function DashboardPage() {
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-display text-base font-semibold tracking-tight text-foreground">
             <Power className="h-4 w-4 text-primary" />
-            <span>Outlet Relay Control & Audit Trail</span>
+            <span>Relay activity</span>
           </h2>
-          <span className="text-xs text-muted-foreground">
-            16A Bistable Latching Relay
-          </span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <RelayControlCard />
+        <div>
           <RelayActivityPanel deviceId={activeDeviceId} />
         </div>
       </section>

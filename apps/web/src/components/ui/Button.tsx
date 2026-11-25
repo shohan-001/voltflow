@@ -9,13 +9,13 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', children, ...props }, ref) => {
     const base =
-      'vf-button inline-flex min-h-touch min-w-touch items-center justify-center rounded-md border font-sans text-sm font-medium leading-5 select-none disabled:cursor-not-allowed disabled:border-border-control disabled:bg-surface-hover disabled:text-muted-foreground';
+      'vf-button inline-flex min-h-touch min-w-touch items-center justify-center rounded-control border font-sans text-sm font-medium leading-5 select-none disabled:cursor-not-allowed disabled:border-border-control disabled:bg-surface-hover disabled:text-muted-foreground';
 
     const variants = {
-      primary: 'vf-button-primary border-transparent bg-primary text-white enabled:hover:bg-primary-hover',
+      primary: 'vf-button-primary border-border-control bg-primary text-white enabled:hover:bg-primary-hover',
       secondary: 'vf-raised border-border-control bg-surface text-foreground enabled:hover:bg-surface-hover',
       outline: 'vf-raised border-border-control bg-surface text-foreground enabled:hover:bg-surface-hover',
-      danger: 'vf-raised border-danger bg-surface text-danger-foreground enabled:hover:bg-danger enabled:hover:text-white',
+      danger: 'vf-raised border-danger bg-surface text-danger-foreground enabled:hover:bg-danger enabled:hover:text-danger-on-solid',
       ghost: 'border-transparent bg-transparent text-muted-foreground enabled:hover:bg-surface-hover enabled:hover:text-foreground',
     };
 

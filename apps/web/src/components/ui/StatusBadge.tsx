@@ -25,7 +25,7 @@ export function StatusBadge({ type = 'grid', status, className, size = 'md' }: S
       default: break;
     }
   } else if (type === 'relay') {
-    if ((status as RelayState) === 'ON') { label = 'On'; tone = 'accent'; }
+    if ((status as RelayState) === 'ON') { label = 'On'; tone = 'neutral'; }
     else { label = 'Off'; }
   } else if (type === 'online') {
     if (status === 'true' || status === 'ONLINE') { label = 'Online'; tone = 'success'; }

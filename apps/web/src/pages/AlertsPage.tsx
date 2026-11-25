@@ -95,7 +95,7 @@ export function AlertsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="vf-work-page mx-auto max-w-6xl space-y-6">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -163,7 +163,7 @@ export function AlertsPage() {
 
           {/* Alerts Table */}
           <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" role="region" aria-label="Alert events" tabIndex={0}>
               <table className="vf-table">
                 <thead>
                   <tr>
@@ -179,7 +179,7 @@ export function AlertsPage() {
                 <tbody className="divide-y divide-border">
                   {isLoading ? (
                     Array.from({ length: 4 }).map((_, i) => (
-                      <tr key={i} className="animate-pulse">
+                      <tr key={i} className="">
                         <td className="py-4 px-4"><Skeleton className="h-4 w-36" /></td>
                         <td className="py-4 px-4"><Skeleton className="h-4 w-24" /></td>
                         <td className="py-4 px-4"><Skeleton className="h-4 w-20" /></td>
@@ -227,7 +227,7 @@ export function AlertsPage() {
                                 />
                               ) : (
                                 <AlertTriangle
-                                  className="h-4 w-4 text-amber-500 shrink-0 mt-0.5"
+                                  className="h-4 w-4 text-warning-foreground shrink-0 mt-0.5"
                                   aria-hidden="true"
                                 />
                               )}
@@ -252,7 +252,7 @@ export function AlertsPage() {
 
                           {/* Peak Value */}
                           <td className="py-3.5 px-4 whitespace-nowrap">
-                            <span className={`font-bold tabular-nums ${isCritical ? 'text-crimson-alert' : 'text-amber-500'}`}>
+                            <span className={`font-bold tabular-nums ${isCritical ? 'text-crimson-alert' : 'text-warning-foreground'}`}>
                               {formatAlertPeakValue(alert.kind, alert.peakValue)}
                             </span>
                           </td>
@@ -267,7 +267,7 @@ export function AlertsPage() {
                             <span
                               className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                                 isOpen
-                                  ? 'bg-primary/15 text-primary border border-primary/30 animate-pulse'
+                                  ? 'bg-surface-hover text-primary border border-border '
                                   : 'bg-surface-elevated text-muted-foreground border border-border'
                               }`}
                             >
@@ -281,7 +281,7 @@ export function AlertsPage() {
                               <StatusChip tone={isOpen ? 'danger' : 'success'}>{isOpen ? 'Open Excursion' : 'Resolved'}</StatusChip>
 
                               {isAcked && (
-                                <div className="text-[10px] text-muted-foreground flex items-center gap-1">
+                                <div className="text-xs text-muted-foreground flex items-center gap-1">
                                   <CheckCircle2 className="h-3 w-3 text-emerald-neon shrink-0" />
                                   <span>Acked</span>
                                 </div>
@@ -301,7 +301,7 @@ export function AlertsPage() {
                                 size="sm"
                                 onClick={() => handleAcknowledge(alert.id)}
                                 disabled={isAcknowledging}
-                                className="text-xs font-mono h-7 px-3 border-border hover:border-primary/50 text-foreground hover:text-primary gap-1.5"
+                                className="text-xs font-mono h-7 px-3 border-border hover:border-border text-foreground hover:text-primary gap-1.5"
                                 title="Acknowledge grid excursion"
                               >
                                 {isAcknowledging ? (
@@ -355,10 +355,10 @@ export function AlertsPage() {
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-foreground text-xs">{meta.title}</span>
                       <span
-                        className={`text-[9px] font-bold uppercase px-1.5 py-0.2 rounded border ${
+                        className={`text-xs font-bold px-1.5 py-0.2 rounded border ${
                           isCritical
-                            ? 'bg-crimson-alert/20 text-crimson-alert border-crimson-alert/30'
-                            : 'bg-amber-500/20 text-amber-500 border-amber-500/30'
+                            ? 'bg-surface-hover text-crimson-alert border-border'
+                            : 'bg-surface-hover text-warning-foreground border-border'
                         }`}
                       >
                         {meta.defaultSeverity}
@@ -373,7 +373,7 @@ export function AlertsPage() {
                       {meta.description}
                     </p>
 
-                    <div className="text-[10px] text-muted-foreground/80 border-t border-border/50 pt-1.5 mt-1.5">
+                    <div className="text-xs text-muted-foreground/80 border-t border-border/50 pt-1.5 mt-1.5">
                       {meta.standardReference}
                     </div>
                   </div>

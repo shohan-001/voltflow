@@ -206,11 +206,11 @@ export function HistoryPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="vf-work-page mx-auto max-w-6xl space-y-6">
       {/* Top Header & Device Status */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-headline-lg-mobile font-medium tracking-tight text-foreground sm:text-headline-lg">
               Historical Telemetry & Rollup Inspector
             </h1>
@@ -340,7 +340,7 @@ export function HistoryPage() {
                 key={key}
                 onClick={() => setSelectedMetric(key)}
                 aria-pressed={isSelected}
-                className={`px-3 py-1.5 rounded-md text-xs font-mono flex items-center gap-1.5 transition-colors ${
+                className={`px-3 py-1.5 rounded-control text-xs font-mono flex items-center gap-1.5 transition-colors ${
                   isSelected
                     ? 'vf-raised border-border-control bg-surface-hover text-foreground font-semibold'
                     : 'border-border-control bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground'
@@ -351,7 +351,7 @@ export function HistoryPage() {
                   style={{ backgroundColor: meta.color }}
                 />
                 <span>{meta.label}</span>
-                <span className="text-[10px] opacity-75">({meta.symbol})</span>
+                <span className="text-xs opacity-75">({meta.symbol})</span>
               </button>
             );
           })}

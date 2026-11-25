@@ -28,16 +28,6 @@ export interface AlertContextValue {
   refreshActiveAlerts: () => Promise<void>;
 }
 
-const defaultAlertContext: AlertContextValue = {
-  unreadCount: 0,
-  markAlertsAsRead: () => {},
-  activeAlerts: [],
-  toasts: [],
-  dismissToast: () => {},
-  announcement: null,
-  refreshActiveAlerts: async () => {},
-};
-
 const AlertContext = createContext<AlertContextValue | undefined>(undefined);
 
 export function AlertProvider({ children }: { children: React.ReactNode }) {
@@ -260,9 +250,8 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
 
 export function useAlerts() {
   const context = useContext(AlertContext);
-  return context ?? defaultAlertContext;
-}
-
-export function useHasAlertProvider() {
-  return useContext(AlertContext) !== undefined;
+  if (!context) {
+    throw new Error('useAlerts must be used within an AlertProvider');
+  }
+  return context;
 }

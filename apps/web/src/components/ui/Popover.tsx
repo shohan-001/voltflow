@@ -78,7 +78,7 @@ export function Popover({ open, onClose, triggerRef, id, label, align = 'end', w
           if (event.shiftKey) event.preventDefault();
         }
       }}
-      className={cn('vf-overlay fixed z-[60] overflow-y-auto rounded-lg border border-border bg-surface p-2 text-sm text-foreground', className)}>
+      className={cn('vf-overlay fixed z-[60] overflow-y-auto rounded-panel border border-border bg-surface p-2 text-sm text-foreground', className)}>
       {children}
     </div>, document.body
   );

@@ -23,12 +23,12 @@ export function MetricCard({
   statusVariant: _statusVariant = 'default', trend, deltaText, icon, className,
 }: MetricCardProps) {
   return (
-    <div className={cn('min-w-0 rounded-lg border border-border bg-surface p-4 text-foreground sm:p-6', isAbnormal && 'border-danger', className)}>
+    <div className={cn('min-w-0 rounded-panel border border-border bg-surface p-4 text-foreground sm:p-6', isAbnormal && 'border-danger', className)}>
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <span aria-hidden="true" className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">{icon ?? symbol}</span>
         <span>{title}</span>
       </div>
-      <div className="mt-3 flex min-h-10 flex-wrap items-baseline gap-x-2 gap-y-1">
+      <div className="vf-reading-value mt-3 flex min-h-10 flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="text-3xl font-light leading-tight tracking-tight tabular-nums">{value}</span>
         {unit && <span className="text-sm font-normal text-muted-foreground">{unit}</span>}
       </div>

@@ -19,7 +19,7 @@ export function DeviceSwitcher() {
     <>
       <button ref={triggerRef} type="button" onClick={() => setIsOpen(!isOpen)} aria-label={`Select device: ${name}`} aria-expanded={isOpen} aria-controls={panelId}
         title={[name, activeDevice?.locationTag, activeDeviceId].filter(Boolean).join(' · ')}
-        className="vf-device-trigger vf-raised flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-md border border-border-control bg-surface px-3 py-2 text-left text-foreground transition-colors hover:bg-surface-hover">
+        className="vf-device-trigger vf-raised flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control border border-border-control bg-surface px-3 py-2 text-left text-foreground transition-colors hover:bg-surface-hover">
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium leading-5">{name}</span>
           <span className="block truncate text-xs leading-4 text-muted-foreground">
@@ -40,7 +40,7 @@ export function DeviceSwitcher() {
             const isSelected = device.deviceId === activeDeviceId;
             return <button key={device.deviceId} type="button" aria-pressed={isSelected}
               onClick={() => { setActiveDeviceId(device.deviceId); setIsOpen(false); triggerRef.current?.focus(); }}
-              className={cn('flex min-h-touch w-full items-center gap-3 rounded border px-3 py-3 text-left hover:bg-surface-hover', isSelected ? 'border-border-control bg-surface-hover' : 'border-transparent')}>
+              className={cn('flex min-h-touch w-full items-center gap-3 rounded-control border px-3 py-3 text-left hover:bg-surface-hover', isSelected ? 'border-border-control bg-surface-hover' : 'border-transparent')}>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{device.customName || 'Outlet'}</span>
                 <span className="block truncate font-code text-xs text-muted-foreground">{device.deviceId}</span>
