@@ -11,6 +11,7 @@ const supabaseMocks = vi.hoisted(() => ({
   resetPasswordForEmail: vi.fn(),
   onAuthStateChange: vi.fn(),
   getSession: vi.fn(),
+  verifyOtp: vi.fn(),
   updateUser: vi.fn(),
   signOut: vi.fn(),
 }));
@@ -21,6 +22,7 @@ vi.mock('../lib/supabase', () => ({
       resetPasswordForEmail: supabaseMocks.resetPasswordForEmail,
       onAuthStateChange: supabaseMocks.onAuthStateChange,
       getSession: supabaseMocks.getSession,
+      verifyOtp: supabaseMocks.verifyOtp,
       updateUser: supabaseMocks.updateUser,
       signOut: supabaseMocks.signOut,
     },
@@ -172,5 +174,39 @@ describe('Forgot & Reset Password Flow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Go to dashboard/i }));
     expect(await screen.findByText('Dashboard Target')).toBeInTheDocument();
+  });
+
+  it('verifies token_hash recovery link via verifyOtp and shows error if expired', async () => {
+    window.history.replaceState({}, '', '/reset-password?token_hash=abc123hash&type=recovery');
+    supabaseMocks.verifyOtp.mockResolvedValueOnce({
+      data: { session: { access_token: 'otp-session' }, user: { id: 'u1' } },
+      error: null,
+    });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/reset-password?token_hash=abc123hash&type=recovery']}>
+        <ResetPasswordPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByLabelText('New password')).toBeInTheDocument();
+    expect(supabaseMocks.verifyOtp).toHaveBeenCalledWith({
+      token_hash: 'abc123hash',
+      type: 'recovery',
+    });
+    unmount();
+
+    supabaseMocks.verifyOtp.mockResolvedValueOnce({
+      data: { session: null, user: null },
+      error: { message: 'Token has expired or is invalid' },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/reset-password?token_hash=badhash&type=recovery']}>
+        <ResetPasswordPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Token has expired or is invalid')).toBeInTheDocument();
   });
 });
