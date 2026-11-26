@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Bell, FileText, Home, LineChart, Megaphone, Receipt, Settings, Users, Zap } from 'lucide-react';
+import { Bell, FileText, Home, LineChart, Megaphone, Receipt, Settings, Users } from 'lucide-react';
+import { Logo } from '../brand/Logo';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
 import { useDevice } from '../../context/DeviceContext';
@@ -30,9 +31,8 @@ export function Sidebar({ onNavigate }: SidebarProps) {
 
   return (
     <aside className={cn('flex min-h-0 text-foreground', expanded ? 'w-full flex-col bg-surface' : 'items-center gap-2 border-b border-border px-4 py-2')}>
-      {!expanded && <div className="flex shrink-0 items-center gap-2 pr-4">
-        <Zap aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-foreground" />
-        <span className="vf-wordmark">VoltFlow</span>
+      {!expanded && <div className="flex shrink-0 items-center pr-4">
+        <Logo variant="horizontal" size={24} />
       </div>}
       <nav aria-label="Main navigation" className={cn('min-w-0 flex-1', expanded ? 'space-y-1 overflow-y-auto p-3' : 'flex flex-wrap items-center gap-1')}>
         {navItems.map((item) => {

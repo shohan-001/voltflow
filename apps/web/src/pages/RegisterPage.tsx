@@ -297,8 +297,11 @@ export function RegisterPage() {
               <Input
                 {...props}
                 type="text"
+                inputMode="text"
                 required
                 autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
                 spellCheck={false}
                 placeholder="a0b7651234ab"
                 value={deviceIdInput}
@@ -323,8 +326,11 @@ export function RegisterPage() {
               <Input
                 {...props}
                 type="text"
+                inputMode="text"
                 required
                 autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="characters"
                 spellCheck={false}
                 placeholder="ABCDE-FGHJK"
                 value={claimCodeDisplay}

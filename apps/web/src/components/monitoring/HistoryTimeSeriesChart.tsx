@@ -277,12 +277,13 @@ export function HistoryTimeSeriesChart({
         },
         {
           scale: 'y',
+          size: 68,
           stroke: metricMeta.color,
           grid: { stroke: '#d8dcd5', width: 1 },
           ticks: { stroke: metricMeta.color, width: 1 },
           values: (_self, ticks) =>
             ticks.map((v) =>
-              `${v.toFixed(metricKey === 'current' || metricKey === 'powerFactor' ? 2 : 0)}${metricMeta.unit}`
+              `${v.toFixed(metricKey === 'current' || metricKey === 'powerFactor' ? 2 : 0)}${metricMeta.unit ? ` ${metricMeta.unit}` : ''}`
             ),
         },
       ],

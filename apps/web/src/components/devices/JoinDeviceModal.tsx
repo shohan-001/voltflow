@@ -156,6 +156,11 @@ export function JoinDeviceModal({ isOpen, onClose, onSuccess }: JoinDeviceModalP
         <Field label="Device ID (MAC)" error={deviceIdError}>{props => <Input
           {...props}
           type="text"
+          inputMode="text"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
           maxLength={17}
           placeholder="e.g. a0b7651234ab"
           value={deviceIdInput}
@@ -168,6 +173,11 @@ export function JoinDeviceModal({ isOpen, onClose, onSuccess }: JoinDeviceModalP
         <Field label="Claim code" hint="10-character code printed on the meter label.">{props => <Input
           {...props}
           type="text"
+          inputMode="text"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="characters"
+          spellCheck={false}
           maxLength={11}
           placeholder="XXXXX-XXXXX"
           value={claimCodeDisplay}

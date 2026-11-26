@@ -43,6 +43,7 @@ import {
 import { Button } from '../components/ui/Button';
 import { Banner } from '../components/ui/Banner';
 import { Card } from '../components/ui/Card';
+import { Skeleton } from '../components/ui/Skeleton';
 import { StatusChip } from '../components/ui/StatusChip';
 
 export function DashboardPage() {
@@ -77,9 +78,45 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   if (isDeviceLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 space-y-4 max-w-lg mx-auto">
-        <RefreshCw className="h-8 w-8 text-primary animate-spin" />
-        <p className="text-xs text-muted-foreground font-mono">Loading outlet configuration...</p>
+      <div className="mx-auto max-w-7xl space-y-6 pb-8" role="status" aria-label="Loading outlet configuration">
+        <Card className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-56" />
+            <Skeleton className="h-4 w-72" />
+          </div>
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-8 w-28" />
+            <Skeleton className="h-8 w-32" />
+          </div>
+        </Card>
+        <Card className="space-y-3 p-6 sm:p-8">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-14 w-52" />
+          <Skeleton className="h-3 w-64" />
+        </Card>
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          <Card className="space-y-4">
+            <Skeleton className="h-6 w-36" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[1, 2, 3, 4].map((idx) => (
+                <div key={idx} className="space-y-2 border-t border-border pt-4">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-8 w-32" />
+                </div>
+              ))}
+            </div>
+          </Card>
+          <div className="grid gap-4">
+            <Card className="space-y-4">
+              <Skeleton className="h-6 w-32" />
+              <Skeleton className="h-12 w-full" />
+            </Card>
+            <Card className="space-y-4">
+              <Skeleton className="h-6 w-36" />
+              <Skeleton className="h-12 w-full" />
+            </Card>
+          </div>
+        </div>
       </div>
     );
   }
@@ -90,35 +127,29 @@ export function DashboardPage() {
   if (!hasApprovedDevice) {
     return (
       <>
-        <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 space-y-4 max-w-lg mx-auto">
-          <Cpu className="h-9 w-9 text-muted-foreground" />
-          <div className="space-y-1.5">
-            <h2 className="text-xl font-bold text-foreground font-sans tracking-tight">
-              No approved outlet yet
-            </h2>
-            <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-              You do not currently have an approved smart energy meter linked to your account.
-              Join an outlet using its Device ID and Claim Code, or wait for an owner to approve your request.
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2 pt-2">
-            <Button
-              variant="primary"
-              onClick={() => setShowJoinModal(true)}
-              className="font-mono text-xs gap-2 py-2"
-            >
-              <Cpu className="h-3.5 w-3.5" />
-              Join Smart Outlet
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => refetchDevices()}
-              className="font-mono text-xs gap-2 py-2"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Check for Approvals
-            </Button>
-          </div>
+        <div className="mx-auto max-w-xl py-10">
+          <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
+            <Cpu aria-hidden="true" className="h-9 w-9 text-muted-foreground" />
+            <div className="space-y-2">
+              <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
+                No approved outlet yet
+              </h1>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                You do not currently have an approved smart energy meter linked to your account.
+                Join an outlet using its Device ID and Claim Code, or wait for an owner to approve your request.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Button variant="primary" onClick={() => setShowJoinModal(true)}>
+                <Cpu aria-hidden="true" className="h-4 w-4" />
+                Join Smart Outlet
+              </Button>
+              <Button variant="outline" onClick={() => refetchDevices()}>
+                <RefreshCw aria-hidden="true" className="h-4 w-4" />
+                Check for Approvals
+              </Button>
+            </div>
+          </Card>
         </div>
 
         <JoinDeviceModal
@@ -135,32 +166,31 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   if (hasApprovedDevice && (connectionStatus === 'DEVICE_OFFLINE' || !isDeviceOnline)) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 space-y-4 max-w-lg mx-auto">
-        <WifiOff className="h-9 w-9 text-danger-foreground" />
-        <div className="space-y-1.5">
-          <h2 className="text-xl font-bold text-foreground font-sans tracking-tight">
-            Device offline
-          </h2>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Meter <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong> ({activeDeviceId}) is currently offline or unreachable.
-            Please ensure the wall outlet has mains power and the ESP32 Wi-Fi module is connected.
-          </p>
-        </div>
-        <div className="p-3.5 rounded-panel bg-surface-elevated/60 border border-border text-xs font-mono text-muted-foreground w-full">
-          {activeDevice?.lastSeenAt ? (
-            <span>Last seen at <strong className="text-foreground tabular-nums">{new Date(activeDevice.lastSeenAt).toLocaleString()}</strong></span>
-          ) : (
-            <span>No telemetry recorded recently.</span>
-          )}
-        </div>
-        <Button
-          variant="outline"
-          onClick={() => refetchDevices()}
-          className="font-mono text-xs gap-2 py-2"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh Device Status
-        </Button>
+      <div className="mx-auto max-w-xl py-10">
+        <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
+          <WifiOff aria-hidden="true" className="h-9 w-9 text-danger-foreground" />
+          <StatusChip tone="danger">Offline</StatusChip>
+          <div className="space-y-2">
+            <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
+              Device offline
+            </h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Meter <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong> (<span className="font-mono text-xs">{activeDeviceId}</span>) is currently offline or unreachable.
+              Please ensure the wall outlet has mains power and the ESP32 Wi-Fi module is connected.
+            </p>
+          </div>
+          <div className="w-full rounded-control border border-border bg-surface-hover/50 px-4 py-3 text-xs text-muted-foreground">
+            {activeDevice?.lastSeenAt ? (
+              <span>Last seen at <strong className="text-foreground tabular-nums">{new Date(activeDevice.lastSeenAt).toLocaleString()}</strong></span>
+            ) : (
+              <span>No telemetry recorded recently.</span>
+            )}
+          </div>
+          <Button variant="outline" onClick={() => refetchDevices()}>
+            <RefreshCw aria-hidden="true" className="h-4 w-4" />
+            Refresh Device Status
+          </Button>
+        </Card>
       </div>
     );
   }
@@ -170,24 +200,25 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   if (hasApprovedDevice && (connectionStatus === 'DISCONNECTED' || connectionStatus === 'RECONNECTING')) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 space-y-4 max-w-lg mx-auto">
-        <Radio className="h-9 w-9 text-warning-foreground" />
-        <div className="space-y-1.5">
-          <h2 className="text-xl font-bold text-foreground font-sans tracking-tight">
-            {connectionStatus === 'RECONNECTING' ? 'Reconnecting' : 'Connection lost'}
-          </h2>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Live telemetry stream disconnected. The dashboard will automatically reconnect with exponential backoff once the gateway is reachable.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          onClick={() => refetchDevices()}
-          className="font-mono text-xs gap-2 py-2"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Retry Connection
-        </Button>
+      <div className="mx-auto max-w-xl py-10">
+        <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
+          <Radio aria-hidden="true" className="h-9 w-9 text-warning-foreground" />
+          <StatusChip tone="warning">
+            {connectionStatus === 'RECONNECTING' ? 'Reconnecting' : 'Disconnected'}
+          </StatusChip>
+          <div className="space-y-2">
+            <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
+              {connectionStatus === 'RECONNECTING' ? 'Reconnecting' : 'Connection lost'}
+            </h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Live telemetry stream disconnected. The dashboard will automatically reconnect with exponential backoff once the gateway is reachable.
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => refetchDevices()}>
+            <RefreshCw aria-hidden="true" className="h-4 w-4" />
+            Retry Connection
+          </Button>
+        </Card>
       </div>
     );
   }
@@ -197,21 +228,20 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   if (!reading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 space-y-4 max-w-lg mx-auto">
-        <Activity className="h-9 w-9 text-accent-foreground" />
-        <div className="space-y-1.5">
-          <h2 className="text-xl font-bold text-foreground font-sans tracking-tight">
-            {connectionStatus === 'CONNECTING' ? 'Connecting' : 'No data'}
-          </h2>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Connected to real-time gateway and subscribed to outlet <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong>.
-            Awaiting first 1 Hz measurement frame.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
-          <span className="h-2 w-2 rounded-full bg-emerald-neon" />
-          <span>Awaiting a meter report</span>
-        </div>
+      <div className="mx-auto max-w-xl py-10">
+        <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
+          <Activity aria-hidden="true" className="h-9 w-9 text-accent-foreground" />
+          <div className="space-y-2">
+            <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
+              {connectionStatus === 'CONNECTING' ? 'Connecting' : 'No data'}
+            </h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Connected to real-time gateway and subscribed to outlet <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong>.
+              Awaiting first 1 Hz measurement frame.
+            </p>
+          </div>
+          <StatusChip tone="success">Awaiting a meter report</StatusChip>
+        </Card>
       </div>
     );
   }
@@ -380,17 +410,13 @@ export function DashboardPage() {
           </div>
 
           {/* Read-only Physical Relay Badge */}
-          <div
-            className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold ${
-              isRelayOn
-                ? 'border-border-control text-foreground'
-                : 'border-border-control text-muted-foreground'
-            }`}
+          <StatusChip
+            tone={isRelayOn ? 'success' : 'neutral'}
             title="Physical 16A Outlet Relay Status (Read-only)"
           >
-            <Power className={`h-3.5 w-3.5 ${isRelayOn ? 'text-primary' : 'text-muted-foreground'}`} />
+            <Power aria-hidden="true" className="h-3.5 w-3.5" />
             <span>Relay: {isRelayOn ? 'On' : reportedRelay === 'OFF' ? 'Off' : 'No data'}</span>
-          </div>
+          </StatusChip>
         </div>
       </Card>
 
@@ -398,10 +424,10 @@ export function DashboardPage() {
       {isStale && (
         <Banner tone="warning" className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <WifiOff className="h-5 w-5 flex-shrink-0" />
+            <WifiOff aria-hidden="true" className="h-5 w-5 flex-shrink-0" />
             <div>
               <p className="text-sm font-semibold">Last reported readings</p>
-              <p className="text-xs font-mono opacity-90">
+              <p className="text-xs text-muted-foreground tabular-nums">
                 No packet received for {lastUpdatedSecondsAgo} seconds. Outlet connection may be lagging.
               </p>
             </div>
@@ -412,20 +438,18 @@ export function DashboardPage() {
 
       {/* Grid Voltage Excursion Alert */}
       {isVoltageCritical && (
-        <div className="p-4 rounded-panel bg-surface border border-crimson-alert/40 text-crimson-alert flex items-center justify-between">
+        <Banner tone="danger" role="alert" className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <AlertOctagon className="h-5 w-5 flex-shrink-0" />
+            <AlertOctagon aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-danger-foreground" />
             <div>
-              <p className="text-sm font-semibold">Grid Voltage Safety Excursion (&lt;207 V or &gt;253 V)</p>
-              <p className="text-xs font-mono opacity-90">
+              <p className="text-sm font-semibold text-danger-foreground">Grid Voltage Safety Excursion (&lt;207 V or &gt;253 V)</p>
+              <p className="text-xs text-foreground">
                 Active RMS voltage is <strong className="tabular-nums">{vRms.toFixed(2)} V</strong>. Standard CEB nominal range is 216.2–243.8 V. Voltage is outside the excursion limits.
               </p>
             </div>
           </div>
-          <span className="text-xs font-mono font-bold uppercase px-2.5 py-1 rounded bg-surface text-danger-foreground">
-            CRITICAL
-          </span>
-        </div>
+          <StatusChip tone="danger">Critical</StatusChip>
+        </Banner>
       )}
 
       <section aria-label="Power now" className="relative">
@@ -447,9 +471,11 @@ export function DashboardPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <section className="vf-readings rounded-panel border border-border bg-surface p-4 sm:p-6">
-          <h2 className="mb-4 text-headline-md">Meter readings</h2>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-headline-md">Meter readings</h2>
+            <span className="text-xs text-muted-foreground">Instantaneous grid</span>
+          </div>
           <div className="grid gap-x-6 sm:grid-cols-2">
-            <MetricCard title="Power factor" symbol="PF" value={formatPowerFactor(pf)} />
             {/* RMS voltage */}
             <MetricCard
               title="RMS voltage"
@@ -491,29 +517,37 @@ export function DashboardPage() {
               icon={<Activity className="h-4 w-4" />}
             />
 
-            {/* 5. Reactive Power Magnitude (|Q|) */}
-            <MetricCard
-              title="Reactive power magnitude"
-              symbol="|Q|"
-              value={formatReactivePower(qReactive).replace(' var', '')}
-              unit="var"
-              subValue="Unsigned Magnitude |Q|"
-              trend={trends.reactivePowerVar.direction}
-              deltaText={trends.reactivePowerVar.delta !== 0 ? `${trends.reactivePowerVar.delta > 0 ? '+' : ''}${trends.reactivePowerVar.delta.toFixed(1)} var` : undefined}
-              icon={<span className="font-mono text-sm font-bold">|Q|</span>}
-            />
+            {/* 4. Power factor */}
+            <MetricCard title="Power factor" symbol="PF" value={formatPowerFactor(pf)} />
+          </div>
 
-            {/* 6. Apparent Power */}
-            <MetricCard
-              title="Apparent power"
-              symbol="S"
-              value={formatApparentPower(sApparent).replace(' VA', '')}
-              unit="VA"
-              subValue="Vector Magnitude √(P² + Q²)"
-              trend={trends.apparentPowerVa.direction}
-              deltaText={trends.apparentPowerVa.delta !== 0 ? `${trends.apparentPowerVa.delta > 0 ? '+' : ''}${trends.apparentPowerVa.delta.toFixed(1)} VA` : undefined}
-              icon={<span className="font-mono text-sm font-bold">S</span>}
-            />
+          <div className="mt-4 border-t border-border pt-4">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">Power vector</p>
+            <div className="grid gap-x-6 sm:grid-cols-2">
+              {/* 5. Apparent Power */}
+              <MetricCard
+                title="Apparent power"
+                symbol="S"
+                value={formatApparentPower(sApparent).replace(' VA', '')}
+                unit="VA"
+                subValue="Vector Magnitude √(P² + Q²)"
+                trend={trends.apparentPowerVa.direction}
+                deltaText={trends.apparentPowerVa.delta !== 0 ? `${trends.apparentPowerVa.delta > 0 ? '+' : ''}${trends.apparentPowerVa.delta.toFixed(1)} VA` : undefined}
+                icon={<span className="font-mono text-sm font-bold">S</span>}
+              />
+
+              {/* 6. Reactive Power Magnitude (|Q|) */}
+              <MetricCard
+                title="Reactive power magnitude"
+                symbol="|Q|"
+                value={formatReactivePower(qReactive).replace(' var', '')}
+                unit="var"
+                subValue="Unsigned Magnitude |Q|"
+                trend={trends.reactivePowerVar.direction}
+                deltaText={trends.reactivePowerVar.delta !== 0 ? `${trends.reactivePowerVar.delta > 0 ? '+' : ''}${trends.reactivePowerVar.delta.toFixed(1)} var` : undefined}
+                icon={<span className="font-mono text-sm font-bold">|Q|</span>}
+              />
+            </div>
           </div>
         </section>
 
@@ -544,17 +578,8 @@ export function DashboardPage() {
       </section>
 
       {/* 4. Relay Actuation & Audit Section */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-display text-base font-semibold tracking-tight text-foreground">
-            <Power className="h-4 w-4 text-primary" />
-            <span>Relay activity</span>
-          </h2>
-        </div>
-
-        <div>
-          <RelayActivityPanel deviceId={activeDeviceId} />
-        </div>
+      <section aria-label="Relay activity">
+        <RelayActivityPanel deviceId={activeDeviceId} />
       </section>
     </div>
   );

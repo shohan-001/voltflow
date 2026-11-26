@@ -1,5 +1,5 @@
 import React from 'react';
-import { GlowCard } from '../ui/GlowCard';
+import { Card } from '../ui/Card';
 import { BarChart2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -38,26 +38,29 @@ export function GridEfficiencyCard({
   efficiency = Math.max(20, Math.min(100, efficiency));
 
   return (
-    <GlowCard className={cn('p-5 flex flex-col justify-between', className)}>
+    <Card className={cn('flex flex-col justify-between', className)}>
       {/* Header */}
-      <div className="flex items-center gap-2 mb-4">
-        <BarChart2 className="h-4 w-4 text-primary" />
-        <h3 className="text-xs font-semibold tracking-tight text-foreground">
+      <div className="flex items-center gap-2 pb-3">
+        <BarChart2 aria-hidden="true" className="h-4 w-4 text-primary" />
+        <h2 className="text-headline-md">
           Grid checks
-        </h3>
+        </h2>
       </div>
 
-      {/* Content: Circular Progress + Checklist */}
-      <div className="flex items-center justify-around gap-6 my-auto py-1">
-        <div><span className="block text-2xl font-medium tabular-nums">{efficiency}%</span><span className="text-xs text-muted-foreground">Grid score</span></div>
+      {/* Content: Score + Checklist */}
+      <div className="my-auto flex items-center justify-around gap-6 border-t border-border pt-4">
+        <div>
+          <span className="block font-display text-3xl font-medium tracking-tight tabular-nums">{efficiency}%</span>
+          <span className="text-xs text-muted-foreground">Grid score</span>
+        </div>
 
         {/* Verification Checklist */}
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2">
             {isVoltageOk ? (
-              <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-success-foreground" />
             ) : (
-              <AlertCircle className="h-4 w-4 text-crimson-alert shrink-0" />
+              <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-danger-foreground" />
             )}
             <span className="text-xs font-medium text-foreground">
               {isVoltageOk ? 'Voltage OK' : 'Voltage Excursion'}
@@ -66,9 +69,9 @@ export function GridEfficiencyCard({
 
           <div className="flex items-center gap-2">
             {isFreqOk ? (
-              <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-success-foreground" />
             ) : (
-              <AlertCircle className="h-4 w-4 text-crimson-alert shrink-0" />
+              <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-danger-foreground" />
             )}
             <span className="text-xs font-medium text-foreground">
               {isFreqOk ? 'Frequency OK' : 'Frequency Deviation'}
@@ -77,9 +80,9 @@ export function GridEfficiencyCard({
 
           <div className="flex items-center gap-2">
             {isPfOk ? (
-              <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-success-foreground" />
             ) : (
-              <AlertCircle className="h-4 w-4 text-warning-foreground shrink-0" />
+              <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-warning-foreground" />
             )}
             <span className="text-xs font-medium text-foreground">
               {isPfOk ? 'Power Factor OK' : 'Low PF Penalty'}
@@ -87,6 +90,6 @@ export function GridEfficiencyCard({
           </div>
         </div>
       </div>
-    </GlowCard>
+    </Card>
   );
 }
