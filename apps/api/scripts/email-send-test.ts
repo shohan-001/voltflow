@@ -59,7 +59,7 @@ async function main() {
   }
 
   const appBaseUrl = process.env.APP_BASE_URL || 'https://voltflow.isharaka.tech';
-  const emailFrom = process.env.EMAIL_FROM || 'VoltFlow <no-reply@voltflow.isharaka.tech>';
+  const emailFrom = process.env.EMAIL_FROM || 'VoltFlow <no-reply@mail.isharaka.tech>';
   const content = sample.render(appBaseUrl);
 
   const result = await sendViaResend({

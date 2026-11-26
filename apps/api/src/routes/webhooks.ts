@@ -14,22 +14,37 @@ export interface WebhookRouteOptions extends FastifyPluginOptions {
   fetchFn?: typeof fetch;
 }
 
+const optionalNonEmptyString = z.preprocess(
+  (v) => (typeof v === 'string' ? (v.trim() === '' ? undefined : v.trim()) : undefined),
+  z.string().optional()
+);
+
+const optionalEmail = z.preprocess(
+  (v) => (typeof v === 'string' ? (v.trim() === '' ? undefined : v.trim()) : undefined),
+  z.string().email().optional()
+);
+
+const nullableStringDefaultEmpty = z.preprocess(
+  (v) => (typeof v === 'string' ? v : ''),
+  z.string()
+);
+
 const SupabaseSendEmailHookPayloadSchema = z.object({
   user: z.object({
-    id: z.string().optional(),
+    id: optionalNonEmptyString,
     email: z.string().email(),
-    email_new: z.string().email().optional(),
-    new_email: z.string().email().optional(),
+    email_new: optionalEmail,
+    new_email: optionalEmail,
   }),
   email_data: z.object({
-    token: z.string().optional().default(''),
-    token_hash: z.string().optional().default(''),
-    redirect_to: z.string().optional().default(''),
+    token: nullableStringDefaultEmpty.optional().default(''),
+    token_hash: nullableStringDefaultEmpty.optional().default(''),
+    redirect_to: nullableStringDefaultEmpty.optional().default(''),
     email_action_type: z.string().min(1),
-    site_url: z.string().optional().default(''),
-    token_new: z.string().optional().default(''),
-    token_hash_new: z.string().optional().default(''),
-    old_email: z.string().optional().default(''),
+    site_url: nullableStringDefaultEmpty.optional().default(''),
+    token_new: nullableStringDefaultEmpty.optional().default(''),
+    token_hash_new: nullableStringDefaultEmpty.optional().default(''),
+    old_email: nullableStringDefaultEmpty.optional().default(''),
   }),
 });
 
@@ -93,11 +108,20 @@ export async function webhookRoutes(app: FastifyInstance, opts: WebhookRouteOpti
 
       const parsed = SupabaseSendEmailHookPayloadSchema.safeParse(rawPayload);
       if (!parsed.success) {
+        const fieldErrors = parsed.error.flatten().fieldErrors;
+        request.log.warn(
+          {
+            event: 'supabase_send_email_hook',
+            result: 'validation_error',
+            invalidFields: Object.keys(fieldErrors),
+          },
+          'Rejected malformed Supabase send-email hook payload'
+        );
         return reply.status(400).send(
           formatError(
             'VALIDATION_ERROR',
             'Invalid Supabase send-email hook payload',
-            parsed.error.flatten().fieldErrors
+            fieldErrors
           )
         );
       }
@@ -107,20 +131,20 @@ export async function webhookRoutes(app: FastifyInstance, opts: WebhookRouteOpti
       const candidateNewEmail = user.email_new || user.new_email;
 
       // Supabase Secure Email Change emits dual tokens:
-      // - Current email (user.email) receives token_hash_new + token_new (or fallback token)
-      // - New email receives token_hash + token
+      // - Current email (user.email) receives token_hash_new + token
+      // - New email receives token_hash + token_new
       const targets =
         actionType === 'email_change' && candidateNewEmail && emailData.token_hash_new
           ? [
               {
                 to: user.email,
                 tokenHash: emailData.token_hash_new,
-                token: emailData.token_new || emailData.token,
+                token: emailData.token,
               },
               {
                 to: candidateNewEmail,
                 tokenHash: emailData.token_hash,
-                token: emailData.token,
+                token: emailData.token_new || emailData.token,
               },
             ]
           : [
@@ -157,7 +181,9 @@ export async function webhookRoutes(app: FastifyInstance, opts: WebhookRouteOpti
             {
               event: 'supabase_send_email_hook',
               actionType,
+              status: result.status,
               result: result.errorCode || 'failed',
+              detail: result.errorDetail,
             },
             'Failed to deliver Supabase auth email via Resend'
           );

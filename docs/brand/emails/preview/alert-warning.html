@@ -17,6 +17,9 @@
       .vf-link { color: #F1F1E9 !important; }
       .vf-callout { background-color: #191C1E !important; border-color: #414745 !important; }
       .vf-divider { border-color: #414745 !important; }
+      .vf-badge-neutral { background-color: #2E231D !important; border-color: #6B3C26 !important; color: #FF9F70 !important; }
+      .vf-badge-warning { background-color: #2E2719 !important; border-color: #6E5825 !important; color: #FFD166 !important; }
+      .vf-badge-critical { background-color: #321C1C !important; border-color: #7A3030 !important; color: #FF8A8A !important; }
     }
   </style>
 </head>
@@ -25,7 +28,7 @@
   <table role="presentation" class="vf-outer" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F2F2EE" style="width:100%;background-color:#F2F2EE;">
     <tr>
       <td align="center" style="padding:24px 12px;">
-        <table role="presentation" class="vf-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FDFDFB" style="width:100%;max-width:600px;background-color:#FDFDFB;border:1px solid #D8DCD5;border-radius:16px;">
+        <table role="presentation" class="vf-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FDFDFB" style="width:100%;max-width:600px;table-layout:fixed;background-color:#FDFDFB;border:1px solid #D8DCD5;border-radius:16px;">
           <tr>
             <td style="padding:28px 28px 20px 28px;border-bottom:1px solid #D8DCD5;" class="vf-divider">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -47,7 +50,7 @@
                 
       <tr>
         <td style="padding:0 0 12px 0;">
-          <span class="vf-badge" style="display:inline-block;padding:4px 10px;border-radius:9999px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;font-weight:700;letter-spacing:0.04em;line-height:16px;background-color:#F7F0DF;color:#785315;border:1px solid #DFCA9A;">WARNING ALERT</span>
+          <span class="vf-badge vf-badge-warning" style="display:inline-block;padding:4px 10px;border-radius:9999px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;font-weight:700;letter-spacing:0.04em;line-height:16px;background-color:#F7F0DF;color:#785315;border:1px solid #DFCA9A;">WARNING ALERT</span>
         </td>
       </tr>
                 <tr>
@@ -96,6 +99,7 @@
                     <!--<![endif]-->
                   </td>
                 </tr>
+                
               </table>
             </td>
           </tr>

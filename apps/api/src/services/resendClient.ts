@@ -14,6 +14,7 @@ export interface ResendSendResult {
   status?: number;
   permanent?: boolean;
   errorCode?: string;
+  errorDetail?: string;
 }
 
 /**
@@ -51,9 +52,19 @@ export async function sendViaResend(params: ResendSendParams): Promise<ResendSen
     }
 
     const status = response.status;
+    let errorDetail: string | undefined;
+    try {
+      const bodyText = await response.text();
+      const parsed = JSON.parse(bodyText);
+      if (typeof parsed?.message === 'string') {
+        errorDetail = parsed.message.slice(0, 160);
+      }
+    } catch {
+      // Ignore unparseable upstream error body
+    }
     // 4xx errors other than 429 are permanent client errors (e.g. invalid sender, domain not verified)
     const permanent = status >= 400 && status < 500 && status !== 429;
-    return { success: false, status, permanent, errorCode: `HTTP_${status}` };
+    return { success: false, status, permanent, errorCode: `HTTP_${status}`, errorDetail };
   } catch (err: any) {
     const isTimeout = err?.name === 'TimeoutError' || err?.message?.includes('timeout');
     return {
