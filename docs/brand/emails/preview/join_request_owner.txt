@@ -1,0 +1,10 @@
+VoltFlow — Membership Requests
+
+2 people are waiting for your approval to join "Bench Smart Socket #1".
+
+What to do next:
+Open the Members page to approve or decline pending requests:
+https://voltflow.isharaka.tech/devices
+
+Why you received this: You are the owner of Bench Smart Socket #1.
+Manage notifications: https://voltflow.isharaka.tech/settings/notifications

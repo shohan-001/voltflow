@@ -1,0 +1,9 @@
+VoltFlow — Email Delivery Test
+
+This is a diagnostic test message confirming that VoltFlow email rendering and delivery are working.
+Generated at: 26 Nov 2026, 14:55:00 GMT+5:30
+
+Open VoltFlow:
+https://voltflow.isharaka.tech/
+
+Manage notifications: https://voltflow.isharaka.tech/settings/notifications

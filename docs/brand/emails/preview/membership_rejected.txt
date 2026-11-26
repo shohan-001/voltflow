@@ -1,0 +1,10 @@
+VoltFlow — Join Request Declined
+
+Your request to join "High Voltage Lab #2" was not approved by the outlet owner.
+
+What to do next:
+If you believe this was a mistake, contact the outlet owner or join another outlet from your Devices page:
+https://voltflow.isharaka.tech/devices
+
+Why you received this: Your membership request status changed for High Voltage Lab #2.
+Manage notifications: https://voltflow.isharaka.tech/settings/notifications

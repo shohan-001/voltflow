@@ -18,6 +18,8 @@
     "check:env": "npm --workspace=@smartmeter/api run check:env",
     "sim:api": "npm --workspace=@smartmeter/api run sim",
     "sim:live": "npm --workspace=@smartmeter/api run sim:live --",
+    "email:preview": "npm --workspace=@smartmeter/api run email:preview",
+    "email:send-test": "npm --workspace=@smartmeter/api run email:send-test --",
     "build": "npm --workspace=@smartmeter/web run build",
     "mobile": "npm --workspace=@smartmeter/mobile run start",
     "mobile:apk": "npm --workspace=@smartmeter/mobile run build:apk",

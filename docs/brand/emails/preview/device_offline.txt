@@ -1,0 +1,11 @@
+VoltFlow — Outlet Offline
+
+Outlet "Bench Smart Socket #1" stopped reporting telemetry for more than 5 minutes.
+Detected at: 26 Nov 2026, 14:40:00 GMT+5:30
+
+What to do next:
+Check that the outlet has mains power and Wi-Fi connectivity, then inspect device status:
+https://voltflow.isharaka.tech/devices
+
+Why you received this: Offline alerts are enabled for your account.
+Manage notifications: https://voltflow.isharaka.tech/settings/notifications

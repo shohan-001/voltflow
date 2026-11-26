@@ -1,0 +1,15 @@
+VoltFlow Grid Alert (Critical)
+
+Outlet: Bench Smart Socket #1
+Alert kind: Voltage Sag
+Measured value: 198.40 V
+Threshold: < 207.00 V
+Details: Voltage sag detected: 198.40 V dropped below 207.00 V statutory limit.
+Detected at: 26 Nov 2026, 14:30:00 GMT+5:30
+
+What to do next:
+Inspect the excursion and acknowledge it on the Alerts page:
+https://voltflow.isharaka.tech/alerts
+
+Why you received this: Critical grid alerts are enabled for your account.
+Manage notifications: https://voltflow.isharaka.tech/settings/notifications
