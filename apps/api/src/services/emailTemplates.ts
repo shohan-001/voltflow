@@ -21,6 +21,9 @@ export const ALLOWED_APP_PATHS = [
   '/alerts',
   '/settings/notifications',
   '/brand/email/logo-badge.png',
+  '/reset-password',
+  '/forgot-password',
+  '/login',
 ] as const;
 
 export type AllowedAppPath = (typeof ALLOWED_APP_PATHS)[number];
@@ -122,6 +125,7 @@ interface LayoutOptions {
   bodyHtml: string;
   ctaLabel: string;
   ctaUrl: string;
+  belowButtonHtml?: string;
   whyReceived: string;
   appBaseUrl: string;
 }
@@ -228,6 +232,7 @@ function renderBaseLayout(opts: LayoutOptions): string {
                     <!--<![endif]-->
                   </td>
                 </tr>
+                ${opts.belowButtonHtml || ''}
               </table>
             </td>
           </tr>
@@ -633,6 +638,379 @@ export function renderTestMessage(params: {
       ctaLabel: 'Open Dashboard',
       ctaUrl: dashboardUrl,
       whyReceived: 'You received this message because an administrator triggered a manual email delivery test.',
+      appBaseUrl: params.appBaseUrl,
+    }),
+  };
+}
+
+export type SupabaseAuthActionType =
+  | 'recovery'
+  | 'signup'
+  | 'invite'
+  | 'magiclink'
+  | 'email'
+  | 'email_change'
+  | 'reauthentication'
+  | 'password_changed_notification'
+  | 'email_changed_notification'
+  | (string & {});
+
+export interface SupabaseAuthEmailParams {
+  actionType: SupabaseAuthActionType;
+  email: string;
+  appBaseUrl: string;
+  supabaseUrl: string;
+  token?: string;
+  tokenHash?: string;
+  redirectTo?: string;
+  oldEmail?: string;
+  newEmail?: string;
+}
+
+function resolveSafeRedirectUrl(redirectTo: string | undefined, appBaseUrl: string): string {
+  const fallback = buildAppUrl(appBaseUrl, '/');
+  if (!redirectTo) return fallback;
+  try {
+    const appOrigin = new URL(normalizeAppBaseUrl(appBaseUrl)).origin;
+    const candidate = new URL(redirectTo.trim());
+    if (candidate.origin !== appOrigin) {
+      return fallback;
+    }
+    return candidate.toString();
+  } catch {
+    return fallback;
+  }
+}
+
+function buildSupabaseVerifyUrl(params: {
+  supabaseUrl: string;
+  tokenHash: string;
+  type: string;
+  redirectTo: string;
+}): string {
+  const base = normalizeAppBaseUrl(params.supabaseUrl);
+  const search = new URLSearchParams({
+    token: params.tokenHash,
+    type: params.type,
+    redirect_to: params.redirectTo,
+  });
+  return `${base}/auth/v1/verify?${search.toString()}`;
+}
+
+function renderFallbackLinkBox(label: string, url: string): string {
+  const safeUrl = escapeHtml(url);
+  return `
+                <tr>
+                  <td style="padding-top:16px;">
+                    <table role="presentation" class="vf-callout" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F2F2EE;border:1px solid #D8DCD5;border-radius:10px;">
+                      <tr>
+                        <td style="padding:12px 14px;font-family:${FONT_STACK};font-size:13px;line-height:20px;">
+                          <p class="vf-muted" style="margin:0 0 4px 0;color:#555B58;">${escapeHtml(label)}</p>
+                          <p style="margin:0;word-break:break-all;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;font-size:12px;line-height:18px;">
+                            <a href="${safeUrl}" class="vf-link" style="color:#B94620;text-decoration:underline;">${safeUrl}</a>
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>`;
+}
+
+/**
+ * Renders branded VoltFlow emails for Supabase Auth's "Send Email" HTTP hook.
+ */
+export function renderSupabaseAuthEmail(params: SupabaseAuthEmailParams): EmailContent {
+  const settingsUrl = buildAppUrl(params.appBaseUrl, '/settings/notifications');
+  const dashboardUrl = buildAppUrl(params.appBaseUrl, '/');
+  const loginUrl = buildAppUrl(params.appBaseUrl, '/login');
+  const forgotPasswordUrl = buildAppUrl(params.appBaseUrl, '/forgot-password');
+  const safeEmail = sanitizeHeader(params.email, 120);
+  const safeToken = sanitizeHeader(params.token || '', 32);
+  const tokenHash = (params.tokenHash || '').trim();
+  const safeRedirect = resolveSafeRedirectUrl(params.redirectTo, params.appBaseUrl);
+
+  const fallbackLabel = 'If the button does not work, copy and paste this link into your browser:';
+
+  if (params.actionType === 'recovery') {
+    const resetBase = buildAppUrl(params.appBaseUrl, '/reset-password');
+    const resetUrl = `${resetBase}?token_hash=${encodeURIComponent(tokenHash)}&type=recovery`;
+    const subject = sanitizeSubject('VoltFlow: Reset your password');
+    const bodyHtml = `
+      <p style="margin:0 0 14px 0;">We received a request to reset the password for your VoltFlow account. Select the button below to choose a new password.</p>
+      <p class="vf-muted" style="margin:0;font-size:14px;line-height:20px;color:#555B58;">This link works once and expires based on your Supabase Auth recovery token window (typically 1 hour). If you did not request this you can ignore this email.</p>
+    `;
+    const text =
+      `VoltFlow — Password Reset\n\n` +
+      `We received a request to reset the password for your VoltFlow account.\n\n` +
+      `Reset password link (single use):\n${resetUrl}\n\n` +
+      `This link expires automatically (typically 1 hour). If you did not request this you can ignore this email.\n` +
+      `Manage notifications: ${settingsUrl}\n`;
+
+    return {
+      subject,
+      text,
+      html: renderBaseLayout({
+        subject,
+        preheader: 'Use this single-use link to set a new password for your VoltFlow account.',
+        badgeLabel: 'PASSWORD RESET',
+        badgeTone: 'neutral',
+        title: 'Reset your VoltFlow password',
+        bodyHtml,
+        ctaLabel: 'Reset Password',
+        ctaUrl: resetUrl,
+        belowButtonHtml: renderFallbackLinkBox(fallbackLabel, resetUrl),
+        whyReceived: 'You received this message because a password reset was requested for your VoltFlow account.',
+        appBaseUrl: params.appBaseUrl,
+      }),
+    };
+  }
+
+  if (params.actionType === 'reauthentication') {
+    const subject = sanitizeSubject('VoltFlow: Your verification code');
+    const bodyHtml = `
+      <p style="margin:0 0 14px 0;">Enter the one-time verification code below in VoltFlow to continue your security-sensitive action.</p>
+      <table role="presentation" class="vf-callout" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F2F2EE;border:1px solid #D8DCD5;border-radius:10px;margin:0 0 14px 0;">
+        <tr>
+          <td align="center" style="padding:18px 16px;">
+            <span class="vf-muted" style="display:block;font-family:${FONT_STACK};font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#555B58;margin-bottom:6px;">One-time code</span>
+            <span class="vf-text" style="display:block;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;font-size:32px;font-weight:700;letter-spacing:0.22em;line-height:38px;color:#242725;font-variant-numeric:tabular-nums;">${escapeHtml(safeToken)}</span>
+          </td>
+        </tr>
+      </table>
+      <p class="vf-muted" style="margin:0;font-size:14px;line-height:20px;color:#555B58;">This verification code works once and expires shortly (typically 1 hour in Supabase Auth). If you did not request this you can ignore this email.</p>
+    `;
+    const text =
+      `VoltFlow — Verification Code\n\n` +
+      `Enter this one-time verification code in VoltFlow: ${safeToken}\n\n` +
+      `Open VoltFlow: ${dashboardUrl}\n\n` +
+      `If you did not request this you can ignore this email.\n` +
+      `Manage notifications: ${settingsUrl}\n`;
+
+    return {
+      subject,
+      text,
+      html: renderBaseLayout({
+        subject,
+        preheader: 'Enter this one-time verification code in VoltFlow to confirm your identity.',
+        badgeLabel: 'VERIFICATION CODE',
+        badgeTone: 'neutral',
+        title: 'Confirm it is you',
+        bodyHtml,
+        ctaLabel: 'Open VoltFlow',
+        ctaUrl: dashboardUrl,
+        belowButtonHtml: renderFallbackLinkBox('If the button does not work, open VoltFlow at:', dashboardUrl),
+        whyReceived: 'You received this message because reauthentication was requested on your VoltFlow account.',
+        appBaseUrl: params.appBaseUrl,
+      }),
+    };
+  }
+
+  if (params.actionType === 'password_changed_notification') {
+    const subject = sanitizeSubject('VoltFlow: Your password was changed');
+    const bodyHtml = `
+      <p style="margin:0 0 14px 0;">The password for your VoltFlow account (<strong>${escapeHtml(safeEmail)}</strong>) was updated.</p>
+      <p class="vf-muted" style="margin:0;font-size:14px;line-height:20px;color:#555B58;">If you authorized this update you can ignore this email. If you did not request this change, use the recovery link below immediately — recovery links expire automatically.</p>
+    `;
+    const text =
+      `VoltFlow — Security Notice\n\n` +
+      `The password for your VoltFlow account (${safeEmail}) was updated.\n\n` +
+      `If you did not authorize this change, reset your password immediately:\n${forgotPasswordUrl}\n\n` +
+      `Manage notifications: ${settingsUrl}\n`;
+
+    return {
+      subject,
+      text,
+      html: renderBaseLayout({
+        subject,
+        preheader: 'Security notice: the password for your VoltFlow account was changed.',
+        badgeLabel: 'SECURITY NOTICE',
+        badgeTone: 'neutral',
+        title: 'Your password was changed',
+        bodyHtml,
+        ctaLabel: 'Reset Password',
+        ctaUrl: forgotPasswordUrl,
+        belowButtonHtml: renderFallbackLinkBox(
+          'If the button does not work, copy and paste this recovery link into your browser:',
+          forgotPasswordUrl
+        ),
+        whyReceived: 'You received this message because your VoltFlow account password was changed.',
+        appBaseUrl: params.appBaseUrl,
+      }),
+    };
+  }
+
+  if (params.actionType === 'email_changed_notification') {
+    const safeOld = sanitizeHeader(params.oldEmail || '', 120);
+    const safeNew = sanitizeHeader(params.newEmail || safeEmail, 120);
+    const subject = sanitizeSubject('VoltFlow: Your email address was changed');
+    const changeDetail = safeOld
+      ? `from <strong>${escapeHtml(safeOld)}</strong> to <strong>${escapeHtml(safeNew)}</strong>`
+      : `to <strong>${escapeHtml(safeNew)}</strong>`;
+    const bodyHtml = `
+      <p style="margin:0 0 14px 0;">The email address on your VoltFlow account was changed ${changeDetail}.</p>
+      <p class="vf-muted" style="margin:0;font-size:14px;line-height:20px;color:#555B58;">If you authorized this update you can ignore this email. If you did not request this change, review your account or contact your outlet owner immediately.</p>
+    `;
+    const text =
+      `VoltFlow — Security Notice\n\n` +
+      `The email address on your VoltFlow account was updated${safeOld ? ` from ${safeOld}` : ''} to ${safeNew}.\n\n` +
+      `Sign in to review your account:\n${loginUrl}\n\n` +
+      `Manage notifications: ${settingsUrl}\n`;
+
+    return {
+      subject,
+      text,
+      html: renderBaseLayout({
+        subject,
+        preheader: 'Security notice: the email address for your VoltFlow account was changed.',
+        badgeLabel: 'SECURITY NOTICE',
+        badgeTone: 'neutral',
+        title: 'Your email address was changed',
+        bodyHtml,
+        ctaLabel: 'Open VoltFlow',
+        ctaUrl: loginUrl,
+        belowButtonHtml: renderFallbackLinkBox(fallbackLabel, loginUrl),
+        whyReceived: 'You received this message because the email address on your VoltFlow account was changed.',
+        appBaseUrl: params.appBaseUrl,
+      }),
+    };
+  }
+
+  const actionMeta: Record<
+    string,
+    {
+      subject: string;
+      preheader: string;
+      badge: string;
+      title: string;
+      lead: string;
+      expiry: string;
+      cta: string;
+      why: string;
+      verifyType: string;
+    }
+  > = {
+    signup: {
+      subject: 'VoltFlow: Confirm your email address',
+      preheader: 'Confirm your email address to activate your VoltFlow account.',
+      badge: 'CONFIRM SIGNUP',
+      title: 'Confirm your email address',
+      lead: 'Select the button below to confirm your email address and finish creating your VoltFlow account.',
+      expiry: 'This confirmation link works once and expires based on your Supabase Auth token expiry setting (typically 24 hours).',
+      cta: 'Confirm Email',
+      why: 'You received this message because this email address was used to register a VoltFlow account.',
+      verifyType: 'signup',
+    },
+    invite: {
+      subject: 'VoltFlow: You have been invited',
+      preheader: 'Accept your invitation to join VoltFlow and set up your account.',
+      badge: 'INVITATION',
+      title: 'You have been invited to VoltFlow',
+      lead: 'An administrator has created an invitation for you to join VoltFlow. Select the button below to accept the invitation and set up your account.',
+      expiry: 'This invite link works once and expires based on your Supabase Auth token expiry setting (typically 24 hours).',
+      cta: 'Accept Invitation',
+      why: 'You received this message because an administrator invited your email address to VoltFlow.',
+      verifyType: 'invite',
+    },
+    magiclink: {
+      subject: 'VoltFlow: Your sign-in link',
+      preheader: 'Use this single-use sign-in link to access your VoltFlow account.',
+      badge: 'MAGIC LINK',
+      title: 'Sign in to VoltFlow',
+      lead: 'Use the button below to sign in directly to your VoltFlow account.',
+      expiry: 'This sign-in link works once and expires based on your Supabase Auth OTP expiry setting (typically 1 hour).',
+      cta: 'Sign In to VoltFlow',
+      why: 'You received this message because a sign-in link was requested for your VoltFlow account.',
+      verifyType: 'magiclink',
+    },
+    email: {
+      subject: 'VoltFlow: Your sign-in link',
+      preheader: 'Use this single-use verification link for your VoltFlow account.',
+      badge: 'VERIFICATION LINK',
+      title: 'Verify your VoltFlow session',
+      lead: 'Use the button below to verify your email and continue to VoltFlow.',
+      expiry: 'This verification link works once and expires based on your Supabase Auth OTP expiry setting (typically 1 hour).',
+      cta: 'Continue to VoltFlow',
+      why: 'You received this message because email verification was requested for your VoltFlow account.',
+      verifyType: 'email',
+    },
+    email_change: {
+      subject: 'VoltFlow: Confirm your new email address',
+      preheader: 'Confirm your email update to finish updating your VoltFlow account.',
+      badge: 'EMAIL UPDATE',
+      title: 'Confirm your email address update',
+      lead: 'Select the button below to confirm changing your VoltFlow account email address.',
+      expiry: 'This confirmation link works once and expires based on your Supabase Auth token expiry setting (typically 24 hours).',
+      cta: 'Confirm Email Update',
+      why: 'You received this message because an email address update was started for your VoltFlow account.',
+      verifyType: 'email_change',
+    },
+  };
+
+  const meta = actionMeta[params.actionType];
+  if (meta) {
+    const confirmUrl = buildSupabaseVerifyUrl({
+      supabaseUrl: params.supabaseUrl,
+      tokenHash,
+      type: meta.verifyType,
+      redirectTo: safeRedirect,
+    });
+    const subject = sanitizeSubject(meta.subject);
+    const bodyHtml = `
+      <p style="margin:0 0 14px 0;">${escapeHtml(meta.lead)}</p>
+      <p class="vf-muted" style="margin:0;font-size:14px;line-height:20px;color:#555B58;">${escapeHtml(meta.expiry)} If you did not request this you can ignore this email.</p>
+    `;
+    const text =
+      `${subject}\n\n` +
+      `${meta.lead}\n\n` +
+      `${confirmUrl}\n\n` +
+      `${meta.expiry} If you did not request this you can ignore this email.\n` +
+      `Manage notifications: ${settingsUrl}\n`;
+
+    return {
+      subject,
+      text,
+      html: renderBaseLayout({
+        subject,
+        preheader: meta.preheader,
+        badgeLabel: meta.badge,
+        badgeTone: 'neutral',
+        title: meta.title,
+        bodyHtml,
+        ctaLabel: meta.cta,
+        ctaUrl: confirmUrl,
+        belowButtonHtml: renderFallbackLinkBox(fallbackLabel, confirmUrl),
+        whyReceived: meta.why,
+        appBaseUrl: params.appBaseUrl,
+      }),
+    };
+  }
+
+  // Fallback for additional Supabase *_notification events (e.g., MFA/identity/phone updates)
+  const subject = sanitizeSubject('VoltFlow: Account security notice');
+  const bodyHtml = `
+    <p style="margin:0 0 14px 0;">A security-related update was recorded on your VoltFlow account (<strong>${escapeHtml(safeEmail)}</strong>).</p>
+    <p class="vf-muted" style="margin:0;font-size:14px;line-height:20px;color:#555B58;">If you authorized this change you can ignore this email. Otherwise, sign in and reset your credentials immediately.</p>
+  `;
+  const text =
+    `VoltFlow — Account Security Notice\n\n` +
+    `A security-related update was recorded on your VoltFlow account (${safeEmail}).\n\n` +
+    `Open VoltFlow:\n${loginUrl}\n\n` +
+    `Manage notifications: ${settingsUrl}\n`;
+
+  return {
+    subject,
+    text,
+    html: renderBaseLayout({
+      subject,
+      preheader: 'Security notice for your VoltFlow account.',
+      badgeLabel: 'SECURITY NOTICE',
+      badgeTone: 'neutral',
+      title: 'Account security update',
+      bodyHtml,
+      ctaLabel: 'Open VoltFlow',
+      ctaUrl: loginUrl,
+      belowButtonHtml: renderFallbackLinkBox(fallbackLabel, loginUrl),
+      whyReceived: 'You received this message because a security event occurred on your VoltFlow account.',
       appBaseUrl: params.appBaseUrl,
     }),
   };

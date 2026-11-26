@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertTestSendAllowed, EMAIL_SAMPLES } from '../src/services/emailTestAllowlist';
+import { sendViaResend } from '../src/services/resendClient';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const API_DIR = path.resolve(__dirname, '..');
@@ -61,26 +62,18 @@ async function main() {
   const emailFrom = process.env.EMAIL_FROM || 'VoltFlow <no-reply@voltflow.isharaka.tech>';
   const content = sample.render(appBaseUrl);
 
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${resendApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: emailFrom,
-      to: [to.trim()],
-      subject: content.subject,
-      text: content.text,
-      html: content.html,
-      ...(content.headers ? { headers: content.headers } : {}),
-    }),
-    signal: AbortSignal.timeout(10000),
+  const result = await sendViaResend({
+    apiKey: resendApiKey,
+    from: emailFrom,
+    to: to.trim(),
+    content,
   });
 
   // Never log API key or recipient email
-  console.log(`Status: ${response.ok ? 'sent' : 'failed'} (template=${sample.name}, http=${response.status})`);
-  if (!response.ok) {
+  console.log(
+    `Status: ${result.success ? 'sent' : 'failed'} (template=${sample.name}, result=${result.status ?? result.errorCode ?? 'unknown'})`
+  );
+  if (!result.success) {
     process.exit(1);
   }
 }

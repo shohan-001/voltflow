@@ -1,8 +1,36 @@
 # VoltFlow Supabase Auth Email Templates
 
-Static HTML templates styled to match the VoltFlow application emails (`apps/api/src/services/emailTemplates.ts`) and ready to paste into the **Supabase Dashboard** under **Authentication → Emails → Templates**.
+VoltFlow supports **two ways** to brand Supabase Auth emails (`Reset Password`, `Reauthentication`, `Password Changed`, `Email Changed`, etc.):
+
+1. **Option 2 — Supabase Send Email Hook (`apps/api`, Recommended):** Route all Supabase Auth emails through `POST /api/v1/webhooks/supabase/send-email` on your Fastify API (`Northflank`). One codebase (`apps/api/src/services/emailTemplates.ts`) renders and delivers both app notifications and Supabase Auth emails automatically via Resend.
+2. **Option 1 — Manual Static HTML Paste:** Static HTML files under `docs/brand/emails/supabase/` formatted to match `emailTemplates.ts`, ready to paste into the **Supabase Dashboard** under **Authentication → Emails → Templates**.
 
 All templates load the production badge logo at `https://voltflow.isharaka.tech/brand/email/logo-badge.png` (`48 × 48`), include the live-text wordmark, one bulletproof CTA button (`>= 44 px` height), plain-text link fallback, expiry hint, ignore notice, and the VoltFlow footer (`https://voltflow.isharaka.tech/settings/notifications`).
+
+---
+
+## 0. Setup: Supabase Send Email Hook (`apps/api`, Recommended)
+
+### Northflank (`apps/api`) Environment Variables
+Ensure these environment variables are set in your Northflank `apps/api` service (as secrets where sensitive):
+
+- `SUPABASE_URL=https://<your-project-ref>.supabase.co`
+- `APP_BASE_URL=https://voltflow.isharaka.tech` *(must be `https://` in production so reset links target the live web app)*
+- `RESEND_API_KEY=<your Resend API key>`
+- `EMAIL_FROM=VoltFlow <no-reply@mail.isharaka.tech>` *(or your verified Resend sender address)*
+- `SUPABASE_SEND_EMAIL_HOOK_SECRET=v1,whsec_<base64-secret>` *(generated in Step 2 below)*
+
+### Configure the Hook in Supabase Dashboard
+1. Redeploy `apps/api` on **Northflank** so `POST /api/v1/webhooks/supabase/send-email` is live.
+2. Open your **Supabase Dashboard → Authentication → Hooks** (`Add hook` → **Send Email**).
+3. Select **HTTPS** and enter your Northflank API webhook URL:
+   ```text
+   https://<your-northflank-api-host>/api/v1/webhooks/supabase/send-email
+   ```
+4. Click **Generate secret**, copy the `v1,whsec_...` secret string, and save it in **Northflank** as `SUPABASE_SEND_EMAIL_HOOK_SECRET`.
+5. Click **Create hook** in Supabase.
+
+> **Verify URL Configuration too:** Still ensure **Authentication → URL Configuration → Site URL** is `https://voltflow.isharaka.tech` and **Redirect URLs** includes `https://voltflow.isharaka.tech/**` and `https://voltflow.isharaka.tech/reset-password`.
 
 ---
 

@@ -1086,6 +1086,29 @@ paths:
         '429':
           description: Rate limit exceeded (max 5 per hour)
 
+  # ============================================================================
+  # WEBHOOKS (SUPABASE AUTH)
+  # ============================================================================
+  /api/v1/webhooks/supabase/send-email:
+    post:
+      summary: Supabase Auth Send Email Hook
+      description: >
+        Standard Webhooks HMAC-SHA256 authenticated receiver for Supabase Auth HTTP Send Email hooks.
+        Renders VoltFlow branded authentication and security emails and delivers them synchronously via Resend.
+      tags: [Auth]
+      security: []
+      responses:
+        '200':
+          description: Email rendered and accepted by Resend
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '502':
+          description: Upstream Resend delivery failure
+        '503':
+          description: Webhook secret or Resend API key not configured
+
 # ==============================================================================
 # COMPONENTS
 # ==============================================================================
