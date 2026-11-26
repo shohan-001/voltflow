@@ -1,0 +1,15 @@
+VoltFlow Grid Alert (Warning)
+
+Outlet: Bench Smart Socket #1
+Alert kind: Overload Warning
+Measured value: 3,680.0 W
+Threshold: >= 3,600.0 W
+Details: Outlet power warning: 3,680.0 W reached 3,600.0 W threshold.
+Detected at: 26 Nov 2026, 14:35:00 GMT+5:30
+
+What to do next:
+Inspect the excursion and acknowledge it on the Alerts page:
+https://voltflow.isharaka.tech/alerts
+
+Why you received this: Warning grid alerts are enabled for your account.
+Manage notifications: https://voltflow.isharaka.tech/settings/notifications

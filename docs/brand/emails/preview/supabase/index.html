@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VoltFlow Supabase Auth Email Templates Preview</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; font-family: system-ui, -apple-system, sans-serif; background: #F2F2EE; color: #242725; }
+  h1, h2 { margin: 0 0 8px; }
+  .sample { margin-bottom: 40px; padding: 24px; background: #FDFDFB; border: 1px solid #D8DCD5; border-radius: 16px; }
+  .meta { margin-bottom: 16px; font-size: 14px; }
+  .viewports { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .vp-label { font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #555B58; }
+  iframe { border: 1px solid #D8DCD5; border-radius: 12px; background: #F2F2EE; }
+  .dark-sim { padding: 8px; background: #191C1E; border-radius: 14px; color-scheme: dark; }
+  .dark-sim iframe { filter: invert(0.9) hue-rotate(180deg); }
+</style>
+</head>
+<body>
+  <h1>VoltFlow Supabase Auth Email Templates Preview</h1>
+  <p>Rendered from static HTML templates in <code>docs/brand/emails/supabase/</code> with sample Go-template values (Site URL: <code>https://voltflow.isharaka.tech</code>).</p>
+  
+  <section class="sample">
+    <div class="meta">
+      <h2>Reset Password (Active) <code>reset-password.html</code></h2>
+      <p><strong>Subject (29 chars):</strong> VoltFlow: Reset your password · <strong>HTML:</strong> 8.98 KB · <strong>Status:</strong> Active in VoltFlow</p>
+      <p><strong>Variables:</strong> <code>{{ .SiteURL }}, {{ .TokenHash }}</code> · <a href="reset-password.html">Open rendered HTML</a></p>
+    </div>
+    <div class="viewports">
+      <div>
+        <div class="vp-label">Desktop (600 px) — Light</div>
+        <iframe src="reset-password.html" width="600" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Mobile (375 px) — Light</div>
+        <iframe src="reset-password.html" width="375" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Desktop (600 px) — Dark Simulation</div>
+        <div class="dark-sim">
+          <iframe src="reset-password.html" width="600" height="580" loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="meta">
+      <h2>Confirm Signup (Currently Unused) <code>confirm-signup.html</code></h2>
+      <p><strong>Subject (36 chars):</strong> VoltFlow: Confirm your email address · <strong>HTML:</strong> 9.05 KB · <strong>Status:</strong> Currently unused in this project</p>
+      <p><strong>Variables:</strong> <code>{{ .ConfirmationURL }}</code> · <a href="confirm-signup.html">Open rendered HTML</a></p>
+    </div>
+    <div class="viewports">
+      <div>
+        <div class="vp-label">Desktop (600 px) — Light</div>
+        <iframe src="confirm-signup.html" width="600" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Mobile (375 px) — Light</div>
+        <iframe src="confirm-signup.html" width="375" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Desktop (600 px) — Dark Simulation</div>
+        <div class="dark-sim">
+          <iframe src="confirm-signup.html" width="600" height="580" loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="meta">
+      <h2>Invite User (Currently Unused) <code>invite-user.html</code></h2>
+      <p><strong>Subject (31 chars):</strong> VoltFlow: You have been invited · <strong>HTML:</strong> 9.10 KB · <strong>Status:</strong> Currently unused in this project</p>
+      <p><strong>Variables:</strong> <code>{{ .ConfirmationURL }}</code> · <a href="invite-user.html">Open rendered HTML</a></p>
+    </div>
+    <div class="viewports">
+      <div>
+        <div class="vp-label">Desktop (600 px) — Light</div>
+        <iframe src="invite-user.html" width="600" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Mobile (375 px) — Light</div>
+        <iframe src="invite-user.html" width="375" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Desktop (600 px) — Dark Simulation</div>
+        <div class="dark-sim">
+          <iframe src="invite-user.html" width="600" height="580" loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="meta">
+      <h2>Magic Link (Currently Unused) <code>magic-link.html</code></h2>
+      <p><strong>Subject (27 chars):</strong> VoltFlow: Your sign-in link · <strong>HTML:</strong> 9.03 KB · <strong>Status:</strong> Currently unused in this project</p>
+      <p><strong>Variables:</strong> <code>{{ .ConfirmationURL }}</code> · <a href="magic-link.html">Open rendered HTML</a></p>
+    </div>
+    <div class="viewports">
+      <div>
+        <div class="vp-label">Desktop (600 px) — Light</div>
+        <iframe src="magic-link.html" width="600" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Mobile (375 px) — Light</div>
+        <iframe src="magic-link.html" width="375" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Desktop (600 px) — Dark Simulation</div>
+        <div class="dark-sim">
+          <iframe src="magic-link.html" width="600" height="580" loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="meta">
+      <h2>Change Email Address (Currently Unused) <code>change-email.html</code></h2>
+      <p><strong>Subject (40 chars):</strong> VoltFlow: Confirm your new email address · <strong>HTML:</strong> 9.11 KB · <strong>Status:</strong> Currently unused in this project</p>
+      <p><strong>Variables:</strong> <code>{{ .ConfirmationURL }}</code> · <a href="change-email.html">Open rendered HTML</a></p>
+    </div>
+    <div class="viewports">
+      <div>
+        <div class="vp-label">Desktop (600 px) — Light</div>
+        <iframe src="change-email.html" width="600" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Mobile (375 px) — Light</div>
+        <iframe src="change-email.html" width="375" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Desktop (600 px) — Dark Simulation</div>
+        <div class="dark-sim">
+          <iframe src="change-email.html" width="600" height="580" loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="meta">
+      <h2>Reauthentication <code>reauthentication.html</code></h2>
+      <p><strong>Subject (32 chars):</strong> VoltFlow: Your verification code · <strong>HTML:</strong> 9.57 KB · <strong>Status:</strong> Available in Supabase Auth</p>
+      <p><strong>Variables:</strong> <code>{{ .Token }}, {{ .SiteURL }}</code> · <a href="reauthentication.html">Open rendered HTML</a></p>
+    </div>
+    <div class="viewports">
+      <div>
+        <div class="vp-label">Desktop (600 px) — Light</div>
+        <iframe src="reauthentication.html" width="600" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Mobile (375 px) — Light</div>
+        <iframe src="reauthentication.html" width="375" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Desktop (600 px) — Dark Simulation</div>
+        <div class="dark-sim">
+          <iframe src="reauthentication.html" width="600" height="580" loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="meta">
+      <h2>Password Changed (Security Notification) <code>password-changed.html</code></h2>
+      <p><strong>Subject (35 chars):</strong> VoltFlow: Your password was changed · <strong>HTML:</strong> 8.73 KB · <strong>Status:</strong> Optional Supabase Security Notification</p>
+      <p><strong>Variables:</strong> <code>{{ .Email }}, {{ .SiteURL }}</code> · <a href="password-changed.html">Open rendered HTML</a></p>
+    </div>
+    <div class="viewports">
+      <div>
+        <div class="vp-label">Desktop (600 px) — Light</div>
+        <iframe src="password-changed.html" width="600" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Mobile (375 px) — Light</div>
+        <iframe src="password-changed.html" width="375" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Desktop (600 px) — Dark Simulation</div>
+        <div class="dark-sim">
+          <iframe src="password-changed.html" width="600" height="580" loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="meta">
+      <h2>Email Address Changed (Security Notification) <code>email-changed.html</code></h2>
+      <p><strong>Subject (40 chars):</strong> VoltFlow: Your email address was changed · <strong>HTML:</strong> 8.76 KB · <strong>Status:</strong> Optional Supabase Security Notification</p>
+      <p><strong>Variables:</strong> <code>{{ .OldEmail }}, {{ .NewEmail }}, {{ .SiteURL }}</code> · <a href="email-changed.html">Open rendered HTML</a></p>
+    </div>
+    <div class="viewports">
+      <div>
+        <div class="vp-label">Desktop (600 px) — Light</div>
+        <iframe src="email-changed.html" width="600" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Mobile (375 px) — Light</div>
+        <iframe src="email-changed.html" width="375" height="580" loading="lazy"></iframe>
+      </div>
+      <div>
+        <div class="vp-label">Desktop (600 px) — Dark Simulation</div>
+        <div class="dark-sim">
+          <iframe src="email-changed.html" width="600" height="580" loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

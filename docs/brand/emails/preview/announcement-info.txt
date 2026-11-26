@@ -1,0 +1,13 @@
+VoltFlow Announcement
+Subject: Scheduled Sunday Maintenance
+Sent at: 26 Nov 2026, 14:45:00 GMT+5:30
+
+We will perform a 15-minute database maintenance window on Sunday at 02:00 IST.
+
+Local ESP32 relay trip protection continues operating normally during maintenance.
+
+Open VoltFlow:
+https://voltflow.isharaka.tech/
+
+Why you received this: System announcements are enabled for your account.
+Manage notifications: https://voltflow.isharaka.tech/settings/notifications

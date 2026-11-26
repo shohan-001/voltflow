@@ -1,0 +1,10 @@
+VoltFlow — Membership Approved
+
+Your request to join "Bench Smart Socket #1" has been approved by the outlet owner.
+
+What to do next:
+Open the dashboard to view live 230 V / 50 Hz telemetry and historical energy usage:
+https://voltflow.isharaka.tech/
+
+Why you received this: Your membership status changed for Bench Smart Socket #1.
+Manage notifications: https://voltflow.isharaka.tech/settings/notifications

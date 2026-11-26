@@ -17,6 +17,8 @@
     "check:env": "tsx scripts/check-env-match.ts",
     "sim": "tsx scripts/simulator.ts",
     "sim:live": "tsx scripts/sim-live.ts",
+    "email:preview": "tsx scripts/email-preview.ts",
+    "email:send-test": "tsx scripts/email-send-test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

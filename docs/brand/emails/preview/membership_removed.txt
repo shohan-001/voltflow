@@ -1,0 +1,10 @@
+VoltFlow — Access Removed
+
+Your membership access to "High Voltage Lab #2" has been removed by the outlet owner.
+
+What to do next:
+View your remaining outlets on the Devices page:
+https://voltflow.isharaka.tech/devices
+
+Why you received this: Your membership for High Voltage Lab #2 was changed.
+Manage notifications: https://voltflow.isharaka.tech/settings/notifications

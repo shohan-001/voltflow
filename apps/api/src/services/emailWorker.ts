@@ -231,7 +231,7 @@ export class EmailWorker {
     }
 
     // 5. Render Template Content
-    const content = this.renderContent(row.kind, row.payload);
+    const content = this.renderContent(row.kind, row.payload, row.created_at);
     if (!content) {
       await this.markFailed(row.id, 'UNKNOWN_TEMPLATE_KIND', row.attempts + 1);
       return false;
@@ -244,8 +244,11 @@ export class EmailWorker {
       await this.markSent(row.id);
       this.totalDailySent++;
       this.userDailySent.set(userId, userCount + 1);
+      this.logger?.info({ kind: row.kind, result: 'sent' }, 'Email delivered');
       return true;
     }
+
+    this.logger?.warn({ kind: row.kind, result: result.errorCode || 'failed' }, 'Email delivery attempt failed');
 
     // 7. Handle Failure / Retry
     const nextAttempts = (row.attempts || 0) + 1;
@@ -332,7 +335,7 @@ export class EmailWorker {
   /**
    * Renders the email content for a given kind and payload.
    */
-  private renderContent(kind: string, p: Record<string, any>): EmailContent | null {
+  private renderContent(kind: string, p: Record<string, any>, createdAt?: string): EmailContent | null {
     switch (kind) {
       case 'join_request_owner':
         return renderJoinRequestDigest({
@@ -361,12 +364,17 @@ export class EmailWorker {
           kindTitle: (p.kind || 'Excursion').replace(/_/g, ' '),
           severity: p.severity || 'warning',
           message: p.message || 'Statutory excursion detected',
-          startedAt: p.startedAt || new Date().toISOString(),
+          startedAt: p.startedAt || createdAt || new Date().toISOString(),
+          valueWithUnit: p.valueWithUnit,
+          thresholdWithUnit: p.thresholdWithUnit,
+          timeZone: p.timeZone,
           appBaseUrl: this.appBaseUrl,
         });
       case 'device_offline':
         return renderDeviceOffline({
           deviceName: p.deviceName || p.deviceId,
+          detectedAt: p.detectedAt || createdAt,
+          timeZone: p.timeZone,
           appBaseUrl: this.appBaseUrl,
         });
       case 'announcement':
@@ -374,6 +382,8 @@ export class EmailWorker {
           subject: p.subject || 'Announcement',
           body: p.body || '',
           important: p.important === true,
+          sentAt: p.sentAt || createdAt,
+          timeZone: p.timeZone,
           appBaseUrl: this.appBaseUrl,
         });
       default:
@@ -406,6 +416,7 @@ export class EmailWorker {
           subject: content.subject,
           text: content.text,
           html: content.html,
+          ...(content.headers ? { headers: content.headers } : {}),
         }),
         signal: AbortSignal.timeout(10000), // 10 s timeout
       });
