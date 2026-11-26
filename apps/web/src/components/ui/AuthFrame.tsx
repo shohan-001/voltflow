@@ -1,14 +1,12 @@
 import React from 'react';
-import { Zap } from 'lucide-react';
+import { Logo } from '../brand/Logo';
 
 export function AuthFrame({ title, description, children }: { title: string; description: string; children: React.ReactNode; }) {
   return <div className="flex min-h-dvh flex-col">
 
     <header className="vf-glass mx-auto mt-4 flex min-h-16 w-[calc(100%-2rem)] max-w-6xl items-center gap-3 px-6">
 
-      <Zap aria-hidden="true" className="h-5 w-5 text-accent-foreground" />
-
-      <span className="vf-wordmark">VoltFlow</span>
+      <Logo variant="horizontal" size={26} />
 
       <span className="border-l border-border pl-3 text-xs text-muted-foreground">Energy monitor</span>
 

@@ -26,6 +26,7 @@ export default defineConfig(({ mode, command }) => {
       'VITE_SUPABASE_ANON_KEY',
       'VITE_API_URL',
       'VITE_WS_URL',
+      'VITE_SITE_URL',
     ];
     const missing = requiredEnv.filter((key) => !env[key] || env[key].trim() === '');
     if (missing.length > 0) {
@@ -45,11 +46,25 @@ export default defineConfig(({ mode, command }) => {
         `Production build failed: VITE_WS_URL must start with "wss://" in production mode (got "${env.VITE_WS_URL}"). Localhost exceptions are only allowed outside production mode.`
       );
     }
+
+    if (!env.VITE_SITE_URL.startsWith('https://')) {
+      throw new Error(
+        `Production build failed: VITE_SITE_URL must start with "https://" in production mode (got "${env.VITE_SITE_URL}").`
+      );
+    }
   }
+
+  const siteUrl = (env.VITE_SITE_URL || 'http://localhost:5173').replace(/\/+$/, '');
 
   return {
     plugins: [
       react(),
+      {
+        name: 'inject-site-url-meta',
+        transformIndexHtml(html) {
+          return html.replace(/%VITE_SITE_URL%/g, siteUrl);
+        },
+      },
       {
         name: 'exclude-msw-in-production',
         closeBundle() {

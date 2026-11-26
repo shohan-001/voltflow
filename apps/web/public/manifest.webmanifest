@@ -1,0 +1,27 @@
+{
+  "name": "VoltFlow",
+  "short_name": "VoltFlow",
+  "description": "Know what every outlet uses — smart energy meter monitoring and remote switching.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#191C1E",
+  "background_color": "#191C1E",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

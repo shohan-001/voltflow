@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom';
 import { Activity, Bell, ChevronDown, LogOut, Menu, Moon, Sun, User } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { LiveIndicator } from '../ui/LiveIndicator';
+import { Logo } from '../brand/Logo';
 import { Popover } from '../ui/Popover';
 import { StatusChip } from '../ui/StatusChip';
 
@@ -71,7 +72,7 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
     <header className="relative shrink-0">
       <div className="flex min-h-16 flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
         <Button type="button" variant="ghost" size="icon" onClick={onToggleMobileNav} aria-label="Open navigation" className="md:hidden"><Menu aria-hidden="true" className="h-5 w-5" /></Button>
-        <span className="vf-wordmark min-w-0 flex-1 truncate md:hidden">VoltFlow</span>
+        <div className="min-w-0 flex-1 md:hidden"><Logo variant="horizontal" size={22} /></div>
         <div className="order-last w-full min-w-0 md:order-none md:w-auto md:max-w-md md:flex-1"><DeviceSwitcher /></div>
         <div className="ml-auto flex shrink-0 items-center gap-1 lg:gap-2">
           <StatusChip tone="neutral" className="hidden lg:inline-flex" title="State reported by the device">{relayLabel}</StatusChip>
