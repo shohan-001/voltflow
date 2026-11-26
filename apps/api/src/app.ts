@@ -16,6 +16,7 @@ import { authRoutes } from './routes/auth';
 import { deviceRoutes } from './routes/devices';
 import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
+import { webhookRoutes } from './routes/webhooks';
 import { EmailService } from './services/emailService';
 import { EmailWorker } from './services/emailWorker';
 import { AppError, formatError } from './utils/errors';
@@ -37,6 +38,7 @@ export interface BuildAppOptions {
   alertEngine?: AlertEngine;
   emailService?: EmailService;
   emailWorker?: EmailWorker;
+  fetchFn?: typeof fetch;
   fastifyOptions?: FastifyServerOptions;
   loggerDestination?: any;
 }
@@ -67,6 +69,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     APP_BASE_URL: 'http://localhost:5173',
     EMAIL_DAILY_CAP: 80,
     EMAIL_PER_USER_DAILY_CAP: 10,
+    SUPABASE_SEND_EMAIL_HOOK_SECRET: undefined,
     corsOriginsList: ['http://localhost:5173'],
   };
 
@@ -508,6 +511,14 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(meRoutes, {
     supabase,
     authenticate,
+  });
+  await app.register(webhookRoutes, {
+    supabaseUrl: env.SUPABASE_URL,
+    appBaseUrl: env.APP_BASE_URL,
+    resendApiKey: env.RESEND_API_KEY,
+    emailFrom: env.EMAIL_FROM,
+    sendEmailHookSecret: env.SUPABASE_SEND_EMAIL_HOOK_SECRET,
+    fetchFn: options.fetchFn,
   });
 
   return app;

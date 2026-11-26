@@ -9,6 +9,7 @@ import {
   renderMembershipRemoved,
   EmailContent,
 } from './emailTemplates';
+import { sendViaResend as sendEmailViaResend } from './resendClient';
 
 export interface EmailWorkerOptions {
   supabase: VoltFlowSupabaseClient;
@@ -399,44 +400,13 @@ export class EmailWorker {
     toEmail: string,
     content: EmailContent
   ): Promise<{ success: boolean; permanent?: boolean; errorCode?: string }> {
-    if (!this.resendApiKey) {
-      return { success: false, permanent: true, errorCode: 'MISSING_API_KEY' };
-    }
-
-    try {
-      const response = await this.fetchFn('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${this.resendApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: this.emailFrom,
-          to: [toEmail],
-          subject: content.subject,
-          text: content.text,
-          html: content.html,
-          ...(content.headers ? { headers: content.headers } : {}),
-        }),
-        signal: AbortSignal.timeout(10000), // 10 s timeout
-      });
-
-      if (response.ok) {
-        return { success: true };
-      }
-
-      const status = response.status;
-      // 4xx errors other than 429 are permanent client errors (e.g. invalid sender, domain not verified)
-      const permanent = status >= 400 && status < 500 && status !== 429;
-      return { success: false, permanent, errorCode: `HTTP_${status}` };
-    } catch (err: any) {
-      const isTimeout = err?.name === 'TimeoutError' || err?.message?.includes('timeout');
-      return {
-        success: false,
-        permanent: false,
-        errorCode: isTimeout ? 'TIMEOUT' : 'NETWORK_ERROR',
-      };
-    }
+    return sendEmailViaResend({
+      apiKey: this.resendApiKey,
+      from: this.emailFrom,
+      to: toEmail,
+      content,
+      fetchFn: this.fetchFn,
+    });
   }
 
   private async markSent(id: string): Promise<void> {

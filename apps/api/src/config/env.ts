@@ -53,6 +53,7 @@ export const EnvSchema = z.object({
   EMAIL_DAILY_CAP: z.coerce.number().int().min(1).default(80),
   EMAIL_PER_USER_DAILY_CAP: z.coerce.number().int().min(1).default(10),
   EMAIL_TEST_ALLOWLIST: z.string().optional(),
+  SUPABASE_SEND_EMAIL_HOOK_SECRET: z.string().optional(),
 });
 
 export type EnvConfig = Omit<
