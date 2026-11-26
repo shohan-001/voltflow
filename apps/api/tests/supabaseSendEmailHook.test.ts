@@ -388,5 +388,57 @@ describe('Supabase Send Email Hook & Standard Webhooks Verification', () => {
       });
       expect(regRes.statusCode).toBe(400);
     });
+
+    it('accepts realistic GoTrue recovery payloads containing empty strings and nulls for optional fields', async () => {
+      const resendCalls: any[] = [];
+      const mockFetch = vi.fn(async (_url: any, init: any) => {
+        resendCalls.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => ({ id: 'ok' }) } as any;
+      });
+
+      app = await buildApp({
+        env: baseEnv,
+        supabaseClient: createMockSupabaseClient(),
+        fetchFn: mockFetch as any,
+        fastifyOptions: { logger: false },
+      });
+
+      const gotrueLikePayload = buildSignedRequest({
+        user: {
+          id: '5408ac10-5259-4627-806a-c5a60e52015b',
+          aud: 'authenticated',
+          role: 'authenticated',
+          email: 'real-user@gmail.com',
+          new_email: '',
+          email_new: '',
+          phone: '',
+          app_metadata: { provider: 'email', providers: ['email'] },
+          user_metadata: { full_name: 'Real User' },
+          identities: [],
+          created_at: '2026-11-01T00:00:00Z',
+        },
+        email_data: {
+          token: '482910',
+          token_hash: 'gotrue_real_hash_xyz',
+          redirect_to: 'https://voltflow.isharaka.tech/reset-password',
+          email_action_type: 'recovery',
+          site_url: 'https://voltflow.isharaka.tech',
+          token_new: '',
+          token_hash_new: '',
+          old_email: null,
+        },
+      });
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/webhooks/supabase/send-email',
+        headers: gotrueLikePayload.headers,
+        payload: gotrueLikePayload.rawBody,
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(resendCalls).toHaveLength(1);
+      expect(resendCalls[0].html).toContain('token_hash=gotrue_real_hash_xyz&amp;type=recovery');
+    });
   });
 });

@@ -138,6 +138,12 @@ function renderBaseLayout(opts: LayoutOptions): string {
 
   let badgeHtml = '';
   if (opts.badgeLabel) {
+    const badgeToneClass =
+      opts.badgeTone === 'critical'
+        ? 'vf-badge-critical'
+        : opts.badgeTone === 'warning'
+          ? 'vf-badge-warning'
+          : 'vf-badge-neutral';
     const badgeStyles =
       opts.badgeTone === 'critical'
         ? 'background-color:#FBEAE8;color:#9E3636;border:1px solid #E5B4AE;'
@@ -147,7 +153,7 @@ function renderBaseLayout(opts: LayoutOptions): string {
     badgeHtml = `
       <tr>
         <td style="padding:0 0 12px 0;">
-          <span class="vf-badge" style="display:inline-block;padding:4px 10px;border-radius:9999px;font-family:${FONT_STACK};font-size:12px;font-weight:700;letter-spacing:0.04em;line-height:16px;${badgeStyles}">${escapeHtml(opts.badgeLabel)}</span>
+          <span class="vf-badge ${badgeToneClass}" style="display:inline-block;padding:4px 10px;border-radius:9999px;font-family:${FONT_STACK};font-size:12px;font-weight:700;letter-spacing:0.04em;line-height:16px;${badgeStyles}">${escapeHtml(opts.badgeLabel)}</span>
         </td>
       </tr>`;
   }
@@ -175,6 +181,9 @@ function renderBaseLayout(opts: LayoutOptions): string {
       .vf-link { color: #F1F1E9 !important; }
       .vf-callout { background-color: #191C1E !important; border-color: #414745 !important; }
       .vf-divider { border-color: #414745 !important; }
+      .vf-badge-neutral { background-color: #2E231D !important; border-color: #6B3C26 !important; color: #FF9F70 !important; }
+      .vf-badge-warning { background-color: #2E2719 !important; border-color: #6E5825 !important; color: #FFD166 !important; }
+      .vf-badge-critical { background-color: #321C1C !important; border-color: #7A3030 !important; color: #FF8A8A !important; }
     }
   </style>
 </head>
@@ -183,7 +192,7 @@ function renderBaseLayout(opts: LayoutOptions): string {
   <table role="presentation" class="vf-outer" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F2F2EE" style="width:100%;background-color:#F2F2EE;">
     <tr>
       <td align="center" style="padding:24px 12px;">
-        <table role="presentation" class="vf-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FDFDFB" style="width:100%;max-width:600px;background-color:#FDFDFB;border:1px solid #D8DCD5;border-radius:16px;">
+        <table role="presentation" class="vf-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FDFDFB" style="width:100%;max-width:600px;table-layout:fixed;background-color:#FDFDFB;border:1px solid #D8DCD5;border-radius:16px;">
           <tr>
             <td style="padding:28px 28px 20px 28px;border-bottom:1px solid #D8DCD5;" class="vf-divider">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -702,12 +711,12 @@ function renderFallbackLinkBox(label: string, url: string): string {
   return `
                 <tr>
                   <td style="padding-top:16px;">
-                    <table role="presentation" class="vf-callout" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F2F2EE;border:1px solid #D8DCD5;border-radius:10px;">
+                    <table role="presentation" class="vf-callout" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;background-color:#F2F2EE;border:1px solid #D8DCD5;border-radius:10px;">
                       <tr>
                         <td style="padding:12px 14px;font-family:${FONT_STACK};font-size:13px;line-height:20px;">
                           <p class="vf-muted" style="margin:0 0 4px 0;color:#555B58;">${escapeHtml(label)}</p>
-                          <p style="margin:0;word-break:break-all;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;font-size:12px;line-height:18px;">
-                            <a href="${safeUrl}" class="vf-link" style="color:#B94620;text-decoration:underline;">${safeUrl}</a>
+                          <p style="margin:0;overflow-wrap:anywhere;word-wrap:break-word;word-break:break-all;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;font-size:12px;line-height:18px;">
+                            <a href="${safeUrl}" class="vf-link" style="color:#B94620;text-decoration:underline;overflow-wrap:anywhere;word-break:break-all;">${safeUrl}</a>
                           </p>
                         </td>
                       </tr>

@@ -48,7 +48,7 @@ export const EnvSchema = z.object({
     return false;
   }, z.boolean()).default(false),
   RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().default('VoltFlow <no-reply@voltflow.isharaka.tech>'),
+  EMAIL_FROM: z.string().default('VoltFlow <no-reply@mail.isharaka.tech>'),
   APP_BASE_URL: z.string().url().default('http://localhost:5173'),
   EMAIL_DAILY_CAP: z.coerce.number().int().min(1).default(80),
   EMAIL_PER_USER_DAILY_CAP: z.coerce.number().int().min(1).default(10),
