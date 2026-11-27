@@ -356,4 +356,53 @@ describe('VoltFlowWsClient', () => {
 
     client.disconnect();
   });
+
+  it('handles device_status with either isOnline or online field and recovers on telemetry', async () => {
+    const onDeviceStatus = vi.fn();
+    const client = new VoltFlowWsClient({
+      url: 'ws://localhost:4000/api/v1/ws',
+      getToken: () => 'token',
+      onDeviceStatus,
+      WebSocketClass: MockWebSocket as any,
+    });
+
+    await client.connect();
+    const ws = MockWebSocket.instances[0];
+    ws.simulateOpen();
+    ws.simulateMessage({ type: 'auth_ack', userId: 'user-1' });
+    client.subscribe('e83dc1941aa4');
+
+    // Legacy server shape using `online: true` must not falsely flip offline
+    ws.simulateMessage({
+      type: 'device_status',
+      deviceId: 'e83dc1941aa4',
+      online: true,
+      serverTime: '2026-11-27T09:10:00.000Z',
+    });
+    expect(client.isDeviceOnline('e83dc1941aa4')).toBe(true);
+    expect(onDeviceStatus).toHaveBeenLastCalledWith('e83dc1941aa4', true, '2026-11-27T09:10:00.000Z');
+
+    // Spec shape `isOnline: false` marks offline
+    ws.simulateMessage({
+      type: 'device_status',
+      deviceId: 'e83dc1941aa4',
+      isOnline: false,
+      timestamp: '2026-11-27T09:10:05.000Z',
+    });
+    expect(client.isDeviceOnline('e83dc1941aa4')).toBe(false);
+    expect(client.status).toBe('DEVICE_OFFLINE');
+
+    // Spec shape `isOnline: true` recovers, and telemetry also restores online
+    ws.simulateMessage({
+      type: 'telemetry',
+      deviceId: 'e83dc1941aa4',
+      serverTime: '2026-11-27T09:10:07.000Z',
+      telemetry: { vRms: 230, iRms: 0.03, activePowerW: 0.7, relayState: 'OFF' },
+    });
+    expect(client.isDeviceOnline('e83dc1941aa4')).toBe(true);
+    expect(client.status).toBe('LIVE');
+    expect(onDeviceStatus).toHaveBeenLastCalledWith('e83dc1941aa4', true, '2026-11-27T09:10:07.000Z');
+
+    client.disconnect();
+  });
 });

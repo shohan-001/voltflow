@@ -12,12 +12,12 @@ export function formatRelayError(err: unknown): string {
 
   // 409 COMMAND_IN_FLIGHT
   if (code === 'COMMAND_IN_FLIGHT' || (status === 409 && /in flight/i.test(String((err as any)?.message)))) {
-    return 'A relay command is already in flight, please wait';
+    return 'A switch command is already in flight, please wait';
   }
 
   // 429
   if (status === 429 || code === 'TOO_MANY_REQUESTS') {
-    return 'Too many relay commands for this device. Please wait 1 minute.';
+    return 'Too many switch commands for this device. Please wait 1 minute.';
   }
 
   // 504 DEVICE_NO_CONFIRMATION ("No confirmation from the device: the outlet state is unknown, check the live state")
@@ -37,7 +37,7 @@ export function formatRelayError(err: unknown): string {
 
   // 403
   if (status === 403 || code === 'FORBIDDEN') {
-    return 'You do not have permission to control this relay';
+    return 'You do not have permission to control this switch';
   }
 
   // Network failure
@@ -48,7 +48,7 @@ export function formatRelayError(err: unknown): string {
     return 'Network connection failure. Please check your connection and try again.';
   }
 
-  return (err as any)?.message || 'Failed to actuate relay. Please try again.';
+  return (err as any)?.message || 'Failed to actuate switch. Please try again.';
 }
 
 export function formatMemberError(err: unknown): string {

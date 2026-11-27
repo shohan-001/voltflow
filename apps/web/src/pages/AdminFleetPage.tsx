@@ -234,7 +234,7 @@ export function AdminFleetPage() {
                 <th className="py-3 px-4">Owner</th>
                 <th className="py-3 px-4">Approved Members</th>
                 <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Relay</th>
+                <th className="py-3 px-4">Switch</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>

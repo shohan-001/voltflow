@@ -193,4 +193,45 @@ describe('WebSocketContext device selection lifecycle', () => {
     expect(screen.getByTestId('device')).toHaveTextContent('aabbccddeeff');
     expect(screen.getByTestId('voltage')).toHaveTextContent('228.5');
   });
+
+  it('clears DEVICE_OFFLINE state when telemetry resumes after offline status', () => {
+    deviceState.activeDeviceId = 'e83dc1941aa4';
+    deviceState.hasApprovedDevice = true;
+
+    render(
+      <WebSocketProvider>
+        <Probe />
+      </WebSocketProvider>
+    );
+
+    const client = clientInstances[0];
+    act(() => {
+      client.options.onDeviceStatus('e83dc1941aa4', false, new Date().toISOString());
+    });
+    expect(screen.getByTestId('online')).toHaveTextContent('false');
+
+    act(() => {
+      client.options.onTelemetry(
+        'e83dc1941aa4',
+        {
+          deviceId: 'e83dc1941aa4',
+          timestamp: new Date().toISOString(),
+          seq: 10,
+          vRms: 229.1,
+          iRms: 0.03,
+          frequencyHz: 50.0,
+          activePowerW: 0.7,
+          apparentPowerVa: 7.0,
+          reactivePowerVar: 7.0,
+          powerFactor: 0.1,
+          activeEnergyKwh: 0.001,
+          reactiveEnergyKvarh: 0.002,
+          relayState: 'OFF',
+          gridStatus: 'NORMAL',
+        },
+        new Date().toISOString()
+      );
+    });
+    expect(screen.getByTestId('online')).toHaveTextContent('true');
+  });
 });

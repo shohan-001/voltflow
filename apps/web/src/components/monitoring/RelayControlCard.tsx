@@ -86,13 +86,13 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
   // Determine why control is disabled to explain cleanly to user
   let disabledReason = '';
   if (!isApproved) {
-    disabledReason = 'Approved membership required to actuate relay';
+    disabledReason = 'Approved membership required to actuate switch';
   } else if (isOffline) {
     disabledReason = 'The meter is currently offline';
   } else if (hasNoData) {
     disabledReason = 'Awaiting live telemetry stream';
   } else if (isPending) {
-    disabledReason = 'A relay command is currently in flight';
+    disabledReason = 'A switch command is currently in flight';
   }
 
   return <>
@@ -101,7 +101,7 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
 
       <div className="space-y-5">
         <div>
-          <h2 className="text-headline-md">Outlet relay</h2>
+          <h2 className="text-headline-md">Outlet switch</h2>
           <p className="mt-1 text-xs text-muted-foreground">State reported by the device</p>
         </div>
 
@@ -116,7 +116,7 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
             type="button"
             role="switch"
             aria-checked={currentDisplayState === 'ON'}
-            aria-label="Outlet relay"
+            aria-label="Outlet switch"
             aria-describedby="relay-control-reason"
             disabled={isControlDisabled}
             onClick={() => handleRequestToggle(currentDisplayState === 'ON' ? 'OFF' : 'ON')}
@@ -133,10 +133,10 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
 
         </div>
 
-        <p id="relay-control-reason" className="text-sm leading-relaxed text-muted-foreground">{disabledReason ? 'Control unavailable: ' + disabledReason : 'Changing the relay requires confirmation. The switch updates only after the device reports its state.'}</p>
+        <p id="relay-control-reason" className="text-sm leading-relaxed text-muted-foreground">{disabledReason ? 'Control unavailable: ' + disabledReason : 'Changing the switch requires confirmation. The switch updates only after the device reports its state.'}</p>
 
         <div aria-live="polite" aria-atomic="true">{isPending && <p className="text-sm text-muted-foreground">Waiting for device confirmation…</p>}{latencyNotice && <Banner tone="success">
-          <p>Relay actuation confirmed by device:
+          <p>Switch actuation confirmed by device:
             <span className="tabular-nums">{latencyNotice}</span>
           </p>
           <Button variant="ghost" onClick={() => setLatencyNotice(null)}>Dismiss</Button>

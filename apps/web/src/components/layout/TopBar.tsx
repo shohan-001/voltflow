@@ -39,7 +39,7 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
   // not leak through while the existing stream resets after a selection change.
   const previousDeviceFrame = reading && reading.deviceId.toLowerCase() !== activeDeviceId.toLowerCase();
   const reportedRelayState = activeDevice ? (previousDeviceFrame ? activeDevice.relayState : relayState ?? activeDevice.relayState) : null;
-  const relayLabel = reportedRelayState === 'ON' ? 'Relay On' : reportedRelayState === 'OFF' ? 'Relay Off' : 'Relay no data';
+  const relayLabel = reportedRelayState === 'ON' ? 'Switch On' : reportedRelayState === 'OFF' ? 'Switch Off' : 'Switch no data';
   const displayName = (user?.user_metadata as any)?.full_name || (user?.user_metadata as any)?.fullName || user?.email?.split('@')[0] || 'User';
 
   const displayedAlerts = activeAlerts.map((alert) => ({

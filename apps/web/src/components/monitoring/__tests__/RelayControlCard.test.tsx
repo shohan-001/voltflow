@@ -89,7 +89,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
   it('displays the live relay state strictly from socket/telemetry frames (On)', () => {
     renderComponent();
     expect(screen.getByText('On')).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Outlet relay' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Outlet switch' })).toBeInTheDocument();
   });
 
   it('disables control when device is offline', () => {
@@ -100,7 +100,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     });
 
     renderComponent();
-    const btn = screen.getByRole('switch', { name: 'Outlet relay' });
+    const btn = screen.getByRole('switch', { name: 'Outlet switch' });
     expect(btn).toBeDisabled();
     expect(screen.getByText(/Control unavailable: The meter is currently offline/i)).toBeInTheDocument();
   });
@@ -113,7 +113,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     });
 
     renderComponent();
-    const btn = screen.getByRole('switch', { name: 'Outlet relay' });
+    const btn = screen.getByRole('switch', { name: 'Outlet switch' });
     expect(btn).toBeDisabled();
     expect(screen.getByText(/Control unavailable: Awaiting live telemetry stream/i)).toBeInTheDocument();
   });
@@ -136,14 +136,14 @@ describe('RelayControlCard & Safety Confirmation', () => {
     });
 
     renderComponent();
-    const btn = screen.getByRole('switch', { name: 'Outlet relay' });
+    const btn = screen.getByRole('switch', { name: 'Outlet switch' });
     expect(btn).toBeDisabled();
     expect(screen.getByText(/Approved membership required/i)).toBeInTheDocument();
   });
 
   it('opens confirmation modal when clicking Switch OFF with exact warning and default focus on Cancel', async () => {
     renderComponent();
-    const switchOffBtn = screen.getByRole('switch', { name: 'Outlet relay' });
+    const switchOffBtn = screen.getByRole('switch', { name: 'Outlet switch' });
     fireEvent.click(switchOffBtn);
 
     expect(screen.getByText('Switch outlet off')).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     renderComponent();
     expect(screen.getByText('Off')).toBeInTheDocument();
 
-    const switchOnBtn = screen.getByRole('switch', { name: 'Outlet relay' });
+    const switchOnBtn = screen.getByRole('switch', { name: 'Outlet switch' });
     fireEvent.click(switchOnBtn);
 
     expect(screen.getByText('Switch outlet on')).toBeInTheDocument();
@@ -190,13 +190,13 @@ describe('RelayControlCard & Safety Confirmation', () => {
     });
 
     renderComponent();
-    fireEvent.click(screen.getByRole('switch', { name: 'Outlet relay' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Outlet switch' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm switch off' }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Relay actuation confirmed by device:/i)).toBeInTheDocument();
+      expect(screen.getByText(/Switch actuation confirmed by device:/i)).toBeInTheDocument();
       expect(screen.getByText(/Confirmed in 384 ms/i)).toBeInTheDocument();
-      expect(screen.getByRole('switch', { name: 'Outlet relay' })).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByRole('switch', { name: 'Outlet switch' })).toHaveAttribute('aria-checked', 'true');
     });
   });
 
@@ -206,7 +206,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     mockSetRelay.mockRejectedValueOnce(err);
 
     renderComponent();
-    fireEvent.click(screen.getByRole('switch', { name: 'Outlet relay' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Outlet switch' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm switch off' }));
 
     await waitFor(() => {
@@ -222,11 +222,11 @@ describe('RelayControlCard & Safety Confirmation', () => {
     mockSetRelay.mockRejectedValueOnce(err);
 
     renderComponent();
-    fireEvent.click(screen.getByRole('switch', { name: 'Outlet relay' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Outlet switch' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm switch off' }));
 
     await waitFor(() => {
-      expect(screen.getByText('A relay command is already in flight, please wait')).toBeInTheDocument();
+      expect(screen.getByText('A switch command is already in flight, please wait')).toBeInTheDocument();
     });
   });
 
@@ -236,7 +236,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     mockSetRelay.mockRejectedValueOnce(err);
 
     renderComponent();
-    fireEvent.click(screen.getByRole('switch', { name: 'Outlet relay' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Outlet switch' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm switch off' }));
 
     await waitFor(() => {
@@ -254,7 +254,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     mockSetRelay.mockRejectedValueOnce(err);
 
     renderComponent();
-    fireEvent.click(screen.getByRole('switch', { name: 'Outlet relay' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Outlet switch' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm switch off' }));
 
     await waitFor(() => {
@@ -266,7 +266,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     mockSetRelay.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
     renderComponent();
-    fireEvent.click(screen.getByRole('switch', { name: 'Outlet relay' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Outlet switch' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm switch off' }));
 
     await waitFor(() => {
@@ -286,7 +286,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     );
 
     renderComponent();
-    const switchBtn = screen.getByRole('switch', { name: 'Outlet relay' });
+    const switchBtn = screen.getByRole('switch', { name: 'Outlet switch' });
     expect(switchBtn).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText('On')).toBeInTheDocument();
 

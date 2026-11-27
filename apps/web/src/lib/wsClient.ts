@@ -237,6 +237,12 @@ export class VoltFlowWsClient {
         const now = Date.now();
         this.lastTelemetryReceivedAt.set(devId, now);
 
+        const wasMarkedOffline = this.deviceOnlineStatus.get(devId) === false;
+        this.deviceOnlineStatus.set(devId, true);
+        if (wasMarkedOffline) {
+          this.options.onDeviceStatus?.(devId, true, serverTime);
+        }
+
         // Normalize telemetry field names (supports both PZEM & wire conventions)
         const vRms = t.vRms ?? t.voltageRms ?? t.voltage ?? 0;
         const iRms = t.iRms ?? t.currentRms ?? t.current ?? 0;
@@ -303,9 +309,18 @@ export class VoltFlowWsClient {
 
       case 'device_status': {
         const devId = (msg.deviceId || '').toLowerCase();
-        const online = Boolean(msg.isOnline);
+        const online =
+          typeof msg.isOnline === 'boolean'
+            ? msg.isOnline
+            : typeof msg.online === 'boolean'
+              ? msg.online
+              : false;
         this.deviceOnlineStatus.set(devId, online);
-        this.options.onDeviceStatus?.(devId, online, msg.timestamp || new Date().toISOString());
+        this.options.onDeviceStatus?.(
+          devId,
+          online,
+          msg.timestamp || msg.serverTime || new Date().toISOString()
+        );
         this.evaluateStatus();
         break;
       }
