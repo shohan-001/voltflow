@@ -228,3 +228,7 @@ export function useWebSocket() {
   }
   return context;
 }
+
+export function useOptionalWebSocket(): WebSocketContextValue | null {
+  return useContext(WebSocketContext) ?? null;
+}

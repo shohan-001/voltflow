@@ -486,7 +486,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/DeviceIdParam'
     get:
-      summary: Fetch the most recent 1 Hz telemetry reading from Supabase
+      summary: Fetch the most recent 1 Hz telemetry reading for an approved member
       tags: [Telemetry]
       responses:
         '200':
@@ -495,8 +495,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TelemetryReading'
+        '403':
+          description: Forbidden - Approved membership required (no device existence disclosure)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
-          $ref: '#/components/responses/NotFound'
+          description: No telemetry reading recorded for this device yet (`error.code = NO_READING`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /api/v1/devices/{deviceId}/readings/history:
     parameters:

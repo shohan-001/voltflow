@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   JoinDeviceRequestSchema,
   ListAlertsQuerySchema,
+  mapWireToMeterTelemetry,
   RelayControlRequestSchema,
   UpdateDeviceRequestSchema,
 } from '@smartmeter/shared';
@@ -918,6 +919,85 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
           resolvedAt: row.resolved_at,
         })),
       });
+    }
+  );
+
+  /**
+   * GET /api/v1/devices/:id/readings/latest
+   * Returns the latest telemetry reading for an approved member.
+   * Non-members and unknown devices receive identical 403 FORBIDDEN (no existence leak).
+   */
+  app.get(
+    '/api/v1/devices/:id/readings/latest',
+    {
+      preHandler: [authenticate],
+      config: {
+        rateLimit: {
+          max: 60,
+          timeWindow: '1 minute',
+        },
+      },
+    },
+    async (request, reply) => {
+      const parseParams = DeviceIdParamSchema.safeParse(request.params);
+      if (!parseParams.success) {
+        return reply.status(400).send(formatError('INVALID_PARAMETER', 'Invalid device ID parameter'));
+      }
+
+      const deviceId = parseParams.data.id.toLowerCase();
+      const userId = request.user!.userId;
+
+      const isApproved = await verifyApprovedMember(deviceId, userId);
+      if (!isApproved) {
+        return reply.status(403).send(
+          formatError('FORBIDDEN', 'Approved device membership required')
+        );
+      }
+
+      const inMemory = telemetryIngest?.getLatest(deviceId);
+      if (inMemory) {
+        return reply.status(200).send(inMemory);
+      }
+
+      const { data: row, error } = await supabase
+        .from('readings_raw')
+        .select('*')
+        .eq('device_id', deviceId)
+        .order('received_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        request.log.error({ err: error, deviceId }, 'Failed to fetch latest reading');
+        return reply.status(500).send(formatError('OPERATION_FAILED', 'Failed to retrieve latest reading'));
+      }
+
+      if (!row) {
+        return reply.status(404).send(
+          formatError('NO_READING', 'No telemetry reading recorded for this device yet')
+        );
+      }
+
+      const mapped = mapWireToMeterTelemetry(
+        {
+          device_id: row.device_id,
+          ts: row.device_ts ? Math.floor(new Date(row.device_ts).getTime() / 1000) : Math.floor(new Date(row.received_at).getTime() / 1000),
+          seq: Number(row.seq ?? 0),
+          voltage: Number(row.voltage),
+          current: Number(row.current),
+          frequency: Number(row.frequency),
+          active_power: Number(row.active_power),
+          apparent_power: Number(row.apparent_power),
+          reactive_power: Number(row.reactive_power),
+          power_factor: Number(row.power_factor),
+          active_energy: Number(row.active_energy),
+          reactive_energy: Number(row.reactive_energy),
+          relay: row.relay === 'OFF' ? 'OFF' : 'ON',
+        },
+        row.received_at
+      );
+
+      return reply.status(200).send(mapped);
     }
   );
 
