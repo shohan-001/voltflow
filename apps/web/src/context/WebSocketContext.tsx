@@ -3,6 +3,7 @@ import { MeterTelemetry, RelayState } from '@smartmeter/shared';
 import { useAuth } from './AuthContext';
 import { useDevice } from './DeviceContext';
 import { IS_MOCK_MODE, WS_BASE_URL } from '../lib/config';
+import { defaultRefreshSession, markSessionExpiredNotice } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { mockWsManager } from '../mocks/mockWebSocket';
 import { RollingTelemetryPoint, VoltFlowWsClient, WsConnectionStatus } from '../lib/wsClient';
@@ -151,11 +152,10 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         }
       },
       onAuthError: async () => {
-        const { data, error } = await supabase.auth.refreshSession();
-        if (error || !data.session) return null;
-        return data.session.access_token;
+        return defaultRefreshSession();
       },
       onSignOut: () => {
+        markSessionExpiredNotice();
         logout();
       },
     });
