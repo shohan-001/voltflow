@@ -47,7 +47,11 @@ export default defineConfig(function (_a) {
         }
     }
     var siteUrl = (env.VITE_SITE_URL || 'http://localhost:5173').replace(/\/+$/, '');
+    var buildCommit = (env.VITE_GIT_COMMIT || env.VERCEL_GIT_COMMIT_SHA || 'unknown').trim() || 'unknown';
     return {
+        define: {
+            'import.meta.env.VITE_GIT_COMMIT': JSON.stringify(buildCommit),
+        },
         plugins: [
             react(),
             {
