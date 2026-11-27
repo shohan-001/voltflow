@@ -36,7 +36,7 @@ All topics are namespaced under `meters/{deviceId}/` where `deviceId` is the **l
 | Topic | Direction | QoS | Retain | Payload Format | Description |
 |---|:---:|:---:|:---:|---|---|
 | `meters/{deviceId}/telemetry` | Publish | **0** | `false` | JSON (snake_case) | 1 Hz continuous electrical measurements. |
-| `meters/{deviceId}/status` | Publish | **1** | **`true`** | Raw string (`"online"` / `"offline"`) | LWT ("offline", QoS 1 retained) and Birth ("online") indicator. |
+| `meters/{deviceId}/status` | Publish | **1** | **`true`** | Raw string (`"online"` / `"offline"`) | LWT ("offline", QoS 1 retained), Birth ("online"), and 10 s periodic retained `"online"` heartbeat. |
 | `meters/{deviceId}/relay/state` | Publish | **0** | **`true`** | Raw string (`"ON"` / `"OFF"`) | Retained physical relay state (QoS 0; PubSubClient publishes QoS 0). |
 | `meters/{deviceId}/cmd/relay` | Subscribe | **1** | `false` | Raw string (`"ON"` / `"OFF"`) | Downlink relay control command from Fastify backend (device subscribes QoS 1). |
 
@@ -230,6 +230,19 @@ void connectMqtt() {
     } else {
       delay(2000);
     }
+  }
+}
+
+// Call periodically inside loop() while connected to MQTT:
+// Publishes a retained "online" heartbeat every 10 seconds so the backend
+// keeps lastSeenAt fresh even if telemetry pauses (no ACL change needed:
+// meters/<deviceId>/status is already allowed for publish).
+unsigned long lastStatusHeartbeatMs = 0;
+void maintainStatusHeartbeat() {
+  unsigned long nowMs = millis();
+  if (mqttClient.connected() && (nowMs - lastStatusHeartbeatMs >= 10000UL)) {
+    lastStatusHeartbeatMs = nowMs;
+    mqttClient.publish(topicStatus.c_str(), "online", true);
   }
 }
 ```
