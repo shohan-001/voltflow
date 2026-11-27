@@ -128,6 +128,31 @@ describe('Strict Contract & Schema Validation Suite', () => {
       const parsed = HealthCheckResponseSchema.strict().parse(JSON.parse(res.body));
       expect(parsed.status).toBe('ok');
       expect(parsed.ingestHealthy).toBe(true);
+      expect(parsed.build).toEqual({
+        commit: process.env.GIT_COMMIT?.trim() || 'unknown',
+        builtAt: process.env.BUILD_TIME?.trim() || 'unknown',
+      });
+    });
+
+    it('exposes GIT_COMMIT and BUILD_TIME env overrides when set', async () => {
+      const prevCommit = process.env.GIT_COMMIT;
+      const prevBuiltAt = process.env.BUILD_TIME;
+      process.env.GIT_COMMIT = 'deadbeef1234';
+      process.env.BUILD_TIME = '2026-11-27T17:30:00Z';
+      try {
+        const res = await app.inject({ method: 'GET', url: '/healthz' });
+        expect(res.statusCode).toBe(200);
+        const parsed = HealthCheckResponseSchema.strict().parse(JSON.parse(res.body));
+        expect(parsed.build).toEqual({
+          commit: 'deadbeef1234',
+          builtAt: '2026-11-27T17:30:00Z',
+        });
+      } finally {
+        if (prevCommit === undefined) delete process.env.GIT_COMMIT;
+        else process.env.GIT_COMMIT = prevCommit;
+        if (prevBuiltAt === undefined) delete process.env.BUILD_TIME;
+        else process.env.BUILD_TIME = prevBuiltAt;
+      }
     });
   });
 

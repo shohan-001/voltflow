@@ -243,6 +243,10 @@ export const HealthCheckResponseSchema = z.object({
     connected: z.boolean(),
     devicesSeen: z.number().int(),
   }),
+  build: z.object({
+    commit: z.string(),
+    builtAt: z.string(),
+  }),
 });
 
 export const ErrorResponseSchema = z.object({

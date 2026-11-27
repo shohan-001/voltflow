@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { Dialog } from '../ui/Dialog';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { APP_BUILD_COMMIT } from '../../lib/config';
 
 export function AppShell() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -34,6 +35,12 @@ export function AppShell() {
         <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 print:h-auto print:overflow-visible print:p-0">
           <div className="vf-page-stage mx-auto w-full max-w-canvas">
             <ErrorBoundary><Outlet /></ErrorBoundary>
+            <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-4 text-xs text-muted-foreground print:hidden">
+              <span>VoltFlow Smart Outlet Telemetry</span>
+              <span title={APP_BUILD_COMMIT} className="font-mono tabular-nums">
+                Build {APP_BUILD_COMMIT === 'unknown' ? 'unknown' : APP_BUILD_COMMIT.slice(0, 7)}
+              </span>
+            </footer>
           </div>
         </main>
       </div>

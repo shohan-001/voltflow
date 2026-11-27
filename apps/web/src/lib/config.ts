@@ -33,3 +33,6 @@ export const API_BASE_URL: string = IS_MOCK_MODE
 export const WS_BASE_URL: string = IS_MOCK_MODE
   ? ''
   : (import.meta.env.VITE_WS_URL || (import.meta.env.DEV ? 'ws://localhost:4000/api/v1/ws' : ''));
+
+export const APP_BUILD_COMMIT: string =
+  (import.meta.env.VITE_GIT_COMMIT || 'unknown').trim() || 'unknown';

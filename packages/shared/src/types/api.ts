@@ -235,6 +235,10 @@ export interface HealthCheckResponse {
     connected: boolean;
     devicesSeen: number;
   };
+  build: {
+    commit: string;
+    builtAt: string;
+  };
 }
 
 export interface RelayCommandAuditItem {

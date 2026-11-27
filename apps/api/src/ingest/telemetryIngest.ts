@@ -41,12 +41,19 @@ interface DeviceRuntimeState {
   lastDbTouchAt: number;
 }
 
+export type ConnectivityTransitionReason =
+  | 'telemetry'
+  | 'status_online'
+  | 'last_will_or_status_offline'
+  | 'stale_timeout';
+
 export interface TelemetryIngestOptions {
   supabase: VoltFlowSupabaseClient;
   logger?: any;
   dbFlushIntervalMs?: number;
   staleCheckIntervalMs?: number;
   staleTimeoutMs?: number;
+  transitionLogCooldownMs?: number;
   now?: () => number;
   alertEngine?: AlertEngine;
 }
@@ -61,6 +68,7 @@ export class TelemetryIngestService {
   private readonly dbFlushIntervalMs: number;
   private readonly staleCheckIntervalMs: number;
   private readonly staleTimeoutMs: number;
+  private readonly transitionLogCooldownMs: number;
   private readonly now: () => number;
 
   private deviceCache: DeviceExistenceCache;
@@ -88,6 +96,8 @@ export class TelemetryIngestService {
   private droppedRetryCount = 0;
   private lastHandlerErrorLoggedAt = 0;
   private lastSchemaErrorLoggedAt = 0;
+  private lastTransitionLogAt = new Map<string, number>();
+  private suppressedTransitionLogs = new Map<string, number>();
   private ingestHealthy = true;
 
   constructor(options: TelemetryIngestOptions) {
@@ -95,7 +105,8 @@ export class TelemetryIngestService {
     this.logger = options.logger;
     this.dbFlushIntervalMs = options.dbFlushIntervalMs ?? 5000;
     this.staleCheckIntervalMs = options.staleCheckIntervalMs ?? 2500;
-    this.staleTimeoutMs = options.staleTimeoutMs ?? 15000;
+    this.staleTimeoutMs = options.staleTimeoutMs ?? 20000;
+    this.transitionLogCooldownMs = options.transitionLogCooldownMs ?? 5000;
     this.now = options.now ?? Date.now;
 
     this.deviceCache = new DeviceExistenceCache(this.supabase);
@@ -334,7 +345,7 @@ export class TelemetryIngestService {
     });
 
     if (wasOffline) {
-      this.emitStatus(normalizedId, true);
+      this.emitStatus(normalizedId, true, 'telemetry');
     }
 
     // Refresh DB last_seen_at & online status at most every 30s or on offline->online transition
@@ -434,7 +445,11 @@ export class TelemetryIngestService {
     });
 
     if (stateChanged) {
-      this.emitStatus(normalizedId, isOnline);
+      this.emitStatus(
+        normalizedId,
+        isOnline,
+        isOnline ? 'status_online' : 'last_will_or_status_offline'
+      );
     }
 
     const lastTouch = existingState?.lastDbTouchAt || 0;
@@ -538,7 +553,7 @@ export class TelemetryIngestService {
         if (elapsed > this.staleTimeoutMs) {
           // Transition in-memory to offline
           state.online = false;
-          this.emitStatus(deviceId, false);
+          this.emitStatus(deviceId, false, 'stale_timeout');
 
           // Write to DB ONLY on the transition
           const p = Promise.resolve(
@@ -821,7 +836,33 @@ export class TelemetryIngestService {
     }
   }
 
-  private emitStatus(deviceId: string, online: boolean): void {
+  private emitStatus(
+    deviceId: string,
+    online: boolean,
+    reason: ConnectivityTransitionReason
+  ): void {
+    const nowMs = this.now();
+    const lastLoggedAt = this.lastTransitionLogAt.get(deviceId);
+    if (lastLoggedAt === undefined || nowMs - lastLoggedAt >= this.transitionLogCooldownMs) {
+      const suppressedCount = this.suppressedTransitionLogs.get(deviceId) ?? 0;
+      this.lastTransitionLogAt.set(deviceId, nowMs);
+      this.suppressedTransitionLogs.set(deviceId, 0);
+      this.logger?.info(
+        {
+          deviceId,
+          online,
+          reason,
+          ...(suppressedCount > 0 ? { suppressedCount } : {}),
+        },
+        `Device transitioned ${online ? 'online' : 'offline'} (${reason})`
+      );
+    } else {
+      this.suppressedTransitionLogs.set(
+        deviceId,
+        (this.suppressedTransitionLogs.get(deviceId) ?? 0) + 1
+      );
+    }
+
     // Feed alert engine in ingest path for connectivity changes (catch, count, continue)
     try {
       this.alertEngine?.processStatus(deviceId, online);

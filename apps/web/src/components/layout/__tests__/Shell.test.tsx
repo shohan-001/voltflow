@@ -11,6 +11,7 @@ import { LiveIndicator } from '../../ui/LiveIndicator';
 import { Sidebar } from '../Sidebar';
 import { TopBar } from '../TopBar';
 import { DeviceSwitcher } from '../DeviceSwitcher';
+import { AppShell } from '../AppShell';
 
 const mocks = vi.hoisted(() => ({
   device: {} as any,
@@ -21,7 +22,7 @@ vi.mock('../../../context/DeviceContext', () => ({ useDevice: () => mocks.device
 vi.mock('../../../context/WebSocketContext', () => ({ useWebSocket: () => mocks.ws }));
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: false, user: { email: 'preview@example.com', user_metadata: { full_name: 'Preview member' } }, logout: mocks.logout }) }));
 vi.mock('../../../hooks/usePendingOwnerRequests', () => ({ usePendingOwnerRequests: () => 3 }));
-vi.mock('../../../lib/config', () => ({ IS_MOCK_MODE: true }));
+vi.mock('../../../lib/config', () => ({ IS_MOCK_MODE: true, APP_BUILD_COMMIT: 'abcdef1234567890' }));
 vi.mock('../../../lib/api', () => ({ api: { devices: { getAlerts: mocks.getAlerts, ackAlert: mocks.ackAlert } } }));
 vi.mock('../../devices/JoinDeviceModal', () => ({ JoinDeviceModal: ({ isOpen, onClose, onSuccess }: any) => isOpen ? <div role="dialog" aria-label="Join preview"><button onClick={onSuccess}>Complete join preview</button><button onClick={onClose}>Close join preview</button></div> : null }));
 
@@ -159,5 +160,12 @@ describe('Shell truth and interaction contracts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'User menu' }));
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(mocks.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('displays the build commit in the AppShell footer', () => {
+    mount(<AppShell />);
+    const buildEl = screen.getByText('Build abcdef1');
+    expect(buildEl).toBeInTheDocument();
+    expect(buildEl).toHaveAttribute('title', 'abcdef1234567890');
   });
 });
