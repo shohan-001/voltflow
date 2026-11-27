@@ -1,4 +1,10 @@
-import { AlertEventItem, MeterTelemetry, RelayState } from '@smartmeter/shared';
+import {
+  AlertEventItem,
+  MeterTelemetry,
+  RelayState,
+  WsDeviceStatusFrameSchema,
+  WsRelayStateFrameSchema,
+} from '@smartmeter/shared';
 
 export type WsConnectionStatus =
   | 'LIVE'
@@ -148,6 +154,14 @@ export class VoltFlowWsClient {
     if (this.currentSubscribedDevice === normalized) {
       return;
     }
+
+    // Reset per-device cached status/throttle state before subscribing to the target device
+    if (this.currentSubscribedDevice) {
+      this.deviceOnlineStatus.delete(this.currentSubscribedDevice);
+      this.lastUiNotifyTime.delete(this.currentSubscribedDevice);
+    }
+    this.deviceOnlineStatus.delete(normalized);
+    this.lastUiNotifyTime.delete(normalized);
 
     if (this.isAuthenticated && this.ws && this.ws.readyState === WebSocket.OPEN) {
       if (this.currentSubscribedDevice) {
@@ -308,27 +322,38 @@ export class VoltFlowWsClient {
       }
 
       case 'device_status': {
-        const devId = (msg.deviceId || '').toLowerCase();
-        const online =
-          typeof msg.isOnline === 'boolean'
+        const parsed = WsDeviceStatusFrameSchema.safeParse(msg);
+        const devId = (parsed.success ? parsed.data.deviceId : msg.deviceId || '').toLowerCase();
+        if (!devId) return;
+        const online = parsed.success
+          ? parsed.data.isOnline
+          : typeof msg.isOnline === 'boolean'
             ? msg.isOnline
             : typeof msg.online === 'boolean'
               ? msg.online
               : false;
+        const ts = parsed.success
+          ? parsed.data.timestamp
+          : msg.timestamp || msg.serverTime || new Date().toISOString();
         this.deviceOnlineStatus.set(devId, online);
-        this.options.onDeviceStatus?.(
-          devId,
-          online,
-          msg.timestamp || msg.serverTime || new Date().toISOString()
-        );
+        this.options.onDeviceStatus?.(devId, online, ts);
         this.evaluateStatus();
         break;
       }
 
       case 'relay_state': {
-        const devId = (msg.deviceId || '').toLowerCase();
-        const state: RelayState = msg.relayState === 'OFF' ? 'OFF' : 'ON';
-        this.options.onRelayState?.(devId, state, msg.timestamp || new Date().toISOString());
+        const parsed = WsRelayStateFrameSchema.safeParse(msg);
+        const devId = (parsed.success ? parsed.data.deviceId : msg.deviceId || '').toLowerCase();
+        if (!devId) return;
+        const state: RelayState = parsed.success
+          ? parsed.data.relayState
+          : msg.relayState === 'OFF'
+            ? 'OFF'
+            : 'ON';
+        const ts = parsed.success
+          ? parsed.data.timestamp
+          : msg.timestamp || msg.serverTime || new Date().toISOString();
+        this.options.onRelayState?.(devId, state, ts);
         break;
       }
 

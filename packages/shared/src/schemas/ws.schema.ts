@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RelayStateSchema } from './telemetry.schema';
 
 export const WsChannelSchema = z.enum(['telemetry', 'device_status', 'alert']);
 
@@ -32,3 +33,25 @@ export const WsInboundMessageSchema = z.discriminatedUnion('type', [
   WsUnsubscribeMessageSchema,
   WsPingMessageSchema,
 ]);
+
+export const WsDeviceStatusFrameSchema = z.object({
+  type: z.literal('device_status'),
+  deviceId: z.string().regex(/^[0-9a-f]{12}$/i),
+  isOnline: z.boolean(),
+  online: z.boolean().optional(),
+  timestamp: z.string().datetime(),
+  lastSeenAt: z.string().datetime().nullable().optional(),
+  serverTime: z.string().datetime().optional(),
+});
+
+export type WsDeviceStatusFrame = z.infer<typeof WsDeviceStatusFrameSchema>;
+
+export const WsRelayStateFrameSchema = z.object({
+  type: z.literal('relay_state'),
+  deviceId: z.string().regex(/^[0-9a-f]{12}$/i),
+  relayState: RelayStateSchema,
+  timestamp: z.string().datetime(),
+  serverTime: z.string().datetime().optional(),
+});
+
+export type WsRelayStateFrame = z.infer<typeof WsRelayStateFrameSchema>;
