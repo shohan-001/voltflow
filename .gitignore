@@ -64,6 +64,9 @@ voltflow-firmware-pack.zip
 # Presentation Materials (Contains personal student details and video assets)
 presentation/
 
+# Local Agent Scratch
+.codex/
+
 
 
 
