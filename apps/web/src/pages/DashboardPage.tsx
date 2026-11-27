@@ -409,13 +409,13 @@ export function DashboardPage() {
             </span>
           </div>
 
-          {/* Read-only Physical Relay Badge */}
+          {/* Read-only Physical Switch Badge */}
           <StatusChip
             tone={isRelayOn ? 'success' : 'neutral'}
-            title="Physical 16A Outlet Relay Status (Read-only)"
+            title="Physical 16A Outlet Switch Status (Read-only)"
           >
             <Power aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>Relay: {isRelayOn ? 'On' : reportedRelay === 'OFF' ? 'Off' : 'No data'}</span>
+            <span>Switch: {isRelayOn ? 'On' : reportedRelay === 'OFF' ? 'Off' : 'No data'}</span>
           </StatusChip>
         </div>
       </Card>
@@ -577,8 +577,8 @@ export function DashboardPage() {
         />
       </section>
 
-      {/* 4. Relay Actuation & Audit Section */}
-      <section aria-label="Relay activity">
+      {/* 4. Switch Actuation & Audit Section */}
+      <section aria-label="Switch activity">
         <RelayActivityPanel deviceId={activeDeviceId} />
       </section>
     </div>

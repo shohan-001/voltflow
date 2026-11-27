@@ -121,16 +121,16 @@ describe('Shell truth and interaction contracts', () => {
     mocks.device.activeDevice = null;
     mocks.device.activeDeviceId = '';
     mount(<TopBar onToggleMobileNav={vi.fn()} />);
-    expect(screen.getAllByText('Relay no data')).toHaveLength(2);
-    expect(screen.queryByText('Relay On')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Switch no data')).toHaveLength(2);
+    expect(screen.queryByText('Switch On')).not.toBeInTheDocument();
   });
 
   it('does not display the previous device relay state during a device change', () => {
     mocks.device.activeDevice = mocks.device.approvedDevices[1];
     mocks.device.activeDeviceId = mocks.device.activeDevice.deviceId;
     mount(<TopBar onToggleMobileNav={vi.fn()} />);
-    expect(screen.getAllByText('Relay Off')).toHaveLength(2);
-    expect(screen.queryByText('Relay On')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Switch Off')).toHaveLength(2);
+    expect(screen.queryByText('Switch On')).not.toBeInTheDocument();
   });
 
   it('selects only approved devices through the existing callback', () => {

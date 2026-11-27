@@ -125,6 +125,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           setReading(telemetry);
           setServerTime(sTime);
           setRelayState(telemetry.relayState);
+          setIsDeviceOnline(true);
         }
       },
       onDeviceStatus: (devId, online) => {

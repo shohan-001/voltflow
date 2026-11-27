@@ -871,4 +871,56 @@ describe('Authenticated WebSocket Live Feed (/api/v1/ws)', () => {
     const body = JSON.parse(blockedRes.body);
     expect(body.error.code).toBe('TOO_MANY_REQUESTS');
   });
+
+  it('broadcasts device_status frames with contract field isOnline on offline/online transitions', async () => {
+    const token = makeJwt(approvedMemberId, 'member@example.com');
+    const ws = new WebSocket(wsUrl, { headers: { origin: 'http://localhost:5173' } });
+
+    await new Promise((r) => ws.on('open', r));
+    ws.send(JSON.stringify({ type: 'auth', token }));
+
+    await new Promise((resolve) => {
+      ws.on('message', (data) => {
+        const msg = JSON.parse(data.toString());
+        if (msg.type === 'auth_ack') resolve(true);
+      });
+    });
+
+    ws.send(JSON.stringify({ type: 'subscribe', deviceId: TEST_DEVICE_A }));
+    await new Promise((resolve) => {
+      ws.on('message', (data) => {
+        const msg = JSON.parse(data.toString());
+        if (msg.type === 'subscription_ack') resolve(true);
+      });
+    });
+
+    const ingest: TelemetryIngestService = (app as any).telemetryIngest;
+    const statusFrames: any[] = [];
+    ws.on('message', (data) => {
+      const msg = JSON.parse(data.toString());
+      if (msg.type === 'device_status') statusFrames.push(msg);
+    });
+
+    await ingest.handleMessage(`meters/${TEST_DEVICE_A}/status`, Buffer.from('offline'));
+    await new Promise((r) => setTimeout(r, 30));
+    await ingest.handleMessage(`meters/${TEST_DEVICE_A}/status`, Buffer.from('online'));
+    await new Promise((r) => setTimeout(r, 30));
+
+    expect(statusFrames.length).toBeGreaterThanOrEqual(2);
+    expect(statusFrames[0]).toMatchObject({
+      type: 'device_status',
+      deviceId: TEST_DEVICE_A,
+      isOnline: false,
+      online: false,
+    });
+    expect(statusFrames[1]).toMatchObject({
+      type: 'device_status',
+      deviceId: TEST_DEVICE_A,
+      isOnline: true,
+      online: true,
+    });
+    expect(statusFrames[1].timestamp).toBeDefined();
+
+    ws.close();
+  });
 });

@@ -287,7 +287,7 @@ export function DevicesPage() {
                       <th className="py-3 px-4">Alias & Location</th>
                       <th className="py-3 px-4">Registered Owner</th>
                       <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4">Relay</th>
+                      <th className="py-3 px-4">Switch</th>
                       <th className="py-3 px-4">Members</th>
                     </tr>
                   </thead>
@@ -515,13 +515,13 @@ export function DevicesPage() {
                           )}
                         </Button>
 
-                        {/* Quick relay toggle */}
+                        {/* Quick switch toggle */}
                         <Button
                           variant={device.relayState === 'ON' ? 'primary' : 'outline'}
                           size="sm"
                           onClick={() => handleToggleDeviceRelay(device.deviceId, device.relayState)}
                           className="text-xs font-mono gap-1"
-                          title="Toggle 16A physical relay"
+                          title="Toggle 16A physical switch"
                         >
                           <Power className="h-3 w-3" />
                           {device.relayState}

@@ -630,6 +630,7 @@ export class WebSocketGateway {
 
     // Send latest cached reading immediately if fresh (< 15 s old, matching telemetry ingest offline window)
     const latest = this.telemetryIngest.getLatest(normDevId);
+    const deviceState = this.telemetryIngest.getDeviceState(normDevId);
     if (latest) {
       const readingAgeMs = Date.now() - new Date(latest.timestamp).getTime();
       if (readingAgeMs < 15000) {
@@ -641,6 +642,18 @@ export class WebSocketGateway {
           serverTime: new Date().toISOString(),
         });
       }
+    }
+
+    if (deviceState && !deviceState.online) {
+      const nowIso = new Date().toISOString();
+      this.safeSend(client, {
+        type: 'device_status',
+        deviceId: normDevId,
+        isOnline: false,
+        online: false,
+        timestamp: nowIso,
+        serverTime: nowIso,
+      });
     }
   }
 
@@ -717,6 +730,7 @@ export class WebSocketGateway {
 
   private broadcastDeviceStatus(deviceId: string, online: boolean): void {
     const normDevId = deviceId.toLowerCase();
+    const nowIso = new Date().toISOString();
     for (const client of this.clients) {
       if (client.userId && client.subscribedDevices.has(normDevId)) {
         // Backpressure check: skip rather than send when backlogged
@@ -727,8 +741,10 @@ export class WebSocketGateway {
         this.safeSend(client, {
           type: 'device_status',
           deviceId: normDevId,
+          isOnline: online,
           online,
-          serverTime: new Date().toISOString(),
+          timestamp: nowIso,
+          serverTime: nowIso,
         });
       }
     }
