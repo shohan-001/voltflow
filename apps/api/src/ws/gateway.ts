@@ -628,11 +628,11 @@ export class WebSocketGateway {
       serverTime: new Date().toISOString(),
     });
 
-    // Send latest cached reading immediately if fresh (< 5 s old)
+    // Send latest cached reading immediately if fresh (< 15 s old, matching telemetry ingest offline window)
     const latest = this.telemetryIngest.getLatest(normDevId);
     if (latest) {
       const readingAgeMs = Date.now() - new Date(latest.timestamp).getTime();
-      if (readingAgeMs < 5000) {
+      if (readingAgeMs < 15000) {
         client.lastTelemetrySentAt.set(normDevId, Date.now());
         this.safeSend(client, {
           type: 'telemetry',
@@ -685,9 +685,9 @@ export class WebSocketGateway {
         continue;
       }
 
-      // Throttle: at most 1 telemetry frame per second per device for this connection
+      // Throttle: ~1 telemetry frame per second per device without dropping slightly early 1 Hz packets
       const lastSent = client.lastTelemetrySentAt.get(normDevId) || 0;
-      if (now - lastSent < 950) {
+      if (now - lastSent < 750) {
         continue;
       }
 

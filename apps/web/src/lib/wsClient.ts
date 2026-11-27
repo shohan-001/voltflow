@@ -290,9 +290,9 @@ export class VoltFlowWsClient {
           buffer.shift();
         }
 
-        // Throttle UI notification to at most once per second
+        // Throttle UI notification cleanly without dropping 1-2 Hz jittered packets
         const lastNotify = this.lastUiNotifyTime.get(devId) || 0;
-        if (now - lastNotify >= 900) {
+        if (now - lastNotify >= 250) {
           this.lastUiNotifyTime.set(devId, now);
           this.options.onTelemetry?.(devId, normalizedTelemetry, serverTime);
         }
@@ -384,7 +384,7 @@ export class VoltFlowWsClient {
     }
 
     const lastTime = this.lastTelemetryReceivedAt.get(currentDev);
-    if (!lastTime || Date.now() - lastTime > 5000) {
+    if (!lastTime || Date.now() - lastTime > 12000) {
       this.setStatus('NO_DATA');
       return;
     }
