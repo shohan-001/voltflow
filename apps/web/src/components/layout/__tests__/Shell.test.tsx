@@ -59,7 +59,7 @@ describe('Shell truth and interaction contracts', () => {
   });
 
   it.each<[WsConnectionStatus, string]>([
-    ['CONNECTING', 'Connecting'], ['RECONNECTING', 'Reconnecting'], ['DEVICE_OFFLINE', 'Device offline'], ['NO_DATA', 'No data'], ['DISCONNECTED', 'Disconnected'],
+    ['CONNECTING', 'Connecting'], ['RECONNECTING', 'Reconnecting'], ['DEVICE_OFFLINE', 'Meter offline'], ['NO_DATA', 'Meter online, no readings'], ['DISCONNECTED', 'Disconnected'],
   ])('hides old values when the stream is %s', (status, label) => {
     const { container } = render(<LiveIndicator status={status} reading={reading} deviceId={reading.deviceId} isDeviceOnline />);
     expect(screen.getByRole('status')).toHaveTextContent(label);
@@ -68,11 +68,11 @@ describe('Shell truth and interaction contracts', () => {
 
   it('does not show a previous device frame or nonfinite values as live data', () => {
     const view = render(<LiveIndicator status="LIVE" reading={reading} deviceId="aabbccddee02" isDeviceOnline />);
-    expect(screen.getByRole('status')).toHaveTextContent('No data');
+    expect(screen.getByRole('status')).toHaveTextContent('Meter online, no readings');
     view.rerender(<LiveIndicator status="LIVE" reading={{ ...reading, vRms: NaN }} deviceId={reading.deviceId} isDeviceOnline />);
-    expect(screen.getByRole('status')).toHaveTextContent('No data');
+    expect(screen.getByRole('status')).toHaveTextContent('Meter online, no readings');
     view.rerender(<LiveIndicator status="LIVE" reading={reading} deviceId={reading.deviceId} isDeviceOnline={false} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Device offline');
+    expect(screen.getByRole('status')).toHaveTextContent('Meter offline');
   });
 
   it('keeps sidebar destinations and uses only the real pending-request badge', () => {

@@ -37,7 +37,7 @@ interface DeviceRuntimeState {
   online: boolean;
   relayState?: RelayState;
   lastSeenAt: Date;
-  lastTelemetryAt: Date;
+  lastTelemetryAt: Date | null;
   lastDbTouchAt: number;
 }
 
@@ -419,7 +419,7 @@ export class TelemetryIngestService {
     this.devicesSeenSet.add(normalizedId);
 
     const isOnline = text === 'online';
-    const now = new Date();
+    const now = new Date(this.now());
     const nowMs = now.getTime();
 
     const existingState = this.deviceStates.get(normalizedId);
@@ -429,7 +429,7 @@ export class TelemetryIngestService {
       online: isOnline,
       relayState: existingState?.relayState,
       lastSeenAt: now,
-      lastTelemetryAt: isOnline ? now : existingState?.lastTelemetryAt || now,
+      lastTelemetryAt: existingState?.lastTelemetryAt ?? null,
       lastDbTouchAt: existingState?.lastDbTouchAt || 0,
     });
 
@@ -486,12 +486,12 @@ export class TelemetryIngestService {
 
     if (!existingState) {
       // Create state entry when none exists (online=false until telemetry or status says otherwise)
-      const now = new Date();
+      const now = new Date(this.now());
       existingState = {
         online: false,
         relayState,
         lastSeenAt: now,
-        lastTelemetryAt: now,
+        lastTelemetryAt: null,
         lastDbTouchAt: 0,
       };
       this.deviceStates.set(normalizedId, existingState);
@@ -534,7 +534,7 @@ export class TelemetryIngestService {
 
     for (const [deviceId, state] of this.deviceStates.entries()) {
       if (state.online) {
-        const elapsed = nowMs - state.lastTelemetryAt.getTime();
+        const elapsed = nowMs - state.lastSeenAt.getTime();
         if (elapsed > this.staleTimeoutMs) {
           // Transition in-memory to offline
           state.online = false;

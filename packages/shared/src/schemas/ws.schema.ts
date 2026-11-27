@@ -41,6 +41,7 @@ export const WsDeviceStatusFrameSchema = z.object({
   online: z.boolean().optional(),
   timestamp: z.string().datetime(),
   lastSeenAt: z.string().datetime().nullable().optional(),
+  lastTelemetryAt: z.string().datetime().nullable().optional(),
   serverTime: z.string().datetime().optional(),
 });
 

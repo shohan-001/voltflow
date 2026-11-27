@@ -29,10 +29,14 @@ vi.mock('../context/DeviceContext', () => ({
   useDevice: () => deviceState,
 }));
 
-vi.mock('../lib/config', () => ({
-  IS_MOCK_MODE: false,
-  WS_BASE_URL: 'wss://api.test/api/v1/ws',
-}));
+vi.mock('../lib/config', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/config')>();
+  return {
+    ...actual,
+    IS_MOCK_MODE: false,
+    WS_BASE_URL: 'wss://api.test/api/v1/ws',
+  };
+});
 
 vi.mock('../lib/supabase', () => ({
   supabase: {

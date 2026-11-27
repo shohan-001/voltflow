@@ -115,6 +115,8 @@ export function useWebSocketStream(activeDeviceId?: string) {
     serverTime: ws.serverTime,
     relayState: ws.relayState,
     isDeviceOnline: ws.isDeviceOnline,
+    lastSeenAt: ws.lastSeenAt,
+    lastTelemetryAt: ws.lastTelemetryAt,
     rollingBuffer: ws.rollingBuffer,
     lastUpdatedSecondsAgo,
     isStale,

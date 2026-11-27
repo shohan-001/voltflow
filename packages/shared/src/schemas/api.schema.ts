@@ -222,6 +222,7 @@ export const DeviceSchema = z.object({
   memberStatus: z.enum(['approved', 'pending', 'rejected']).optional(),
   claimedAt: z.string().nullable().optional(),
   lastSeenAt: z.string().nullable().optional(),
+  lastTelemetryAt: z.string().nullable().optional(),
   firmwareVersion: z.string().optional(),
   hardwareRevision: z.string().optional(),
 });

@@ -25,11 +25,16 @@ export interface RollingTelemetryPoint {
   frequencyHz: number;
 }
 
+export interface DeviceStatusMeta {
+  lastSeenAt?: string | null;
+  lastTelemetryAt?: string | null;
+}
+
 export interface WsClientOptions {
   url: string;
   getToken: () => Promise<string | null> | string | null;
   onTelemetry?: (deviceId: string, telemetry: MeterTelemetry, serverTime: string) => void;
-  onDeviceStatus?: (deviceId: string, isOnline: boolean, timestamp: string) => void;
+  onDeviceStatus?: (deviceId: string, isOnline: boolean, timestamp: string, meta?: DeviceStatusMeta) => void;
   onRelayState?: (deviceId: string, relayState: RelayState, timestamp: string) => void;
   onAlert?: (deviceId: string, alert: AlertEventItem, serverTime: string) => void;
   onStatusChange?: (status: WsConnectionStatus) => void;
@@ -341,8 +346,12 @@ export class VoltFlowWsClient {
         const ts = parsed.success
           ? parsed.data.timestamp
           : msg.timestamp || msg.serverTime || new Date().toISOString();
+        const meta: DeviceStatusMeta = {
+          lastSeenAt: parsed.success ? (parsed.data.lastSeenAt ?? null) : (msg.lastSeenAt ?? null),
+          lastTelemetryAt: parsed.success ? (parsed.data.lastTelemetryAt ?? null) : (msg.lastTelemetryAt ?? null),
+        };
         this.deviceOnlineStatus.set(devId, online);
-        this.options.onDeviceStatus?.(devId, online, ts);
+        this.options.onDeviceStatus?.(devId, online, ts, meta);
         this.evaluateStatus();
         break;
       }

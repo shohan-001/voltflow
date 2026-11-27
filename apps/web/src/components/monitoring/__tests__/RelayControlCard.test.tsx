@@ -41,6 +41,8 @@ describe('RelayControlCard & Safety Confirmation', () => {
     serverTime: new Date().toISOString(),
     relayState: 'ON',
     isDeviceOnline: true,
+    lastSeenAt: null,
+    lastTelemetryAt: null,
     rollingBuffer: [],
     accessRevokedDeviceId: null,
     latestAlert: null,
@@ -102,7 +104,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     renderComponent();
     const btn = screen.getByRole('switch', { name: 'Outlet switch' });
     expect(btn).toBeDisabled();
-    expect(screen.getByText(/Control unavailable: The meter is currently offline/i)).toBeInTheDocument();
+    expect(screen.getByText(/Control unavailable: Meter offline: no heartbeat or readings/i)).toBeInTheDocument();
   });
 
   it('disables control when there is no telemetry reading', () => {
@@ -115,7 +117,7 @@ describe('RelayControlCard & Safety Confirmation', () => {
     renderComponent();
     const btn = screen.getByRole('switch', { name: 'Outlet switch' });
     expect(btn).toBeDisabled();
-    expect(screen.getByText(/Control unavailable: Awaiting live telemetry stream/i)).toBeInTheDocument();
+    expect(screen.getByText(/Control unavailable: Meter online, no readings/i)).toBeInTheDocument();
   });
 
   it('disables control when user does not have an approved device', () => {

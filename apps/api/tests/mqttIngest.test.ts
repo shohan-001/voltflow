@@ -422,11 +422,13 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
       expect(store.devices.get(TEST_DEVICE_1)?.online).toBe(true);
       expect(ingest.isDeviceOnline(TEST_DEVICE_1)).toBe(true);
 
-      // Artificially age the device's lastTelemetryAt by 16 seconds
+      // Artificially age the device's lastSeenAt and lastTelemetryAt by 16 seconds
       const state = ingest.getDeviceState(TEST_DEVICE_1);
       expect(state).toBeDefined();
       if (state) {
-        state.lastTelemetryAt = new Date(Date.now() - 16000);
+        const staleDate = new Date(Date.now() - 16000);
+        state.lastSeenAt = staleDate;
+        state.lastTelemetryAt = staleDate;
       }
 
       // Run stale check
@@ -435,6 +437,43 @@ describe('MQTT Ingestion, Rollup and Device Simulation', () => {
       // Device must transition to offline
       expect(ingest.isDeviceOnline(TEST_DEVICE_1)).toBe(false);
       expect(store.devices.get(TEST_DEVICE_1)?.online).toBe(false);
+
+      await ingest.close();
+    });
+
+    it('keeps device online when status "online" heartbeat is fresh even if lastTelemetryAt is stale', async () => {
+      const ingest = new TelemetryIngestService({
+        supabase: mockSupabase.client,
+        staleTimeoutMs: 20000,
+      });
+
+      const payload = {
+        device_id: TEST_DEVICE_1,
+        ts: Math.floor(Date.now() / 1000),
+        seq: 1,
+        voltage: 230.0,
+        current: 1.0,
+        frequency: 50.0,
+        active_power: 230.0,
+        apparent_power: 230.0,
+        reactive_power: 0.0,
+        power_factor: 1.0,
+        active_energy: 1.0,
+        reactive_energy: 0.0,
+        relay: 'ON',
+      };
+      await ingest.handleMessage(`meters/${TEST_DEVICE_1}/telemetry`, JSON.stringify(payload));
+      const state = ingest.getDeviceState(TEST_DEVICE_1)!;
+      const oldTelemetry = new Date(Date.now() - 35000);
+      state.lastTelemetryAt = oldTelemetry;
+      state.lastSeenAt = oldTelemetry;
+
+      // Heartbeat "online" arrives without telemetry
+      await ingest.handleMessage(`meters/${TEST_DEVICE_1}/status`, Buffer.from('online'));
+      await ingest.checkStaleDevices();
+
+      expect(ingest.isDeviceOnline(TEST_DEVICE_1)).toBe(true);
+      expect(ingest.getDeviceState(TEST_DEVICE_1)!.lastTelemetryAt?.getTime()).toBe(oldTelemetry.getTime());
 
       await ingest.close();
     });

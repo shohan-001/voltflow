@@ -118,9 +118,11 @@ describe('Item 2 Verification: device_status contract, transitions, and subscrib
     await ingest.handleMessage(`meters/${TEST_DEVICE}/status`, Buffer.from('offline'));
     // 2. Offline -> Online via status 'online'
     await ingest.handleMessage(`meters/${TEST_DEVICE}/status`, Buffer.from('online'));
-    // 3. Online -> Offline via stale timeout
+    // 3. Online -> Offline via stale timeout (both lastSeenAt and lastTelemetryAt aged)
     const state = ingest.getDeviceState(TEST_DEVICE)!;
-    state.lastTelemetryAt = new Date(Date.now() - 25000);
+    const staleDate = new Date(Date.now() - 25000);
+    state.lastSeenAt = staleDate;
+    state.lastTelemetryAt = staleDate;
     await ingest.checkStaleDevices();
     // 4. Offline -> Online via telemetry frame alone
     await ingest.handleMessage(`meters/${TEST_DEVICE}/telemetry`, makeWirePayload(1));

@@ -162,7 +162,8 @@ export interface Device {
   hardwareRevision?: string;
   isOnline: boolean;
   relayState: RelayState;
-  lastSeenAt?: string;
+  lastSeenAt?: string | null;
+  lastTelemetryAt?: string | null;
   claimedAt?: string;
   tariffPerKwhLkr?: number;
   maxMembers?: number;

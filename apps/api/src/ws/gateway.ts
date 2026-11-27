@@ -635,6 +635,9 @@ export class WebSocketGateway {
     let currentOnline = deviceState?.online;
     let currentRelayState: RelayState | undefined = deviceState?.relayState ?? latest?.relayState;
     let lastSeenAtIso: string | null = deviceState?.lastSeenAt ? deviceState.lastSeenAt.toISOString() : null;
+    const lastTelemetryAtIso: string | null = deviceState?.lastTelemetryAt
+      ? deviceState.lastTelemetryAt.toISOString()
+      : latest?.timestamp ?? null;
 
     if (currentOnline === undefined || currentRelayState === undefined || lastSeenAtIso === null) {
       try {
@@ -681,6 +684,7 @@ export class WebSocketGateway {
       online: resolvedOnline,
       timestamp: nowIso,
       lastSeenAt: lastSeenAtIso,
+      lastTelemetryAt: lastTelemetryAtIso,
       serverTime: nowIso,
     });
 
@@ -769,6 +773,9 @@ export class WebSocketGateway {
     const nowIso = new Date().toISOString();
     const deviceState = this.telemetryIngest.getDeviceState(normDevId);
     const lastSeenAtIso = deviceState?.lastSeenAt ? deviceState.lastSeenAt.toISOString() : null;
+    const lastTelemetryAtIso = deviceState?.lastTelemetryAt
+      ? deviceState.lastTelemetryAt.toISOString()
+      : null;
     for (const client of this.clients) {
       if (client.userId && client.subscribedDevices.has(normDevId)) {
         // Backpressure check: skip rather than send when backlogged
@@ -783,6 +790,7 @@ export class WebSocketGateway {
           online,
           timestamp: nowIso,
           lastSeenAt: lastSeenAtIso,
+          lastTelemetryAt: lastTelemetryAtIso,
           serverTime: nowIso,
         });
       }

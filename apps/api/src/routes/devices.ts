@@ -276,18 +276,20 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
       const responseDevices = memberships.map((m) => {
         if (m.status === 'approved') {
           const d = deviceMap.get(m.device_id);
+          const runtime = telemetryIngest?.getDeviceState(m.device_id.toLowerCase());
           return {
             deviceId: m.device_id,
             customName: d?.name || '',
             locationTag: d?.location_tag || undefined,
-            isOnline: Boolean(d?.online),
-            relayState: d?.relay_state || 'ON',
+            isOnline: runtime ? runtime.online : Boolean(d?.online),
+            relayState: runtime?.relayState || d?.relay_state || 'ON',
             tariffPerKwhLkr: d?.tariff_per_kwh_lkr ? Number(d.tariff_per_kwh_lkr) : 42.0,
             maxMembers: d?.max_members,
             memberRole: m.role,
             memberStatus: 'approved' as const,
             claimedAt: d?.claimed_at,
-            lastSeenAt: d?.last_seen_at,
+            lastSeenAt: runtime?.lastSeenAt ? runtime.lastSeenAt.toISOString() : d?.last_seen_at,
+            lastTelemetryAt: runtime?.lastTelemetryAt ? runtime.lastTelemetryAt.toISOString() : null,
           };
         } else {
           // Pending or rejected return ONLY {deviceId, memberRole, memberStatus}
@@ -387,18 +389,20 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
         return reply.status(500).send(formatError('QUERY_FAILED', 'Failed to reload device after update'));
       }
 
+      const runtime = telemetryIngest?.getDeviceState(deviceId);
       return reply.status(200).send({
         deviceId: updatedDevice.id,
         customName: updatedDevice.name,
         locationTag: updatedDevice.location_tag || undefined,
-        isOnline: Boolean(updatedDevice.online),
-        relayState: updatedDevice.relay_state || 'ON',
+        isOnline: runtime ? runtime.online : Boolean(updatedDevice.online),
+        relayState: runtime?.relayState || updatedDevice.relay_state || 'ON',
         tariffPerKwhLkr: updatedDevice.tariff_per_kwh_lkr ? Number(updatedDevice.tariff_per_kwh_lkr) : 42.0,
         maxMembers: updatedDevice.max_members,
         memberRole: 'owner' as const,
         memberStatus: 'approved' as const,
         claimedAt: updatedDevice.claimed_at,
-        lastSeenAt: updatedDevice.last_seen_at,
+        lastSeenAt: runtime?.lastSeenAt ? runtime.lastSeenAt.toISOString() : updatedDevice.last_seen_at,
+        lastTelemetryAt: runtime?.lastTelemetryAt ? runtime.lastTelemetryAt.toISOString() : null,
       });
     }
   );

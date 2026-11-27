@@ -63,6 +63,8 @@ export function DashboardPage() {
     serverTime,
     relayState,
     isDeviceOnline,
+    lastSeenAt,
+    lastTelemetryAt,
     connectionStatus,
     lastUpdatedSecondsAgo,
     isStale,
@@ -162,9 +164,11 @@ export function DashboardPage() {
   }
 
   // -------------------------------------------------------------
-  // EMPTY STATE 2: Device Offline
+  // EMPTY STATE 2: Meter Offline (no heartbeat and no telemetry)
   // -------------------------------------------------------------
   if (hasApprovedDevice && (connectionStatus === 'DEVICE_OFFLINE' || !isDeviceOnline)) {
+    const effectiveLastSeen = lastSeenAt || activeDevice?.lastSeenAt;
+    const effectiveLastTelemetry = lastTelemetryAt || activeDevice?.lastTelemetryAt;
     return (
       <div className="mx-auto max-w-xl py-10">
         <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
@@ -172,18 +176,21 @@ export function DashboardPage() {
           <StatusChip tone="danger">Offline</StatusChip>
           <div className="space-y-2">
             <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
-              Device offline
+              Meter offline
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Meter <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong> (<span className="font-mono text-xs">{activeDeviceId}</span>) is currently offline or unreachable.
-              Please ensure the wall outlet has mains power and the ESP32 Wi-Fi module is connected.
+              Meter <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong> (<span className="font-mono text-xs">{activeDeviceId}</span>) is not sending a heartbeat or readings.
+              Check mains power and Wi-Fi connectivity at the wall outlet.
             </p>
           </div>
-          <div className="w-full rounded-control border border-border bg-surface-hover/50 px-4 py-3 text-xs text-muted-foreground">
-            {activeDevice?.lastSeenAt ? (
-              <span>Last seen at <strong className="text-foreground tabular-nums">{new Date(activeDevice.lastSeenAt).toLocaleString()}</strong></span>
+          <div className="w-full space-y-1 rounded-control border border-border bg-surface-hover/50 px-4 py-3 text-xs text-muted-foreground">
+            {effectiveLastSeen ? (
+              <p>Last seen at <strong className="text-foreground tabular-nums">{new Date(effectiveLastSeen).toLocaleString()}</strong></p>
             ) : (
-              <span>No telemetry recorded recently.</span>
+              <p>No recent presence recorded.</p>
+            )}
+            {effectiveLastTelemetry && (
+              <p>Last reading at <strong className="text-foreground tabular-nums">{new Date(effectiveLastTelemetry).toLocaleString()}</strong></p>
             )}
           </div>
           <Button variant="outline" onClick={() => refetchDevices()}>
@@ -224,23 +231,39 @@ export function DashboardPage() {
   }
 
   // -------------------------------------------------------------
-  // EMPTY STATE 4: Waiting for First Data
+  // EMPTY STATE 4: Meter Online, No Readings Yet
   // -------------------------------------------------------------
   if (!reading) {
+    const effectiveLastSeen = lastSeenAt || activeDevice?.lastSeenAt;
+    const effectiveLastTelemetry = lastTelemetryAt || activeDevice?.lastTelemetryAt;
+    const isConnecting = connectionStatus === 'CONNECTING';
     return (
       <div className="mx-auto max-w-xl py-10">
         <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
           <Activity aria-hidden="true" className="h-9 w-9 text-accent-foreground" />
           <div className="space-y-2">
             <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
-              {connectionStatus === 'CONNECTING' ? 'Connecting' : 'No data'}
+              {isConnecting ? 'Connecting' : 'Meter online, no readings'}
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Connected to real-time gateway and subscribed to outlet <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong>.
-              Awaiting first 1 Hz measurement frame.
+              {isConnecting
+                ? <>Connecting to the live stream for outlet <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong>.</>
+                : <>Outlet <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong> is online, but no electrical readings have arrived yet.</>}
             </p>
           </div>
-          <StatusChip tone="success">Awaiting a meter report</StatusChip>
+          {(effectiveLastSeen || effectiveLastTelemetry) && (
+            <div className="w-full space-y-1 rounded-control border border-border bg-surface-hover/50 px-4 py-3 text-xs text-muted-foreground">
+              {effectiveLastSeen && (
+                <p>Last seen at <strong className="text-foreground tabular-nums">{new Date(effectiveLastSeen).toLocaleString()}</strong></p>
+              )}
+              {effectiveLastTelemetry && (
+                <p>Last reading at <strong className="text-foreground tabular-nums">{new Date(effectiveLastTelemetry).toLocaleString()}</strong></p>
+              )}
+            </div>
+          )}
+          <StatusChip tone={isConnecting ? 'neutral' : 'success'}>
+            {isConnecting ? 'Connecting to gateway' : 'Meter online, awaiting readings'}
+          </StatusChip>
         </Card>
       </div>
     );
@@ -420,19 +443,19 @@ export function DashboardPage() {
         </div>
       </Card>
 
-      {/* Stale Data Warning Banner */}
+      {/* Stale Data Warning Banner (Meter online, no recent readings) */}
       {isStale && (
         <Banner tone="warning" className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <WifiOff aria-hidden="true" className="h-5 w-5 flex-shrink-0" />
+            <Activity aria-hidden="true" className="h-5 w-5 flex-shrink-0" />
             <div>
-              <p className="text-sm font-semibold">Last reported readings</p>
+              <p className="text-sm font-semibold">Meter online, no readings</p>
               <p className="text-xs text-muted-foreground tabular-nums">
-                No packet received for {lastUpdatedSecondsAgo} seconds. Outlet connection may be lagging.
+                The meter is online, but no reading has arrived for {lastUpdatedSecondsAgo} seconds. Showing the last reported values.
               </p>
             </div>
           </div>
-          <StatusChip tone="warning">Stale</StatusChip>
+          <StatusChip tone="warning">No recent readings</StatusChip>
         </Banner>
       )}
 
