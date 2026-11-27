@@ -38,9 +38,12 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   } | null>(null);
 
   const clientRef = useRef<VoltFlowWsClient | null>(null);
+  const activeDeviceIdRef = useRef<string>(activeDeviceId);
+  activeDeviceIdRef.current = activeDeviceId;
 
   // Clear reading when switching devices
   useEffect(() => {
+    activeDeviceIdRef.current = activeDeviceId;
     setReading(null);
     setServerTime(null);
     setRelayState(null);
@@ -118,19 +121,19 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         return data.session?.access_token ?? null;
       },
       onTelemetry: (devId, telemetry, sTime) => {
-        if (devId.toLowerCase() === activeDeviceId.toLowerCase()) {
+        if (devId.toLowerCase() === activeDeviceIdRef.current.toLowerCase()) {
           setReading(telemetry);
           setServerTime(sTime);
           setRelayState(telemetry.relayState);
         }
       },
       onDeviceStatus: (devId, online) => {
-        if (devId.toLowerCase() === activeDeviceId.toLowerCase()) {
+        if (devId.toLowerCase() === activeDeviceIdRef.current.toLowerCase()) {
           setIsDeviceOnline(online);
         }
       },
       onRelayState: (devId, rState) => {
-        if (devId.toLowerCase() === activeDeviceId.toLowerCase()) {
+        if (devId.toLowerCase() === activeDeviceIdRef.current.toLowerCase()) {
           setRelayState(rState);
         }
       },
@@ -141,7 +144,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         setConnectionStatus(status);
       },
       onAccessRevoked: (devId) => {
-        if (devId.toLowerCase() === activeDeviceId.toLowerCase()) {
+        if (devId.toLowerCase() === activeDeviceIdRef.current.toLowerCase()) {
           setAccessRevokedDeviceId(devId);
           setReading(null);
         }
@@ -159,8 +162,8 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     clientRef.current = client;
     client.connect();
 
-    if (activeDeviceId && hasApprovedDevice) {
-      client.subscribe(activeDeviceId);
+    if (activeDeviceIdRef.current && hasApprovedDevice) {
+      client.subscribe(activeDeviceIdRef.current);
     }
 
     // Supabase auth subscription for TOKEN_REFRESHED & SIGNED_OUT

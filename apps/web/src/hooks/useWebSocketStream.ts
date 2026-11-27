@@ -93,7 +93,7 @@ export function useWebSocketStream(_activeDeviceId?: string) {
     return () => clearInterval(timer);
   }, []);
 
-  const isStale = ws.connectionStatus === 'NO_DATA' || lastUpdatedSecondsAgo >= 5;
+  const isStale = ws.connectionStatus === 'NO_DATA' || lastUpdatedSecondsAgo >= 12;
 
   return {
     connectionStatus: ws.connectionStatus,
