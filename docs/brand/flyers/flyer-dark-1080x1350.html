@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  
+  @font-face { font-family: 'Manrope'; font-weight: 600; src: url('file:///D:/Projects/Creative Design/node_modules/@fontsource/manrope/files/manrope-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Manrope'; font-weight: 700; src: url('file:///D:/Projects/Creative Design/node_modules/@fontsource/manrope/files/manrope-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Manrope'; font-weight: 800; src: url('file:///D:/Projects/Creative Design/node_modules/@fontsource/manrope/files/manrope-latin-800-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter'; font-weight: 400; src: url('file:///D:/Projects/Creative Design/node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter'; font-weight: 500; src: url('file:///D:/Projects/Creative Design/node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter'; font-weight: 600; src: url('file:///D:/Projects/Creative Design/node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 500; src: url('file:///D:/Projects/Creative Design/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2') format('woff2'); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1350px;
+    overflow: hidden;
+    font-family: 'Inter', sans-serif;
+    background: #191C1E;
+    color: #F1F1E9;
+  }
+  .canvas {
+    position: relative;
+    width: 1080px;
+    height: 1350px;
+    background:
+      linear-gradient(132deg, rgba(255,255,255,0.03) 0%, transparent 28%, rgba(255,102,0,0.04) 28.5%, transparent 56%, rgba(255,255,255,0.025) 56.5%, transparent 82%),
+      radial-gradient(circle at 50% 56%, rgba(255, 102, 0, 0.16), transparent 48%),
+      linear-gradient(180deg, #191C1E 0%, #121517 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 44px 52px 0 52px;
+  }
+  .logo-wrap svg { height: 44px; width: auto; display: block; }
+  .pill-spec {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: #232729;
+    border: 1px solid #414745;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: #F1F1E9;
+  }
+  .dot-live {
+    width: 8px; height: 8px; border-radius: 50%; background: #00E676;
+    box-shadow: 0 0 8px #00E676;
+  }
+  .hero-copy {
+    text-align: center;
+    padding: 10px 64px 0 64px;
+    z-index: 4;
+  }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    letter-spacing: 0.18em;
+    color: #FF8243;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-family: 'Manrope', sans-serif;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+  }
+  .h1-top { display: block; font-size: 48px; font-weight: 600; color: #D4D7D0; }
+  .h1-main {
+    display: block;
+    font-size: 78px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: #FF6600;
+    margin: 4px 0;
+  }
+  .h1-bottom { display: block; font-size: 50px; font-weight: 700; color: #F1F1E9; }
+  .sub {
+    margin-top: 14px;
+    font-size: 21px;
+    font-weight: 400;
+    color: #BCC1BC;
+  }
+  .stage {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .accent-circle {
+    position: absolute;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #FF7722 0%, #D9531E 58%, #9B330C 100%);
+    top: 46%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 30px 90px rgba(255, 102, 0, 0.35);
+  }
+  .arrow-note-dark {
+    position: absolute;
+    top: 24px;
+    right: 76px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    z-index: 6;
+  }
+  .arrow-label-dark {
+    background: #232729;
+    border: 1px solid #6B3C26;
+    color: #FF9F70;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+  }
+  .imac {
+    position: relative;
+    z-index: 2;
+    width: 520px;
+    transform: translate(18px, -24px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .imac-screen {
+    width: 520px;
+    height: 325px;
+    background: #0F1214;
+    border-radius: 16px 16px 4px 4px;
+    padding: 12px 12px 10px 12px;
+    box-shadow: 0 30px 64px rgba(0, 0, 0, 0.65);
+    border: 1px solid #414745;
+  }
+  .imac-screen img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    border-radius: 6px;
+    display: block;
+  }
+  .imac-chin {
+    width: 520px;
+    height: 32px;
+    background: linear-gradient(180deg, #32373A 0%, #232729 100%);
+    border-radius: 0 0 14px 14px;
+    border-top: 1px solid #414745;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .imac-chin span { width: 10px; height: 10px; border-radius: 50%; background: #FF6600; }
+  .imac-stand-neck {
+    width: 82px;
+    height: 46px;
+    background: linear-gradient(180deg, #2B3033 0%, #3E4548 70%, #2B3033 100%);
+    clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
+  }
+  .imac-stand-foot {
+    width: 168px;
+    height: 10px;
+    background: linear-gradient(180deg, #414745 0%, #232729 100%);
+    border-radius: 4px 4px 10px 10px;
+  }
+  .phone {
+    position: absolute;
+    left: 72px;
+    top: 46px;
+    z-index: 4;
+    width: 136px;
+    height: 274px;
+    background: #0F1214;
+    border-radius: 24px;
+    padding: 7px;
+    border: 2px solid #4A524F;
+    box-shadow: 0 26px 50px rgba(0, 0, 0, 0.6);
+    transform: rotate(-7deg);
+  }
+  .phone img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    border-radius: 17px;
+    display: block;
+  }
+  .hardware-pod {
+    position: absolute;
+    left: 60px;
+    bottom: 24px;
+    z-index: 5;
+    width: 280px;
+    background: #232729;
+    border-radius: 18px;
+    padding: 9px;
+    border: 1px solid #414745;
+    box-shadow: 0 28px 54px rgba(0, 0, 0, 0.65);
+    transform: rotate(-3deg);
+  }
+  .hardware-crop {
+    width: 100%;
+    height: 174px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #142727;
+  }
+  .hardware-crop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transform: scale(1.26);
+    display: block;
+  }
+  .hardware-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 6px 2px 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #F1F1E9;
+  }
+  .hardware-caption b { color: #FF8243; font-weight: 500; }
+
+  .laptop {
+    position: absolute;
+    right: 48px;
+    bottom: 26px;
+    z-index: 5;
+    width: 316px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform: rotate(2.5deg);
+  }
+  .laptop-lid {
+    width: 278px;
+    height: 176px;
+    background: #121517;
+    border-radius: 12px 12px 2px 2px;
+    padding: 8px 8px 7px 8px;
+    border: 1px solid #4A524F;
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.55);
+  }
+  .laptop-lid img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+    border-radius: 4px;
+    display: block;
+  }
+  .laptop-base {
+    width: 316px;
+    height: 14px;
+    background: linear-gradient(180deg, #525957 0%, #2D3234 100%);
+    border-radius: 2px 2px 10px 10px;
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    padding: 0 52px 22px 52px;
+    z-index: 6;
+  }
+  .feat-card {
+    background: #232729;
+    border: 1px solid #414745;
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .feat-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #FF8243;
+    margin-bottom: 4px;
+  }
+  .feat-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: #F1F1E9;
+    margin-bottom: 4px;
+  }
+  .feat-desc {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #BCC1BC;
+  }
+
+  .cta-wrap {
+    text-align: center;
+    padding: 4px 52px 24px 52px;
+    z-index: 6;
+  }
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 38px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #FF6B1A 0%, #D9531E 100%);
+    color: #FFFFFF;
+    font-family: 'Manrope', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    box-shadow: 0 14px 36px rgba(255, 102, 0, 0.35);
+  }
+  .footer {
+    border-top: 2px solid #D9531E;
+    background: #141718;
+    padding: 18px 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    color: #F1F1E9;
+  }
+  .footer-left { display: flex; align-items: center; gap: 10px; }
+  .footer-meta {
+    display: flex; align-items: center; gap: 18px; color: #BCC1BC;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  }
+  .footer-badge {
+    background: #D9531E; color: #FFFFFF; padding: 7px 16px;
+    border-radius: 999px; font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="topbar">
+      <div class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="268" height="64" viewBox="0 0 268 64"><rect width="64" height="64" rx="16" fill="#F1F1E9"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"><path d="M13 18 L25 46 L37 18" stroke="#242725"/><path d="M37 18 H51 M32 32 H47" stroke="#D9531E"/></g><g transform="translate(82 11)"><path fill="#F1F1E9" d="M16.36 36L10.04 36L0.21 5.76L4.77 5.76L13.15 31.57L21.63 5.76L26.19 5.76L16.36 36M36.67 36.63Q33.26 36.63 30.77 35.10Q28.27 33.56 26.91 30.87Q25.56 28.17 25.56 24.64Q25.56 21.09 26.94 18.39Q28.33 15.69 30.83 14.19Q33.33 12.69 36.67 12.69Q40.07 12.69 42.57 14.22Q45.07 15.76 46.43 18.44Q47.80 21.13 47.80 24.64Q47.80 28.19 46.42 30.89Q45.05 33.59 42.55 35.11Q40.05 36.63 36.67 36.63M36.67 32.49Q39.92 32.49 41.53 30.30Q43.13 28.10 43.13 24.64Q43.13 21.09 41.51 18.96Q39.88 16.83 36.67 16.83Q34.46 16.83 33.03 17.82Q31.61 18.82 30.91 20.58Q30.22 22.33 30.22 24.64Q30.22 28.21 31.86 30.35Q33.50 32.49 36.67 32.49M57.23 36L52.84 36L52.84 5.13L57.23 5.13L57.23 36M76.50 32.28L76.50 36Q74.36 36.42 72.30 36.36Q70.25 36.29 68.63 35.56Q67.01 34.82 66.19 33.25Q65.46 31.84 65.40 30.38Q65.35 28.92 65.35 27.07L65.35 16.85L61.01 16.85L61.01 13.32L65.35 13.32L65.35 7.02L69.76 7.02L69.76 13.32L76.50 13.32L76.50 16.85L69.76 16.85L69.76 26.87Q69.76 28.23 69.79 29.24Q69.83 30.25 70.22 30.94Q70.98 32.24 72.63 32.42Q74.28 32.60 76.50 32.28M85.66 36L81.27 36L81.27 5.76L99.18 5.76L99.18 10.15L85.66 10.15L85.66 18.67L96.66 18.67L96.66 23.09L85.66 23.09L85.66 36M107.77 36L103.38 36L103.38 5.13L107.77 5.13L107.77 36M123.92 36.63Q120.52 36.63 118.02 35.10Q115.52 33.56 114.17 30.87Q112.81 28.17 112.81 24.64Q112.81 21.09 114.20 18.39Q115.58 15.69 118.08 14.19Q120.58 12.69 123.92 12.69Q127.32 12.69 129.82 14.22Q132.32 15.76 133.69 18.44Q135.05 21.13 135.05 24.64Q135.05 28.19 133.68 30.89Q132.30 33.59 129.80 35.11Q127.30 36.63 123.92 36.63M123.92 32.49Q127.18 32.49 128.78 30.30Q130.39 28.10 130.39 24.64Q130.39 21.09 128.76 18.96Q127.13 16.83 123.92 16.83Q121.72 16.83 120.29 17.82Q118.86 18.82 118.17 20.58Q117.47 22.33 117.47 24.64Q117.47 28.21 119.11 30.35Q120.75 32.49 123.92 32.49M147.19 36L143.66 36L136.73 13.30L141.08 13.32L145.82 28.88L150.61 13.32L154.39 13.32L159.18 28.88L163.93 13.32L168.25 13.32L161.32 36L157.79 36L152.50 19.58Z"/></g></svg>
+</div>
+      <div class="pill-spec"><span class="dot-live"></span>CEB / LECO · 230 V / 50 Hz</div>
+    </div>
+
+    <div class="hero-copy">
+      <div class="eyebrow">SMART WALL OUTLET ENERGY METER</div>
+      <h1>
+        <span class="h1-top">Know What</span>
+        <span class="h1-main">EVERY OUTLET</span>
+        <span class="h1-bottom">Actually Uses.</span>
+      </h1>
+      <p class="sub">Real-Time Monitoring, Statutory Grid Alerts &amp; Safe-OFF Relay Control</p>
+    </div>
+
+    <div class="stage">
+      <div class="accent-circle"></div>
+
+      <div class="arrow-note-dark">
+        <svg width="52" height="58" viewBox="0 0 52 58" fill="none">
+          <path d="M40 6 C46 24, 38 42, 16 50" stroke="#FF7A33" stroke-width="3" stroke-linecap="round"/>
+          <path d="M23 43 L14 51 L25 53" stroke="#FF7A33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="arrow-label-dark">Auto-Trip >= 4,000 W</div>
+      </div>
+
+      <div class="phone">
+        <img src="file:///D:/Projects/Creative Design/docs/design/phase3-390-dark.png" alt="VoltFlow Mobile" />
+      </div>
+
+      <div class="imac">
+        <div class="imac-screen">
+          <img src="file:///D:/Projects/Creative Design/docs/design/phase4-dashboard-light.png" alt="VoltFlow Dashboard" />
+        </div>
+        <div class="imac-chin"><span></span></div>
+        <div class="imac-stand-neck"></div>
+        <div class="imac-stand-foot"></div>
+      </div>
+
+      <div class="hardware-pod">
+        <div class="hardware-crop">
+          <img src="file:///D:/Projects/Creative Design/docs/brand/flyers/assets/device-render.jpg" alt="VoltFlow Smart Outlet Device" />
+        </div>
+        <div class="hardware-caption"><span>Type-G Smart Outlet</span><b>16 A · 4,000 W</b></div>
+      </div>
+
+      <div class="laptop">
+        <div class="laptop-lid">
+          <img src="file:///D:/Projects/Creative Design/docs/design/phase3-1440-light.png" alt="VoltFlow 9-Metric Telemetry View" />
+        </div>
+        <div class="laptop-base"></div>
+      </div>
+    </div>
+
+    <div class="features">
+      <div class="feat-card">
+        <div class="feat-kicker">01 · 1 HZ TELEMETRY</div>
+        <div class="feat-title">9 Electrical Metrics</div>
+        <div class="feat-desc">Vrms, Irms, Hz, P, |Q|, S, PF &amp; kWh streamed over TLS MQTT 8883.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-kicker">02 · GRID PROTECTION</div>
+        <div class="feat-title">Sag &amp; Surge Alerts</div>
+        <div class="feat-desc">Detects &lt; 207 V sags, &gt; 253 V surges &amp; overload excursions live.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-kicker">03 · HARDWARE SAFE</div>
+        <div class="feat-title">Safe-OFF Relay</div>
+        <div class="feat-desc">Boots strictly OFF, confirms commands &amp; trips automatically at 4,000 W.</div>
+      </div>
+    </div>
+
+    <div class="cta-wrap">
+      <div class="cta-btn">Launch Dashboard · voltflow.isharaka.tech &rarr;</div>
+    </div>
+
+    <div class="footer">
+      <div class="footer-left">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF6600" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span>https://voltflow.isharaka.tech</span>
+      </div>
+      <div class="footer-meta">
+        <span>ESP32</span><span>&middot;</span><span>PZEM-004T v3</span><span>&middot;</span><span>TFT + Touch</span>
+      </div>
+      <div class="footer-badge">University Group G04</div>
+    </div>
+  </div>
+</body>
+</html>
