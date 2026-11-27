@@ -105,6 +105,12 @@ export class VoltFlowWsClient {
 
     try {
       const token = await this.options.getToken();
+      if (this.isDisposed) {
+        return;
+      }
+      if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
       if (!token) {
         this.setStatus('DISCONNECTED');
         return;

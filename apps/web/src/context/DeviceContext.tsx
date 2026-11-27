@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Device, MinimalDeviceMembership, RelayState, UserDevice } from '@smartmeter/shared';
 import { api, isAuthUnavailableError } from '../lib/api';
 import { useAuth } from './AuthContext';
@@ -34,17 +34,21 @@ export function DeviceProvider({ children }: { children: React.ReactNode }) {
   const [pendingNotice, setPendingNotice] = useState<string | null>(null);
 
   const prevPendingIdsRef = React.useRef<Set<string>>(new Set());
+  const fetchSeqRef = useRef<number>(0);
+  const isAuthenticatedRef = useRef<boolean>(isAuthenticated);
+  isAuthenticatedRef.current = isAuthenticated;
 
-  const setActiveDeviceId = (id: string) => {
+  const setActiveDeviceId = useCallback((id: string) => {
     setActiveDeviceIdState(id);
     if (id) {
       localStorage.setItem(STORAGE_KEY, id);
     } else {
       localStorage.removeItem(STORAGE_KEY);
     }
-  };
+  }, []);
 
-  const fetchDevices = async () => {
+  const fetchDevices = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     if (!isAuthenticated) {
       setDevices([]);
       setActiveDeviceId('');
@@ -57,6 +61,9 @@ export function DeviceProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       const data = (await api.devices.list()) as UserDevice[];
+      if (seq !== fetchSeqRef.current || !isAuthenticatedRef.current) {
+        return;
+      }
       setDevices(data);
 
       const approved = data.filter(
@@ -91,6 +98,9 @@ export function DeviceProvider({ children }: { children: React.ReactNode }) {
         setActiveDeviceId('');
       }
     } catch (err: unknown) {
+      if (seq !== fetchSeqRef.current || !isAuthenticatedRef.current) {
+        return;
+      }
       console.error('Failed to fetch devices:', err);
       if (isAuthUnavailableError(err)) {
         setError('Service temporarily unavailable, retrying...');
@@ -98,13 +108,18 @@ export function DeviceProvider({ children }: { children: React.ReactNode }) {
         setError(err instanceof Error ? err.message : 'Failed to load device list');
       }
     } finally {
-      setIsLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setIsLoading(false);
+      }
     }
-  };
+  }, [isAuthenticated, setActiveDeviceId]);
 
   useEffect(() => {
     fetchDevices();
-  }, [isAuthenticated]);
+    return () => {
+      fetchSeqRef.current++;
+    };
+  }, [fetchDevices]);
 
   const approvedDevices = devices.filter(
     (d): d is Device => !d.memberStatus || d.memberStatus === 'approved'
@@ -127,7 +142,7 @@ export function DeviceProvider({ children }: { children: React.ReactNode }) {
     }, 30000);
 
     return () => clearInterval(timer);
-  }, [isAuthenticated, pendingDevices.length]);
+  }, [isAuthenticated, pendingDevices.length, fetchDevices]);
 
   const toggleActiveRelay = async () => {
     if (!activeDevice) return;
