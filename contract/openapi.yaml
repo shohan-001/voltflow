@@ -1279,6 +1279,11 @@ components:
         lastSeenAt:
           type: string
           format: date-time
+          nullable: true
+        lastTelemetryAt:
+          type: string
+          format: date-time
+          nullable: true
         claimedAt:
           type: string
           format: date-time
