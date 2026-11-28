@@ -266,4 +266,82 @@ describe('Item 6 Verification: device_offline recovery across restart, telemetry
     await ingest.close();
     engine.close();
   });
+
+  it('closes device_offline within documented 5 s hysteresis during 10 s heartbeats and does not restart recovery timer', async () => {
+    const engine = new AlertEngine({
+      supabase: mockSupabase.client as any,
+      now: mockNow,
+    });
+    const scheduleSpy = vi.spyOn(engine as any, 'scheduleOfflineRecoveryTimer');
+    const ingest = new TelemetryIngestService({
+      supabase: mockSupabase.client as any,
+      now: mockNow,
+      alertEngine: engine,
+    });
+
+    // Go offline at t = 0
+    await ingest.handleMessage(`meters/${TEST_DEVICE}/status`, Buffer.from('offline'));
+    const openEvent = Array.from(store.alertEvents.values())[0];
+    expect(openEvent.ended_at).toBeNull();
+
+    // First 10 s heartbeat "online" arrives at t = 10 s
+    currentTime += 10_000;
+    await ingest.handleMessage(`meters/${TEST_DEVICE}/status`, Buffer.from('online'));
+    expect(scheduleSpy).toHaveBeenCalledTimes(1);
+
+    // Additional telemetry / online signals arrive every 1 s during the 5 s hysteresis window
+    for (let s = 1; s <= 4; s++) {
+      currentTime += 1000;
+      await vi.advanceTimersByTimeAsync(1000);
+      await ingest.handleMessage(`meters/${TEST_DEVICE}/telemetry`, makeWireTelemetry(s));
+      await engine.processStatus(TEST_DEVICE, true);
+    }
+    // Timer must NOT have been restarted by repeated online signals or telemetry
+    expect(scheduleSpy).toHaveBeenCalledTimes(1);
+    expect(store.alertEvents.get(openEvent.id)!.ended_at).toBeNull();
+
+    // At 5 s from first recovery signal, alert closes
+    currentTime += 1000;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(store.alertEvents.get(openEvent.id)!.ended_at).not.toBeNull();
+
+    // Subsequent 10 s heartbeats do not reopen or create extra events
+    currentTime += 10_000;
+    await ingest.handleMessage(`meters/${TEST_DEVICE}/status`, Buffer.from('online'));
+    currentTime += 10_000;
+    await ingest.handleMessage(`meters/${TEST_DEVICE}/status`, Buffer.from('online'));
+    expect(store.alertEvents.size).toBe(1);
+
+    await ingest.close();
+    engine.close();
+  });
+
+  it('does not open and close dozens of alert events when flapping offline/online every 5 s', async () => {
+    const engine = new AlertEngine({
+      supabase: mockSupabase.client as any,
+      now: mockNow,
+    });
+    const ingest = new TelemetryIngestService({
+      supabase: mockSupabase.client as any,
+      now: mockNow,
+      alertEngine: engine,
+    });
+
+    // Simulate 24 offline/online transitions over 120 s (every 5 s)
+    for (let cycle = 0; cycle < 12; cycle++) {
+      await ingest.handleMessage(`meters/${TEST_DEVICE}/status`, Buffer.from('offline'));
+      currentTime += 5000;
+      await vi.advanceTimersByTimeAsync(5000);
+
+      await ingest.handleMessage(`meters/${TEST_DEVICE}/status`, Buffer.from('online'));
+      currentTime += 5000;
+      await vi.advanceTimersByTimeAsync(5000);
+    }
+
+    // 5 s hysteresis + 60 s cooldown keep event count to at most 2 in 120 s (never 12+)
+    expect(store.alertEvents.size).toBeLessThanOrEqual(2);
+
+    await ingest.close();
+    engine.close();
+  });
 });

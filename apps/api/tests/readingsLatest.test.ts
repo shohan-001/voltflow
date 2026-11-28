@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app';
 import { EnvConfig } from '../src/config/env';
@@ -106,21 +106,46 @@ describe('Item 7a Verification: GET /api/v1/devices/:id/readings/latest contract
     expect(body.error.code).toBe('NO_READING');
   });
 
-  it('returns identical 403 FORBIDDEN for non-member on real device and unknown device (no existence leak)', async () => {
+  it('returns identical 403 FORBIDDEN (status, body shape, content-type, and DB query path) for non-member on real device and unknown device', async () => {
+    const queriedTablesNonMember: string[] = [];
+    const queriedTablesUnknown: string[] = [];
+
+    const tablesLog: string[] = [];
+    const origFrom = mockSupabase.client.from.bind(mockSupabase.client);
+    const trackSpy = vi.spyOn(mockSupabase.client, 'from').mockImplementation((table: string) => {
+      tablesLog.push(table);
+      return origFrom(table);
+    });
+
     const resNonMember = await app.inject({
       method: 'GET',
       url: `/api/v1/devices/${deviceId}/readings/latest`,
       headers: { authorization: `Bearer token_${nonMemberId}` },
     });
+    queriedTablesNonMember.push(...tablesLog);
+    tablesLog.length = 0;
+
     const resUnknown = await app.inject({
       method: 'GET',
       url: `/api/v1/devices/${unknownDeviceId}/readings/latest`,
       headers: { authorization: `Bearer token_${nonMemberId}` },
     });
+    queriedTablesUnknown.push(...tablesLog);
+    trackSpy.mockRestore();
 
     expect(resNonMember.statusCode).toBe(403);
     expect(resUnknown.statusCode).toBe(403);
-    expect(JSON.parse(resNonMember.body)).toEqual(JSON.parse(resUnknown.body));
+    expect(resNonMember.headers['content-type']).toBe(resUnknown.headers['content-type']);
+    expect(resNonMember.body).toBe(resUnknown.body);
+    expect(JSON.parse(resNonMember.body)).toEqual({
+      error: {
+        code: 'FORBIDDEN',
+        message: 'Approved device membership required',
+      },
+    });
+    // Both execute the exact same single device_members check (no device-existence or readings_raw branch / timing oracle)
+    expect(queriedTablesNonMember.filter((t) => t !== 'profiles')).toEqual(['device_members']);
+    expect(queriedTablesUnknown.filter((t) => t !== 'profiles')).toEqual(['device_members']);
   });
 
   it('enforces per-route rate limit (429 TOO_MANY_REQUESTS)', async () => {

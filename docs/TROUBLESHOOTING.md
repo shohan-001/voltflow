@@ -26,7 +26,18 @@ VoltFlow separates transport presence (`lastSeenAt`) from electrical measurement
 
 ---
 
-## 2. Stale Open `device_offline` Alerts
+## 2. Recovery Timers, Flapping Protection & Stale `device_offline` Alerts
+
+### Exact Production Recovery & Presence Timer Values
+
+| Parameter | Production Value | Source | Behavior |
+|---|---|---|---|
+| **Offline open hold (`minDurationMs`)** | **`0 ms`** (`0 s`) | `apps/api/src/alerts/alertEngine.ts` (`processStatus`) | Opens `device_offline` immediately on LWT `"offline"` or stale timeout. |
+| **Offline recovery hysteresis (`hysteresisMs`)** | **`5000 ms`** (`5 s`) | `apps/api/src/alerts/alertEngine.ts` (`processStatus` & `processTelemetry`) | Closes `device_offline` after `5 s` of online presence via a primary non-restarting recovery timer (`clearStartedAt` is never reset by repeated `"online"` heartbeats or telemetry). |
+| **Offline re-trigger cooldown (`cooldownMs`)** | **`60000 ms`** (`60 s`) | `apps/api/src/alerts/alertEngine.ts` (`closeAlert` & `reconcileOfflineAlerts`) | Suppresses re-opening `device_offline` for `60 s` after closure, preventing dozens of events when flapping every `5 s` (`<= 2` events per `120 s`). |
+| **Backup reconciler period (`sweepTimer`)** | **`60000 ms`** (`60 s`, plus API startup `init()`) | `apps/api/src/alerts/alertEngine.ts` (`reconcileOfflineAlerts`) | Closes any orphaned `device_offline` DB row (`ended_at IS NULL`) whose `devices.last_seen_at > alert_events.started_at`. |
+| **Stale presence timeout (`STALE_TIMEOUT_MS`)** | **`20000 ms`** (`20 s` default; checked every `2500 ms`) | `apps/api/src/config/env.ts` & `telemetryIngest.ts` | Marks device offline in memory & DB if neither `"online"` status heartbeat nor telemetry arrives within `STALE_TIMEOUT_MS`. |
+| **Transition log cooldown (`transitionLogCooldownMs`)** | **`5000 ms`** (`5 s` per device) | `apps/api/src/ingest/telemetryIngest.ts` | Rate-limits rapid online/offline log lines per device and reports skipped transitions in `suppressedCount`. |
 
 ### Symptom
 The Alerts view shows an open `Device offline` alert (e.g. `Ongoing (10081m 56s)`) even though the meter is currently streaming live telemetry.
@@ -35,31 +46,45 @@ The Alerts view shows an open `Device offline` alert (e.g. `Ongoing (10081m 56s)
 Previously, closing `device_offline` depended on a hysteresis recovery edge that required repeated calls without a primary timer or telemetry clearing hook, and any crash/redeploy during an outage could leave orphaned open rows.
 
 Currently:
-- `AlertEngine.processStatus(deviceId, true)` schedules a primary recovery timer (`30 s` hysteresis) that closes open `device_offline` alerts automatically after a single recovery without waiting for another event or the 60 s reconciler.
-- `AlertEngine.processTelemetry(...)` also marks `device_offline` as online/closing.
-- A startup and 60-second background reconciler acts as a safety backup.
+- `AlertEngine.processStatus(deviceId, true)` schedules a primary recovery timer (`5 s` hysteresis) that closes open `device_offline` alerts automatically after a single recovery without restarting on subsequent `"online"` heartbeats or waiting for the `60 s` reconciler.
+- `AlertEngine.processTelemetry(...)` also advances `device_offline` recovery.
+- A startup (`init()`) and `60 s` background reconciler acts as a backup safety net.
 
 ### Cleaning Up Pre-Existing Historical Orphaned Rows in Production Supabase
-If historical orphaned `device_offline` rows existed in Supabase **before** deploying the fixed API, run this read-first verification and cleanup SQL in the Supabase SQL Editor:
+
+> [!WARNING]
+> **Read before running**: Always execute the read-only `SELECT` query first and review the returned rows in Supabase SQL Editor before running the `UPDATE` statement. `alert_events` tracks open state via `ended_at IS NULL` (not a `status` column).
 
 ```sql
--- 1. Inspect open device_offline alerts where the device is currently online in Postgres
-SELECT a.id, a.device_id, a.started_at, d.online, d.last_seen_at
+-- 1. READ-ONLY CHECK FIRST: Inspect orphaned open device_offline alerts where
+--    the device's last_seen_at is already newer than the alert's started_at.
+SELECT
+  a.id AS event_id,
+  a.device_id,
+  d.name AS device_name,
+  a.kind,
+  a.started_at,
+  d.online AS device_online,
+  d.last_seen_at,
+  ROUND((EXTRACT(EPOCH FROM (now() - a.started_at)) / 60.0)::numeric, 1) AS open_minutes
 FROM public.alert_events a
 JOIN public.devices d ON d.id = a.device_id
 WHERE a.kind = 'device_offline'
-  AND a.status = 'open';
+  AND a.ended_at IS NULL
+  AND d.last_seen_at IS NOT NULL
+  AND d.last_seen_at > a.started_at
+ORDER BY a.started_at DESC;
 
--- 2. Close only orphaned open device_offline rows whose device is already online
---    (or adjust interval threshold if cleaning ancient pre-fix bench incidents)
+-- 2. MANUAL CLEANUP (run ONLY after reviewing the SELECT results above):
+--    Sets ended_at using GREATEST(...) to satisfy chk_alert_events_ended_at (ended_at >= started_at).
 UPDATE public.alert_events a
-SET status = 'closed',
-    resolved_at = COALESCE(d.last_seen_at, now())
+SET ended_at = GREATEST(d.last_seen_at, a.started_at)
 FROM public.devices d
-WHERE a.device_id = d.id
+WHERE d.id = a.device_id
   AND a.kind = 'device_offline'
-  AND a.status = 'open'
-  AND d.online = true;
+  AND a.ended_at IS NULL
+  AND d.last_seen_at IS NOT NULL
+  AND d.last_seen_at > a.started_at;
 ```
 
 ---
@@ -84,8 +109,8 @@ If a user still appears stuck:
 ## 4. `GET /api/v1/devices/:id/readings/latest` Behaviour
 
 - Approved members receive `200 OK` with the latest reading (`MeterReadingResponse`), or **`404 NO_READING`** when the device has no rows in `readings_raw` (normal for offline/brand-new meters; the Devices page displays `No data` rather than an error).
-- Non-members and unknown device IDs both receive **`403 FORBIDDEN`** (`{ error: { code: 'FORBIDDEN', ... } }`) to prevent device-ID enumeration.
-- Protected by a per-route rate limit (`60 req/min`) and backed by the active WebSocket reading on the UI plus visibility-aware bounded polling (`30 s` base interval, backoff up to `120 s`).
+- Non-members and unknown device IDs both receive **`403 FORBIDDEN`** (`{ error: { code: 'FORBIDDEN', message: 'Approved device membership required' } }`) via the same `device_members` lookup path to prevent device-ID enumeration or timing differences.
+- Protected by a per-route rate limit (**`60 req/min`**) and backed by the active WebSocket reading on the UI plus visibility-aware bounded polling (`30 s` base interval = `2 cycles/min`, `concurrency 3`, backoff up to `120 s`). With **10 approved devices**, the Devices page makes at most **`20 req/min`** (`9–10` devices/cycle × `2` cycles/min) while visible and `0 req/min` while hidden — safely under the `60 req/min` limit.
 
 ---
 

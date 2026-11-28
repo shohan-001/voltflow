@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiError } from '@smartmeter/shared';
@@ -215,5 +215,111 @@ describe('Item 7 Verification: readings/latest offline handling & expired sessio
     expect(refreshMock).toHaveBeenCalledTimes(1);
     expect(rawList).toHaveBeenCalledTimes(2);
     expect(signOutMock).not.toHaveBeenCalled();
+  });
+
+  it('7(c): DevicesPage with 10 approved devices makes <= 20 req/min when visible (batches <= 3) and 0 when hidden, never tripping 60/min', async () => {
+    vi.useFakeTimers();
+    const origVisibility = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+    let currentVisibility: DocumentVisibilityState = 'visible';
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => currentVisibility,
+    });
+
+    try {
+      const tenDevices = Array.from({ length: 10 }, (_, idx) => ({
+        deviceId: `aabbccddee0${idx}`,
+        customName: `Outlet ${idx + 1}`,
+        locationTag: 'Lab',
+        isOnline: true,
+        relayState: 'ON' as const,
+        memberStatus: 'approved' as const,
+        memberRole: 'owner' as const,
+        maxMembers: 5,
+      }));
+      deviceCtxMocks.devices = tenDevices;
+      deviceCtxMocks.approvedDevices = tenDevices;
+      deviceCtxMocks.activeDeviceId = tenDevices[0].deviceId;
+
+      let inFlight = 0;
+      let maxConcurrent = 0;
+      const getLatestSpy = vi.spyOn(api.telemetry, 'getLatest').mockImplementation(async (id: string) => {
+        inFlight++;
+        maxConcurrent = Math.max(maxConcurrent, inFlight);
+        await Promise.resolve();
+        inFlight--;
+        return {
+          deviceId: id,
+          seq: 1,
+          timestamp: new Date().toISOString(),
+          vRms: 230.1,
+          iRms: 1.0,
+          frequencyHz: 50.0,
+          activePowerW: 230.1,
+          apparentPowerVa: 230.1,
+          reactivePowerVar: 0,
+          powerFactor: 1,
+          activeEnergyKwh: 1.0,
+          reactiveEnergyKvarh: 0,
+          relayState: 'ON',
+          gridStatus: 'NORMAL',
+        };
+      });
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const { AuthProvider: RealAuthProvider } = await import('../context/AuthContext');
+      const fakeSupabase: any = {
+        auth: {
+          getSession: vi.fn().mockResolvedValue({
+            data: { session: { access_token: 'tok', user: { id: 'u1', email: 'u@test.com' } } },
+          }),
+          onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+        },
+        from: vi.fn(() => ({
+          select: () => ({ eq: () => ({ single: async () => ({ data: { is_admin: false }, error: null }) }) }),
+        })),
+      };
+
+      render(
+        <QueryClientProvider client={qc}>
+          <RealAuthProvider supabaseClient={fakeSupabase}>
+            <MemoryRouter>
+              <DevicesPage />
+            </MemoryRouter>
+          </RealAuthProvider>
+        </QueryClientProvider>
+      );
+
+      // Initial poll cycle at t = 0
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(getLatestSpy).toHaveBeenCalledTimes(10);
+      expect(maxConcurrent).toBeLessThanOrEqual(3);
+
+      // Advance across 59s (covers the 30s second poll cycle -> 20 total calls in [0, 60s))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(59_000);
+      });
+      expect(getLatestSpy).toHaveBeenCalledTimes(20);
+      expect(getLatestSpy.mock.calls.length).toBeLessThan(60);
+
+      // Hide page: polling stops completely (0 calls over next 60s)
+      const callsBeforeHide = getLatestSpy.mock.calls.length;
+      currentVisibility = 'hidden';
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(getLatestSpy).toHaveBeenCalledTimes(callsBeforeHide);
+    } finally {
+      if (origVisibility) {
+        Object.defineProperty(document, 'visibilityState', origVisibility);
+      }
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
   });
 });
