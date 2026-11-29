@@ -99,9 +99,9 @@ export function AlertsPage() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-headline-lg-mobile sm:text-headline-lg">Grid compliance and electrical alerts</h1>
+          <h1 className="text-headline-lg-mobile sm:text-headline-lg">Alerts</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Automated statutory excursion detection for Sri Lanka National Grid (CEB / LECO)
+            Grid events for the selected outlet.
           </p>
         </div>
 
@@ -132,9 +132,9 @@ export function AlertsPage() {
           {/* Active Status Filters & Count */}
           <div className="flex flex-col gap-3 border-y border-border py-4 sm:flex-row sm:items-center sm:justify-between">
             <SegmentedControl label="Alert status" value={statusFilter} onChange={setStatusFilter} options={[
-              { value: 'open', label: 'Active / Open' },
-              { value: 'closed', label: 'Resolved / Closed' },
-              { value: 'all', label: 'All Events' },
+              { value: 'open', label: 'Open' },
+              { value: 'closed', label: 'Resolved' },
+              { value: 'all', label: 'All' },
             ]} />
 
             <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
@@ -163,7 +163,7 @@ export function AlertsPage() {
 
           {/* Alerts Table */}
           <Card className="overflow-hidden">
-            <div className="overflow-x-auto" role="region" aria-label="Alert events" tabIndex={0}>
+            <div className="vf-alert-events overflow-x-auto" role="region" aria-label="Alert events" tabIndex={0}>
               <table className="vf-table">
                 <thead>
                   <tr>
@@ -194,7 +194,7 @@ export function AlertsPage() {
                       <td colSpan={7} className="py-12 text-center">
                         <div className="flex flex-col items-center justify-center space-y-2">
                           <CheckCircle2 className="h-8 w-8 text-emerald-neon/80" />
-                          <p className="text-sm font-semibold text-foreground">No Grid Alerts Found</p>
+                          <p className="text-sm font-semibold text-foreground">No alerts for this filter</p>
                           <p className="text-xs text-muted-foreground max-w-sm">
                             {statusFilter === 'open'
                               ? 'There are currently no active electrical excursions or sag/surge events for this outlet.'
@@ -247,11 +247,13 @@ export function AlertsPage() {
 
                           {/* Threshold */}
                           <td className="py-3.5 px-4 text-muted-foreground whitespace-nowrap">
+                            <span className="vf-cell-label" aria-hidden="true">Threshold</span>
                             {formatAlertThreshold(alert.kind, alert.threshold)}
                           </td>
 
                           {/* Peak Value */}
                           <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="vf-cell-label" aria-hidden="true">Peak</span>
                             <span className={`font-bold tabular-nums ${isCritical ? 'text-crimson-alert' : 'text-warning-foreground'}`}>
                               {formatAlertPeakValue(alert.kind, alert.peakValue)}
                             </span>
@@ -259,11 +261,13 @@ export function AlertsPage() {
 
                           {/* Started At */}
                           <td className="py-3.5 px-4 text-muted-foreground whitespace-nowrap tabular-nums">
+                            <span className="vf-cell-label" aria-hidden="true">Started</span>
                             {formatAlertLocalTime(alert.startedAt)}
                           </td>
 
                           {/* Duration */}
                           <td className="py-3.5 px-4 whitespace-nowrap tabular-nums">
+                            <span className="vf-cell-label" aria-hidden="true">Duration</span>
                             <span
                               className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                                 isOpen
@@ -277,13 +281,14 @@ export function AlertsPage() {
 
                           {/* Status & Resolution */}
                           <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="vf-cell-label" aria-hidden="true">Status</span>
                             <div className="space-y-1">
-                              <StatusChip tone={isOpen ? 'danger' : 'success'}>{isOpen ? 'Open Excursion' : 'Resolved'}</StatusChip>
+                              <StatusChip tone={isOpen ? 'neutral' : 'success'}>{isOpen ? 'Open' : 'Resolved'}</StatusChip>
 
                               {isAcked && (
                                 <div className="text-xs text-muted-foreground flex items-center gap-1">
                                   <CheckCircle2 className="h-3 w-3 text-emerald-neon shrink-0" />
-                                  <span>Acked</span>
+                                  <span>Acknowledged</span>
                                 </div>
                               )}
                             </div>
@@ -333,7 +338,7 @@ export function AlertsPage() {
               <div className="flex items-center gap-2">
                 <Info className="h-4 w-4 text-primary" />
                 <h2 className="text-sm font-bold text-foreground">
-                  CEB / LECO Grid Compliance Thresholds (Statutory Limits)
+                  Grid alert thresholds
                 </h2>
               </div>
               <StatusChip>Read-only system rules</StatusChip>
@@ -373,7 +378,7 @@ export function AlertsPage() {
                       {meta.description}
                     </p>
 
-                    <div className="text-xs text-muted-foreground/80 border-t border-border/50 pt-1.5 mt-1.5">
+                    <div className="text-xs text-muted-foreground border-t border-border/50 pt-1.5 mt-1.5">
                       {meta.standardReference}
                     </div>
                   </div>

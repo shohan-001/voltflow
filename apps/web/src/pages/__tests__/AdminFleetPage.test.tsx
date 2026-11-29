@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AdminFleetPage } from '../AdminFleetPage';
@@ -177,7 +177,7 @@ describe('Admin Fleet & ACL System (/admin)', () => {
 
       renderAdminPage();
       expect(screen.getByText('Access Restricted')).toBeInTheDocument();
-      expect(screen.queryByText('Smart Outlet Fleet & ACL Controls')).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Fleet' })).not.toBeInTheDocument();
     });
 
     it('redirects unauthenticated visitors to /login', () => {
@@ -200,7 +200,7 @@ describe('Admin Fleet & ACL System (/admin)', () => {
     it('allows access when user is verified admin', async () => {
       renderAdminPage();
       await waitFor(() => {
-        expect(screen.getByText('Smart Outlet Fleet & ACL Controls')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Fleet' })).toBeInTheDocument();
         expect(screen.getByText('Bench Smart Socket #1')).toBeInTheDocument();
       });
     });
@@ -229,7 +229,7 @@ describe('Admin Fleet & ACL System (/admin)', () => {
         expect(screen.getByText('Bench Smart Socket #1')).toBeInTheDocument();
       });
 
-      const searchInput = screen.getByPlaceholderText(/Search by MAC ID, name/i);
+      const searchInput = screen.getByRole('textbox', { name: 'Search outlets' });
       fireEvent.change(searchInput, { target: { value: 'High Voltage' } });
 
       expect(screen.queryByText('Bench Smart Socket #1')).not.toBeInTheDocument();
@@ -241,11 +241,11 @@ describe('Admin Fleet & ACL System (/admin)', () => {
     it('normalises forgiving device ID input, submits, and displays plaintext claim code once', async () => {
       renderAdminPage();
       await waitFor(() => {
-        expect(screen.getByText('Provision New Outlet')).toBeInTheDocument();
+        expect(screen.getByText('Provision outlet')).toBeInTheDocument();
       });
 
-      // Click "Provision New Outlet"
-      fireEvent.click(screen.getByText('Provision New Outlet'));
+      // Click "Provision outlet"
+      fireEvent.click(screen.getByText('Provision outlet'));
 
       // Check modal opens
       expect(screen.getByText('Provision Smart Outlet')).toBeInTheDocument();
@@ -259,7 +259,7 @@ describe('Admin Fleet & ACL System (/admin)', () => {
       fireEvent.change(nameInput, { target: { value: 'New Test Socket' } });
 
       // Submit
-      fireEvent.click(screen.getByRole('button', { name: /Provision Outlet/i }));
+      fireEvent.click(within(nameInput.closest('form')!).getByRole('button', { name: /Provision outlet/i }));
 
       // Wait for Show-Once modal
       await waitFor(() => {

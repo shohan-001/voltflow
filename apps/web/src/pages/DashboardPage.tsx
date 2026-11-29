@@ -5,7 +5,6 @@ import { useAlerts } from '../context/AlertContext';
 import { useWebSocketStream } from '../hooks/useWebSocketStream';
 import { getAlertTitle, formatAlertPeakValue, formatAlertDuration } from '../lib/alertUtils';
 import { MetricCard } from '../components/ui/MetricCard';
-import { BrandSchematic } from '../components/ui/BrandSchematic';
 import { OutletIcon } from '../components/ui/OutletIcon';
 import { PowerTriangle } from '../components/monitoring/PowerTriangle';
 import { EnergyConsumptionCard } from '../components/monitoring/EnergyConsumptionCard';
@@ -168,27 +167,25 @@ export function DashboardPage() {
     return (
       <div className="mx-auto max-w-xl py-10">
         <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
-          <WifiOff aria-hidden="true" className="h-9 w-9 text-danger-foreground" />
-          <StatusChip tone="danger">Offline</StatusChip>
           <div className="space-y-2">
             <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
-              Device offline
+              Meter offline
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Meter <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong> (<span className="font-mono text-xs">{activeDeviceId}</span>) is currently offline or unreachable.
-              Please ensure the wall outlet has mains power and the ESP32 Wi-Fi module is connected.
+              Meter <strong className="text-foreground">{activeDevice?.customName || activeDeviceId}</strong> (<span className="font-mono text-xs">{activeDeviceId}</span>).{' '}
+              Check the outlet’s power and Wi-Fi connection.
             </p>
           </div>
           <div className="w-full rounded-control border border-border bg-surface-hover/50 px-4 py-3 text-xs text-muted-foreground">
             {activeDevice?.lastSeenAt ? (
               <span>Last seen at <strong className="text-foreground tabular-nums">{new Date(activeDevice.lastSeenAt).toLocaleString()}</strong></span>
             ) : (
-              <span>No telemetry recorded recently.</span>
+              <span>No readings received recently.</span>
             )}
           </div>
           <Button variant="outline" onClick={() => refetchDevices()}>
             <RefreshCw aria-hidden="true" className="h-4 w-4" />
-            Refresh Device Status
+            Refresh status
           </Button>
         </Card>
       </div>
@@ -327,45 +324,28 @@ export function DashboardPage() {
           role="region"
           aria-label="Active Grid Excursion Alerts"
           aria-live="polite"
-          className="vf-panel flex flex-col justify-between gap-4 rounded-panel border border-danger bg-surface p-4 md:flex-row md:items-center"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2"
         >
-          <div className="flex items-start md:items-center gap-3">
-            <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0 text-danger-foreground md:mt-0" />
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-danger-foreground">
-                  {activeAlerts.length === 1 ? '1 Active Excursion Alert' : `${activeAlerts.length} Active Excursion Alerts`}
-                </span>
-                <span className="text-muted-foreground text-[11px]">|</span>
-                <span className="text-xs text-foreground font-sans font-medium">
-                  {getAlertTitle(activeAlerts[0].kind)}: {activeAlerts[0].message}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-muted-foreground">
-                <span>Peak: <strong className="text-foreground tabular-nums">{formatAlertPeakValue(activeAlerts[0].kind, activeAlerts[0].peakValue)}</strong></span>
-                <span>•</span>
-                <span className="tabular-nums">{formatAlertDuration(activeAlerts[0].startedAt, activeAlerts[0].endedAt)}</span>
-                {activeAlerts.length > 1 && (
-                  <span className="px-1.5 py-0.5 rounded bg-surface-elevated text-foreground text-[10px] font-bold">
-                    +{activeAlerts.length - 1} more
-                  </span>
-                )}
-              </div>
-            </div>
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
+              <span className={activeAlerts[0].severity === 'critical' ? 'text-danger' : 'text-warning'}>
+                {activeAlerts[0].severity === 'critical' ? 'Critical' : 'Warning'}
+              </span>
+              {getAlertTitle(activeAlerts[0].kind)}
+            </p>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              Peak {formatAlertPeakValue(activeAlerts[0].kind, activeAlerts[0].peakValue)}
+              <span className="ml-2">{formatAlertDuration(activeAlerts[0].startedAt, activeAlerts[0].endedAt)}</span>
+              {activeAlerts.length > 1 && <> (+{activeAlerts.length - 1} more)</>}
+            </p>
+            <p className="sr-only">{activeAlerts[0].message}</p>
           </div>
-
-          <Link
-            to="/alerts"
-            className="inline-flex min-h-touch shrink-0 items-center justify-center gap-1.5 rounded-md border border-danger px-3 py-2 text-sm font-medium text-danger-foreground transition-colors hover:bg-surface-hover"
-          >
-            <span>View in Alert Monitor</span>
-            <span>→</span>
-          </Link>
+          <Link to="/alerts" className="inline-flex min-h-touch items-center text-sm underline">View alert</Link>
         </div>
       )}
 
       {/* 1. Hero Device Information Panel */}
-      <Card className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+      <section className="flex flex-wrap items-center justify-between gap-2">
         {/* Left: Socket Icon, Device Name, Subtitle */}
         <div className="flex items-center gap-4">
           <OutletIcon className="h-8 w-8 shrink-0 text-muted-foreground" />
@@ -375,12 +355,7 @@ export function DashboardPage() {
               {activeDevice?.customName || `Outlet ${activeDeviceId}`}
             </h1>
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <StatusChip tone="success">Device online</StatusChip>
-              <span aria-hidden="true">·</span>
-              <span className="flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5" />
-                Location: {activeDevice?.locationTag || 'Wall Socket'} · Grid 230V / 50Hz
-              </span>
+              {activeDevice?.locationTag}
             </div>
           </div>
         </div>
@@ -388,7 +363,6 @@ export function DashboardPage() {
         {/* Right: Connected pill, Updated ticker, Read-only Relay badge */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Connected Badge */}
-          <StatusChip tone="success"><Signal className="h-3.5 w-3.5" />Connected</StatusChip>
 
           {/* Last Updated Ticker (using server timestamp) */}
           <div className="vf-inset flex items-center gap-1.5 rounded-control border border-border-control bg-surface px-3 py-2 text-xs text-muted-foreground">
@@ -418,7 +392,7 @@ export function DashboardPage() {
             <span>Switch: {isRelayOn ? 'On' : reportedRelay === 'OFF' ? 'Off' : 'No data'}</span>
           </StatusChip>
         </div>
-      </Card>
+      </section>
 
       {/* Stale Data Warning Banner */}
       {isStale && (
@@ -452,22 +426,24 @@ export function DashboardPage() {
         </Banner>
       )}
 
-      <section aria-label="Power now" className="relative">
-        <MetricCard
-          className="vf-power-hero"
-          title="Power now"
-          symbol="P"
-          value={formatActivePower(pActive).replace(' W', '')}
-          unit="W"
-          subValue={isPowerCritical ? "Critical · at or above 4,000 W" : isPowerWarning ? "Warning · at or above 3,600 W" : "Warning at 3,600 W · trip at 4,000 W"}
-          isAbnormal={isPowerCritical}
-          statusVariant={powerStatusVariant}
-          trend={trends.activePowerW.direction}
-          deltaText={trends.activePowerW.delta !== 0 ? `${trends.activePowerW.delta > 0 ? '+' : ''}${trends.activePowerW.delta.toFixed(1)} W` : undefined}
-          icon={<span className="font-mono text-sm font-bold">P</span>}
-        />
-        <div className="pointer-events-none absolute inset-y-4 right-8 hidden w-1/4 sm:block"><BrandSchematic /></div>
-      </section>
+      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <section aria-label="Power now" className="relative">
+          <MetricCard
+            className="vf-power-hero h-full"
+            title="Power now"
+            symbol="P"
+            value={formatActivePower(pActive).replace(' W', '')}
+            unit="W"
+            subValue={isPowerCritical ? "Critical · at or above 4,000 W" : isPowerWarning ? "Warning · at or above 3,600 W" : "Warning at 3,600 W · trip at 4,000 W"}
+            isAbnormal={isPowerCritical}
+            statusVariant={powerStatusVariant}
+            trend={trends.activePowerW.direction}
+            deltaText={trends.activePowerW.delta !== 0 ? `${trends.activePowerW.delta > 0 ? '+' : ''}${trends.activePowerW.delta.toFixed(1)} W` : undefined}
+            icon={<span className="font-mono text-sm font-bold">P</span>}
+          />
+        </section>
+        <RelayControlCard />
+      </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <section className="vf-readings rounded-panel border border-border bg-surface p-4 sm:p-6">
@@ -475,7 +451,7 @@ export function DashboardPage() {
             <h2 className="text-headline-md">Meter readings</h2>
             <span className="text-xs text-muted-foreground">Instantaneous grid</span>
           </div>
-          <div className="grid gap-x-6 sm:grid-cols-2">
+          <div className="grid gap-x-6">
             {/* RMS voltage */}
             <MetricCard
               title="RMS voltage"
@@ -523,7 +499,7 @@ export function DashboardPage() {
 
           <div className="mt-4 border-t border-border pt-4">
             <p className="mb-2 text-xs font-medium text-muted-foreground">Power vector</p>
-            <div className="grid gap-x-6 sm:grid-cols-2">
+            <div className="grid gap-x-6">
               {/* 5. Apparent Power */}
               <MetricCard
                 title="Apparent power"
@@ -552,7 +528,6 @@ export function DashboardPage() {
         </section>
 
           <aside className="grid gap-4">
-          <RelayControlCard />
           <EnergyConsumptionCard eActive={eActive} eReactive={eReactive} />
         </aside>
       </div>

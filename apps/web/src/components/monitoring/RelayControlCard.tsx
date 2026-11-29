@@ -108,7 +108,7 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
         <div className="flex items-center justify-between gap-4 border-y border-border py-5">
 
           <div>
-            <p className="text-2xl font-light">{isPending ? 'Switching…' : currentDisplayState === 'ON' ? 'On' : currentDisplayState === 'OFF' ? 'Off' : 'No data'}</p>
+            <p className={`text-2xl font-light ${isPending ? 'vf-switch-pending' : ''}`}>{isPending ? 'Switching…' : currentDisplayState === 'ON' ? 'On' : currentDisplayState === 'OFF' ? 'Off' : 'No data'}</p>
             <p className="mt-1 text-xs text-muted-foreground">{isPending ? 'Waiting for device confirmation…' : 'Remote outlet control'}</p>
           </div>
 
@@ -125,8 +125,8 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
             <span
               aria-hidden="true"
               data-pending={isPending || undefined}
-              className={`vf-switch-track flex h-7 w-14 items-center rounded-full border px-1 ${currentDisplayState === 'ON' ? 'justify-end border-border-control bg-foreground' : 'justify-start border-border-control bg-surface-hover'}`}>
-              <span className={`vf-switch-thumb h-5 w-5 rounded-full ${currentDisplayState === 'ON' ? 'bg-surface' : 'bg-muted-foreground'}`} />
+              className={`vf-switch-track flex h-7 w-14 items-center rounded-full border px-1 ${currentDisplayState === 'ON' ? 'border-border-control bg-foreground' : 'border-border-control bg-surface-hover'}`}>
+              <span data-on={currentDisplayState === 'ON' || undefined} className={`vf-switch-thumb h-5 w-5 rounded-full ${currentDisplayState === 'ON' ? 'bg-surface' : 'bg-muted-foreground'}`} />
             </span>
 
           </button>
@@ -135,7 +135,7 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
 
         <p id="relay-control-reason" className="text-sm leading-relaxed text-muted-foreground">{disabledReason ? 'Control unavailable: ' + disabledReason : 'Changing the switch requires confirmation. The switch updates only after the device reports its state.'}</p>
 
-        <div aria-live="polite" aria-atomic="true">{isPending && <p className="text-sm text-muted-foreground">Waiting for device confirmation…</p>}{latencyNotice && <Banner tone="success">
+        <div aria-live="polite" aria-atomic="true">{isPending && <p className="text-sm text-muted-foreground">Waiting for device confirmation…</p>}{latencyNotice && <Banner className="vf-result-toast" tone="success">
           <p>Switch actuation confirmed by device:
             <span className="tabular-nums">{latencyNotice}</span>
           </p>

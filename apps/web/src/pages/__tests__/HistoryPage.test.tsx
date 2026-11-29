@@ -70,7 +70,7 @@ describe('HistoryPage (/history)', () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
     renderComponent();
 
-    expect(screen.getByText('Historical Telemetry & Rollup Inspector')).toBeInTheDocument();
+    expect(screen.getByText('History')).toBeInTheDocument();
     expect(screen.getByText('e83dc1941aa4')).toBeInTheDocument();
     expect(screen.getByText('1 Hour')).toBeInTheDocument();
     expect(screen.getByText('6 Hours')).toBeInTheDocument();
@@ -191,7 +191,7 @@ describe('HistoryPage (/history)', () => {
 
     renderComponent();
 
-    const exportBtn = await screen.findByRole('button', { name: /Export history to CSV/i });
+    const exportBtn = await screen.findByRole('button', { name: /Export CSV/i });
     await waitFor(() => {
       expect(exportBtn).not.toBeDisabled();
     });

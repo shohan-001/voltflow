@@ -212,14 +212,14 @@ export function HistoryPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-headline-lg-mobile font-medium tracking-tight text-foreground sm:text-headline-lg">
-              Historical Telemetry & Rollup Inspector
+              History
             </h1>
             <span className="rounded border border-border-control bg-surface px-2 py-1 font-mono text-xs font-medium text-muted-foreground tabular-nums">
               {activeDeviceId || 'No Device'}
             </span>
           </div>
           <p className="text-xs text-muted-foreground font-mono mt-1">
-            Permanent 1-minute aggregated rollups via Supabase RPC (<span className="text-primary font-semibold">{formatBucketLabel(bucket)}</span>)
+            Readings grouped by interval (<span className="text-primary font-semibold">{formatBucketLabel(bucket)}</span>)
           </p>
         </div>
 
@@ -243,7 +243,7 @@ export function HistoryPage() {
             onClick={handleExportCsv}
             disabled={isLoading || !historyRows || historyRows.length === 0}
             className="font-mono text-xs gap-1.5 border-border hover:border-primary"
-            aria-label="Export history to CSV"
+
           >
             <Download className="h-3.5 w-3.5 text-primary" />
             Export CSV
@@ -286,7 +286,7 @@ export function HistoryPage() {
           {/* Resolution Badge */}
           <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
             <span className="text-[11px] px-2 py-1 rounded bg-surface-elevated border border-border">
-              Resolution: <strong className="text-foreground">{formatBucketLabel(bucket)}</strong> (Safe Auto-Guard)
+              Resolution: <strong className="text-foreground">{formatBucketLabel(bucket)}</strong>
             </span>
           </div>
         </div>
@@ -351,7 +351,7 @@ export function HistoryPage() {
                   style={{ backgroundColor: meta.color }}
                 />
                 <span>{meta.label}</span>
-                <span className="text-xs opacity-75">({meta.symbol})</span>
+                <span className="text-xs">({meta.symbol})</span>
               </button>
             );
           })}
@@ -377,7 +377,7 @@ export function HistoryPage() {
 
             {stats.min !== null && (
               <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
-                <span className="text-[11px] font-mono text-muted-foreground block">Minimum Recorded</span>
+                <span className="text-[11px] font-mono text-muted-foreground block">Minimum</span>
                 <span className="text-lg font-bold font-mono text-foreground tabular-nums">
                   {stats.min.toFixed(
                     selectedMetric === 'current' || selectedMetric === 'powerFactor' ? 3 : 2
@@ -389,7 +389,7 @@ export function HistoryPage() {
 
             {stats.max !== null && (
               <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
-                <span className="text-[11px] font-mono text-muted-foreground block">Peak / Maximum</span>
+                <span className="text-[11px] font-mono text-muted-foreground block">Maximum</span>
                 <span className="text-lg font-bold font-mono text-primary tabular-nums">
                   {stats.max.toFixed(
                     selectedMetric === 'current' || selectedMetric === 'powerFactor' ? 3 : 2
@@ -400,7 +400,7 @@ export function HistoryPage() {
             )}
 
             <div className="vf-inset rounded-lg border border-border-control bg-surface p-3">
-              <span className="text-[11px] font-mono text-muted-foreground block">Data Points Analyzed</span>
+              <span className="text-[11px] font-mono text-muted-foreground block">Readings</span>
               <span className="text-lg font-bold font-mono text-muted-foreground tabular-nums">
                 {stats.count.toLocaleString()}
               </span>
@@ -420,7 +420,7 @@ export function HistoryPage() {
         ) : isError ? (
           <div className="py-12 px-6 flex flex-col items-center justify-center text-center">
             <AlertTriangle className="mb-3 h-7 w-7 text-danger-foreground" />
-            <h3 className="text-base font-bold text-foreground">Failed to Load Telemetry History</h3>
+            <h3 className="text-base font-bold text-foreground">Could not load history</h3>
             <p className="text-xs text-muted-foreground max-w-md font-mono mt-1">
               {error instanceof Error ? error.message : 'Unknown server or network error'}
             </p>

@@ -52,7 +52,7 @@ export function DeviceLabelModal({
       {/* Top Header Row */}
       <div className="flex items-center justify-between border-b border-slate-300 pb-1">
         <div className="flex items-center gap-1">
-          <div className="h-3.5 w-3.5 rounded bg-primary flex items-center justify-center text-white">
+          <div className="h-3.5 w-3.5 rounded bg-primary flex items-center justify-center text-primary-foreground">
             <Zap className="h-2.5 w-2.5 fill-white" />
           </div>
           <span className="font-extrabold text-[10px] tracking-tight uppercase text-slate-900 font-sans leading-none">
@@ -176,7 +176,7 @@ export function DeviceLabelModal({
                 onClick={() => setLayoutMode('single')}
                 className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
                   layoutMode === 'single'
-                    ? 'bg-primary text-white shadow-sm'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -187,7 +187,7 @@ export function DeviceLabelModal({
                 onClick={() => setLayoutMode('a4')}
                 className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
                   layoutMode === 'a4'
-                    ? 'bg-primary text-white shadow-sm'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >

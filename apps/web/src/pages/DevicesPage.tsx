@@ -165,7 +165,7 @@ export function DevicesPage() {
               className="inline-flex min-h-touch items-center gap-1.5 rounded-control border border-border-control bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover"
             >
               <Users className="h-3.5 w-3.5" />
-              <span>Admin Fleet Console</span>
+              <span>Fleet</span>
             </Link>
           )}
 
@@ -176,7 +176,7 @@ export function DevicesPage() {
             className="font-mono text-xs gap-1.5"
           >
             <Plus className="h-4 w-4" />
-            Join Outlet
+            Join outlet
           </Button>
         </div>
       </div>
@@ -325,65 +325,11 @@ export function DevicesPage() {
       ) : (
         /* PORTAL VIEW */
         <div className="space-y-6">
-          {/* MULTI-DEVICE OVERVIEW AGGREGATION BAR */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="flex items-center gap-3.5 p-4">
-              <div className="p-3 rounded-panel bg-surface-hover text-primary border border-border">
-                <Cpu className="h-5 w-5" />
-              </div>
-              <div>
-                <span className="text-xs text-muted-foreground font-mono font-semibold">
-                  Claimed Outlets
-                </span>
-                <div className="text-2xl font-mono font-bold text-foreground">
-                  {devices.length}
-                </div>
-              </div>
-            </Card>
-
-            <Card className="flex items-center gap-3.5 p-4">
-              <div className="vf-inset rounded-panel border border-border-control bg-surface p-3 text-success-foreground">
-                <Radio className="h-5 w-5" />
-              </div>
-              <div>
-                <span className="text-xs text-muted-foreground font-mono font-semibold">
-                  Meters Online
-                </span>
-                <div className="text-2xl font-mono font-bold text-emerald-neon">
-                  {onlineCount} <span className="text-xs text-muted-foreground">/ {devices.length}</span>
-                </div>
-              </div>
-            </Card>
-
-            <Card glow="orange" className="flex items-center gap-3.5 p-4">
-              <div className="p-3 rounded-panel bg-surface-hover text-primary border border-border">
-                <Zap className="h-5 w-5" />
-              </div>
-              <div>
-                <span className="text-xs text-muted-foreground font-mono font-semibold">
-                  Total Active Power
-                </span>
-                <div className="text-2xl font-mono font-bold text-primary">
-                  {formatActivePower(totalPowerW)}
-                </div>
-              </div>
-            </Card>
-
-            <Card className="flex items-center gap-3.5 p-4">
-              <div className="vf-inset rounded-panel border border-border-control bg-surface p-3 text-foreground">
-                <Gauge className="h-5 w-5" />
-              </div>
-              <div className="flex-1">
-                <span className="text-xs text-muted-foreground font-mono font-semibold">
-                  Campus Circuit Load
-                </span>
-                <div className="text-2xl font-mono font-bold text-foreground">
-                  {totalCapacityPercent.toFixed(1)}%
-                </div>
-              </div>
-            </Card>
-          </div>
-
+          <p className="flex flex-wrap gap-x-5 gap-y-1 border-b border-border pb-3 text-sm text-muted-foreground tabular-nums">
+            <span>{onlineCount} of {devices.length} outlets online</span>
+            <span>Total power {formatActivePower(totalPowerW)}</span>
+            <span>Circuit load {totalCapacityPercent.toFixed(1)}%</span>
+          </p>
           {/* LOADING STATE */}
           {isLoading && devices.length === 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -475,11 +421,11 @@ export function DevicesPage() {
                       <div className="mt-3 space-y-1 font-mono text-[11px] text-muted-foreground">
                         <div className="flex justify-between">
                           <span>Firmware:</span>
-                          <span className="text-foreground">{device.firmwareVersion || 'v1.0.4'}</span>
+                          <span className="text-foreground">{device.firmwareVersion || 'Unavailable'}</span>
                         </div>
                         <div className="flex justify-between">
                           <span>Hardware Rev:</span>
-                          <span className="text-foreground">{device.hardwareRevision || 'REV_B_CEB'}</span>
+                          <span className="text-foreground">{device.hardwareRevision || 'Unavailable'}</span>
                         </div>
                         <div className="flex justify-between">
                           <span>Last Heartbeat:</span>
@@ -580,7 +526,7 @@ export function DevicesPage() {
             <div className="space-y-3">
               <h3 className="text-sm font-semibold tracking-tight text-foreground flex items-center gap-2">
                 <Clock className="h-4 w-4 text-warning-foreground" />
-                <span>Pending Owner Approval</span>
+                <span>Waiting for approval</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {pendingDevices.map((pending) => (
@@ -627,7 +573,7 @@ export function DevicesPage() {
       {editingDevice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 ">
           <div className="vf-panel w-full max-w-md space-y-4 rounded-dialog border border-border bg-surface p-6">
-            <h3 className="text-base font-bold text-foreground">Rename Outlet Configuration</h3>
+            <h3 className="text-base font-bold text-foreground">Rename outlet</h3>
             <form onSubmit={handleRename} className="space-y-3 font-mono text-xs">
               <div>
                 <label className="block text-muted-foreground mb-1">Device Alias</label>
@@ -675,7 +621,7 @@ export function DevicesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 ">
           <div className="vf-panel w-full max-w-sm space-y-4 rounded-dialog border border-danger bg-surface p-6 text-center">
             <ShieldAlert className="mx-auto h-7 w-7 text-danger-foreground" />
-            <h3 className="text-base font-bold text-foreground">Disassociate Smart Meter?</h3>
+            <h3 className="text-base font-bold text-foreground">Remove outlet?</h3>
             <p className="text-xs text-muted-foreground">
               Are you sure you want to remove device <span className="font-mono font-bold text-foreground">{deletingDeviceId}</span> from your profile? Historical TimescaleDB logs will be retained.
             </p>

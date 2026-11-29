@@ -98,7 +98,7 @@ describe('AlertsPage (/alerts)', () => {
       expect(screen.getAllByText('critical').length).toBeGreaterThan(0);
       expect(screen.getByText('198.40 V')).toBeInTheDocument();
       expect(screen.getAllByText('< 207.00 V').length).toBeGreaterThan(0);
-      expect(screen.getByText('Open Excursion')).toBeInTheDocument();
+      expect(screen.getByRole('table')).toHaveTextContent('Open');
       expect(screen.getByText('Acknowledge')).toBeInTheDocument();
     });
   });
@@ -109,14 +109,14 @@ describe('AlertsPage (/alerts)', () => {
 
     expect(getAlertsSpy).toHaveBeenCalledWith('e83dc1941aa4', { status: 'open', limit: 100 });
 
-    const closedTab = screen.getByRole('button', { name: /resolved \/ closed/i });
+    const closedTab = screen.getByRole('button', { name: /^resolved$/i });
     fireEvent.click(closedTab);
 
     await waitFor(() => {
       expect(getAlertsSpy).toHaveBeenCalledWith('e83dc1941aa4', { status: 'closed', limit: 100 });
     });
 
-    const allTab = screen.getByRole('button', { name: /all events/i });
+    const allTab = screen.getByRole('button', { name: /^all$/i });
     fireEvent.click(allTab);
 
     await waitFor(() => {
@@ -169,7 +169,7 @@ describe('AlertsPage (/alerts)', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByText('No Grid Alerts Found')).toBeInTheDocument();
+      expect(screen.getByText('No alerts for this filter')).toBeInTheDocument();
     });
   });
 
@@ -189,7 +189,7 @@ describe('AlertsPage (/alerts)', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('CEB / LECO Grid Compliance Thresholds (Statutory Limits)')
+        screen.getByText('Grid alert thresholds')
       ).toBeInTheDocument();
       expect(screen.getAllByText('Voltage Sag').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Voltage Surge').length).toBeGreaterThan(0);
