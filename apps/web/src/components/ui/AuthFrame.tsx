@@ -1,31 +1,36 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { Footer } from '../layout/Footer';
 import { Logo } from '../brand/Logo';
 
+let authEntrancePlayed = false;
+
 export function AuthFrame({ title, description, children }: { title: string; description: string; children: React.ReactNode; }) {
-  return <div className="flex min-h-dvh flex-col">
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!authEntrancePlayed && panel.current) {
+      panel.current.classList.add('vf-auth-enter');
+      authEntrancePlayed = true;
+    }
+  }, []);
 
-    <header className="vf-glass mx-auto mt-4 flex min-h-16 w-[calc(100%-2rem)] max-w-6xl items-center gap-3 px-6">
-
-      <Logo variant="horizontal" size={26} />
-
-      <span className="border-l border-border pl-3 text-xs text-muted-foreground">Energy monitor</span>
-
-    </header>
-
-    <main className="mx-auto flex w-full max-w-lg flex-1 items-center px-4 py-8 sm:py-12">
-      <section className="vf-auth-form vf-panel-featured mx-auto w-full max-w-lg space-y-6 rounded-panel border border-border bg-surface p-6 sm:p-8" aria-labelledby="auth-title">
-
-        <div className="space-y-2">
-          <h1 id="auth-title" className="text-headline-lg-mobile sm:text-headline-lg">{title}</h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
-        </div>
-        {children}
-
-      </section>
-
-    </main>
-
-    <footer className="px-4 py-4 text-center text-xs text-muted-foreground sm:px-8">VoltFlow · Outlet energy monitoring</footer>
-
-  </div>;
+  return (
+    <div className="flex min-h-dvh flex-col bg-surface text-foreground">
+      <header className="mx-auto w-full max-w-lg px-4 sm:px-8">
+        <Link to="/login" aria-label="VoltFlow sign in" className="inline-flex min-h-16 items-center rounded-control">
+          <Logo variant="horizontal" size={28} />
+        </Link>
+      </header>
+      <main className="mx-auto w-full max-w-lg flex-1 px-4 pb-12 pt-6 sm:px-8 sm:pt-12">
+        <section ref={panel} aria-labelledby="auth-title" className="min-w-0 space-y-6 break-words">
+          <div className="space-y-2">
+            <h1 id="auth-title" className="text-headline-lg-mobile sm:text-headline-lg">{title}</h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
+          </div>
+          {children}
+        </section>
+      </main>
+      <div className="mx-auto w-full max-w-lg px-4 sm:px-8"><Footer /></div>
+    </div>
+  );
 }

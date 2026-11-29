@@ -177,7 +177,7 @@ export function LoginPage() {
       )}
 
       <p className="border-t border-border pt-5 text-sm text-muted-foreground">Don't have an account?{' '}
-        <Link to="/register" className="inline-flex min-h-touch items-center text-accent-foreground underline">Claim or join a meter</Link>
+        <Link to="/register" className="inline-flex min-h-touch items-center text-accent-foreground underline">Create account</Link>
       </p>
 
     </AuthFrame>

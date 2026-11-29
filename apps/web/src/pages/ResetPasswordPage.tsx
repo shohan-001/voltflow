@@ -206,6 +206,9 @@ export function ResetPasswordPage() {
     }
   };
 
+  const mismatchError = errorMsg === 'Passwords do not match.' ? errorMsg : undefined;
+  const lengthError = errorMsg?.startsWith('Password must') || errorMsg?.startsWith('Password cannot') ? errorMsg : undefined;
+
   if (recoveryState === 'checking') {
     return (
       <AuthFrame
@@ -232,7 +235,7 @@ export function ResetPasswordPage() {
         <div className="space-y-3 pt-2">
           <Link
             to="/forgot-password"
-            className="inline-flex min-h-touch w-full items-center justify-center rounded-control bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent/90"
+            className="inline-flex min-h-touch w-full items-center justify-center rounded-control bg-accent px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-accent/90"
           >
             Request a new reset link
           </Link>
@@ -268,7 +271,7 @@ export function ResetPasswordPage() {
       title="Set new password"
       description="Choose a strong password for your VoltFlow account."
     >
-      {errorMsg && (
+      {errorMsg && !mismatchError && !lengthError && (
         <Banner tone="danger" role="alert">
           {errorMsg}
         </Banner>
@@ -277,6 +280,7 @@ export function ResetPasswordPage() {
       <form onSubmit={handleSubmit} className="space-y-5">
         <Field
           label="New password"
+          error={lengthError}
           hint="At least 8 characters and at most 72 UTF-8 bytes."
         >
           {(props) => (
@@ -332,7 +336,7 @@ export function ResetPasswordPage() {
           )}
         </Field>
 
-        <Field label="Confirm new password">
+        <Field label="Confirm new password" error={mismatchError}>
           {(props) => (
             <div className="relative flex items-center">
               <Lock

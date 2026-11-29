@@ -53,7 +53,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthFrame
       title="Reset password"
-      description="Enter your account email address and we will send a password recovery link."
+      description="Enter the email address you use for VoltFlow."
     >
       {submitted && (
         <Banner tone="success" role="status">
@@ -100,7 +100,7 @@ export function ForgotPasswordPage() {
       </form>
 
       <p className="border-t border-border pt-5 text-sm text-muted-foreground">
-        Remembered your password?{' '}
+
         <Link
           to="/login"
           className="inline-flex min-h-touch items-center text-accent-foreground underline"
