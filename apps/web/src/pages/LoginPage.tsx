@@ -15,7 +15,11 @@ export function LoginPage() {
   const { signInWithPassword, loginAsPreview } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || (typeof location.state?.from === 'string' ? location.state.from : '/');
+  const rawFrom =
+    location.state?.from?.pathname ||
+    (typeof location.state?.from === 'string' ? location.state.from : '/');
+  // Prevent protocol-relative or backslash open-redirect bypasses (GHSA-wrjc-x8rr-h8h6)
+  const from = typeof rawFrom === 'string' && /^\/(?!\/|\\)/.test(rawFrom) ? rawFrom : '/';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
