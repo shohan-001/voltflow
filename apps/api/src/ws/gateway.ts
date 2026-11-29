@@ -622,15 +622,45 @@ export class WebSocketGateway {
     client.subscribedDevices.add(normDevId);
 
     // Send subscription ack
+    const nowIso = new Date().toISOString();
     this.safeSend(client, {
       type: 'subscription_ack',
       deviceId: normDevId,
-      serverTime: new Date().toISOString(),
+      serverTime: nowIso,
     });
 
-    // Send latest cached reading immediately if fresh (< 15 s old, matching telemetry ingest offline window)
+    // Resolve current device state from in-memory ingest, falling back to DB row on cold start
     const latest = this.telemetryIngest.getLatest(normDevId);
     const deviceState = this.telemetryIngest.getDeviceState(normDevId);
+    let currentOnline = deviceState?.online;
+    let currentRelayState: RelayState | undefined = deviceState?.relayState ?? latest?.relayState;
+    let lastSeenAtIso: string | null = deviceState?.lastSeenAt ? deviceState.lastSeenAt.toISOString() : null;
+    const lastTelemetryAtIso: string | null = deviceState?.lastTelemetryAt
+      ? deviceState.lastTelemetryAt.toISOString()
+      : latest?.timestamp ?? null;
+
+    if (currentOnline === undefined || currentRelayState === undefined || lastSeenAtIso === null) {
+      try {
+        const { data: devRow } = await this.supabase
+          .from('devices')
+          .select('online, relay_state, last_seen_at')
+          .eq('id', normDevId)
+          .maybeSingle();
+        if (devRow) {
+          if (currentOnline === undefined) currentOnline = Boolean(devRow.online);
+          if (currentRelayState === undefined && (devRow.relay_state === 'ON' || devRow.relay_state === 'OFF')) {
+            currentRelayState = devRow.relay_state;
+          }
+          if (lastSeenAtIso === null && devRow.last_seen_at) {
+            lastSeenAtIso = new Date(devRow.last_seen_at).toISOString();
+          }
+        }
+      } catch {
+        // Non-fatal fallback
+      }
+    }
+
+    // Send latest cached reading immediately if fresh (< 15 s old, matching telemetry ingest offline window)
     if (latest) {
       const readingAgeMs = Date.now() - new Date(latest.timestamp).getTime();
       if (readingAgeMs < 15000) {
@@ -639,22 +669,32 @@ export class WebSocketGateway {
           type: 'telemetry',
           deviceId: normDevId,
           telemetry: latest,
-          serverTime: new Date().toISOString(),
+          serverTime: nowIso,
         });
       }
     }
 
-    if (deviceState && !deviceState.online) {
-      const nowIso = new Date().toISOString();
-      this.safeSend(client, {
-        type: 'device_status',
-        deviceId: normDevId,
-        isOnline: false,
-        online: false,
-        timestamp: nowIso,
-        serverTime: nowIso,
-      });
-    }
+    // ALWAYS send current device_status AND current relay_state snapshot on subscribe
+    const resolvedOnline = Boolean(currentOnline);
+    const resolvedRelay: RelayState = currentRelayState === 'OFF' ? 'OFF' : 'ON';
+    this.safeSend(client, {
+      type: 'device_status',
+      deviceId: normDevId,
+      isOnline: resolvedOnline,
+      online: resolvedOnline,
+      timestamp: nowIso,
+      lastSeenAt: lastSeenAtIso,
+      lastTelemetryAt: lastTelemetryAtIso,
+      serverTime: nowIso,
+    });
+
+    this.safeSend(client, {
+      type: 'relay_state',
+      deviceId: normDevId,
+      relayState: resolvedRelay,
+      timestamp: nowIso,
+      serverTime: nowIso,
+    });
   }
 
   private handleUnsubscribe(client: ConnectedClient, deviceId: string): void {
@@ -731,6 +771,11 @@ export class WebSocketGateway {
   private broadcastDeviceStatus(deviceId: string, online: boolean): void {
     const normDevId = deviceId.toLowerCase();
     const nowIso = new Date().toISOString();
+    const deviceState = this.telemetryIngest.getDeviceState(normDevId);
+    const lastSeenAtIso = deviceState?.lastSeenAt ? deviceState.lastSeenAt.toISOString() : null;
+    const lastTelemetryAtIso = deviceState?.lastTelemetryAt
+      ? deviceState.lastTelemetryAt.toISOString()
+      : null;
     for (const client of this.clients) {
       if (client.userId && client.subscribedDevices.has(normDevId)) {
         // Backpressure check: skip rather than send when backlogged
@@ -744,6 +789,8 @@ export class WebSocketGateway {
           isOnline: online,
           online,
           timestamp: nowIso,
+          lastSeenAt: lastSeenAtIso,
+          lastTelemetryAt: lastTelemetryAtIso,
           serverTime: nowIso,
         });
       }
@@ -752,6 +799,7 @@ export class WebSocketGateway {
 
   private broadcastRelayState(deviceId: string, relayState: RelayState): void {
     const normDevId = deviceId.toLowerCase();
+    const nowIso = new Date().toISOString();
     for (const client of this.clients) {
       if (client.userId && client.subscribedDevices.has(normDevId)) {
         // Backpressure check: skip rather than send when backlogged
@@ -763,7 +811,8 @@ export class WebSocketGateway {
           type: 'relay_state',
           deviceId: normDevId,
           relayState,
-          serverTime: new Date().toISOString(),
+          timestamp: nowIso,
+          serverTime: nowIso,
         });
       }
     }

@@ -16,8 +16,8 @@ const states: Record<WsConnectionStatus, { label: string; tone: StatusTone }> = 
   LIVE: { label: 'Live', tone: 'accent' },
   CONNECTING: { label: 'Connecting', tone: 'warning' },
   RECONNECTING: { label: 'Reconnecting', tone: 'warning' },
-  DEVICE_OFFLINE: { label: 'Device offline', tone: 'danger' },
-  NO_DATA: { label: 'No data', tone: 'neutral' },
+  DEVICE_OFFLINE: { label: 'Meter offline', tone: 'danger' },
+  NO_DATA: { label: 'Meter online, no readings', tone: 'neutral' },
   DISCONNECTED: { label: 'Disconnected', tone: 'neutral' },
 };
 

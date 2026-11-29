@@ -50,6 +50,7 @@ Configure the following environment variables in Vercel (**Project Settings** > 
 | `VITE_API_URL` | Production, Preview | `https://voltflow-api.code.run` | Fastify backend API URL (must begin with `https://`) |
 | `VITE_WS_URL` | Production, Preview | `wss://voltflow-api.code.run/api/v1/ws` | Live WebSocket gateway URL (must begin with `wss://`) |
 | `VITE_USE_MOCK` | Production, Preview | `false` | Disables mock mode (must be `false` in production) |
+| `VITE_GIT_COMMIT` | Production, Preview *(optional)* | *(auto-filled by Vercel)* | Optional commit override; when unset, `vite.config.ts` reads Vercel's built-in `VERCEL_GIT_COMMIT_SHA` (`System Environment Variables`) for the app footer (`unknown` otherwise) |
 
 > [!CAUTION]
 > **Production Safety Guards**  

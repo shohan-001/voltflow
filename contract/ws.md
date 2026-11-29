@@ -153,7 +153,9 @@ Emitted when a meter connects or disconnects (e.g. MQTT Last Will & Testament or
   "type": "device_status",
   "deviceId": "aabbccddeeff",
   "isOnline": true,
-  "timestamp": "2026-11-08T08:30:00.000Z"
+  "timestamp": "2026-11-08T08:30:00.000Z",
+  "lastSeenAt": "2026-11-08T08:30:00.000Z",
+  "lastTelemetryAt": "2026-11-08T08:30:00.000Z"
 }
 ```
 

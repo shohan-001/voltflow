@@ -29,6 +29,7 @@ export const EnvSchema = z.object({
 
   // DB Telemetry Write Policy & Rollup Engine
   DB_FLUSH_INTERVAL_MS: z.coerce.number().int().min(1000).default(5000),
+  STALE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(20000),
   ROLLUP_ENABLED: z.preprocess((val) => {
     if (typeof val === 'boolean') return val;
     if (typeof val === 'string') return val.toLowerCase() === 'true';
@@ -58,12 +59,13 @@ export const EnvSchema = z.object({
 
 export type EnvConfig = Omit<
   z.infer<typeof EnvSchema>,
-  'MQTT_ENABLED' | 'DB_FLUSH_INTERVAL_MS' | 'ROLLUP_ENABLED' | 'ROLLUP_INTERVAL_MS'
+  'MQTT_ENABLED' | 'DB_FLUSH_INTERVAL_MS' | 'STALE_TIMEOUT_MS' | 'ROLLUP_ENABLED' | 'ROLLUP_INTERVAL_MS'
 > & {
   corsOriginsList: string[];
   mqttCaBuffer?: Buffer;
   MQTT_ENABLED?: boolean;
   DB_FLUSH_INTERVAL_MS?: number;
+  STALE_TIMEOUT_MS?: number;
   ROLLUP_ENABLED?: boolean;
   ROLLUP_INTERVAL_MS?: number;
   WS_MAX_UNAUTH?: number;

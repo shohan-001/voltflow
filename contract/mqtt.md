@@ -146,12 +146,15 @@ sequenceDiagram
   - Payload: `"offline"`
   - QoS: 1
   - Retain: `true`
-- **Birth**:
-  Immediately upon successful connection and TLS handshake, the meter publishes:
-  - Topic: `meters/{deviceId}/status`
-  - Payload: `"online"`
-  - QoS: 1
-  - Retain: `true`
+- **Birth & Periodic Heartbeat**:
+  - Immediately upon successful connection and TLS handshake, the meter publishes:
+    - Topic: `meters/{deviceId}/status`
+    - Payload: `"online"`
+    - QoS: 1
+    - Retain: `true`
+  - **10 s Heartbeat**: While connected, the meter MUST publish `"online"` (Retain: `true`) to `meters/{deviceId}/status` every **10 seconds** (including when the outlet switch is OFF or PZEM readings are unavailable).
+    - This topic is already permitted by the broker ACL (`publish ALLOW meters/<deviceId>/status`).
+    - The Fastify backend updates `lastSeenAt` (keeping `online: true` under `STALE_TIMEOUT_MS`, default `20000` ms) without forging `lastTelemetryAt`, allowing the UI to distinguish `"Meter offline"` from `"Meter online, no readings"`.
 
 ---
 

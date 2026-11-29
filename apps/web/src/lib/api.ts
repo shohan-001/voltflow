@@ -61,10 +61,47 @@ export interface AuthRetryDeps {
   initialBackoffMs?: number;
 }
 
-// Module-scoped single-flight promise to coalesce concurrent UNAUTHORIZED refreshes
+// Module-scoped single-flight promise & short failed-refresh cooldown to coalesce concurrent/sequential 401s
+const FAILED_REFRESH_COOLDOWN_MS = 10_000;
+export const SESSION_EXPIRED_STORAGE_KEY = 'vf_session_expired_notice';
+export const SESSION_EXPIRED_MESSAGE = 'Your session expired, please sign in';
+
 let sharedRefreshPromise: Promise<string | null> | null = null;
+let sharedFailedRefreshUntilMs = 0;
+let sharedSignOutPromise: Promise<void> | null = null;
+let sharedSignedOutUntilMs = 0;
+
+export function markSessionExpiredNotice(): void {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      window.sessionStorage.setItem(SESSION_EXPIRED_STORAGE_KEY, SESSION_EXPIRED_MESSAGE);
+    }
+  } catch {}
+}
+
+export function consumeSessionExpiredNotice(): string | null {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const msg = window.sessionStorage.getItem(SESSION_EXPIRED_STORAGE_KEY);
+      if (msg) {
+        window.sessionStorage.removeItem(SESSION_EXPIRED_STORAGE_KEY);
+        return msg;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+export function resetAuthRetryState(): void {
+  sharedFailedRefreshUntilMs = 0;
+  sharedSignedOutUntilMs = 0;
+}
 
 export async function defaultRefreshSession(): Promise<string | null> {
+  const now = Date.now();
+  if (now < sharedFailedRefreshUntilMs) {
+    return null;
+  }
   if (sharedRefreshPromise) {
     return sharedRefreshPromise;
   }
@@ -72,10 +109,14 @@ export async function defaultRefreshSession(): Promise<string | null> {
     try {
       const { data, error } = await supabase.auth.refreshSession();
       if (error || !data.session?.access_token) {
+        sharedFailedRefreshUntilMs = Date.now() + FAILED_REFRESH_COOLDOWN_MS;
         return null;
       }
+      sharedFailedRefreshUntilMs = 0;
+      sharedSignedOutUntilMs = 0;
       return data.session.access_token;
     } catch {
+      sharedFailedRefreshUntilMs = Date.now() + FAILED_REFRESH_COOLDOWN_MS;
       return null;
     } finally {
       sharedRefreshPromise = null;
@@ -85,7 +126,23 @@ export async function defaultRefreshSession(): Promise<string | null> {
 }
 
 export async function defaultSignOut(): Promise<void> {
-  await supabase.auth.signOut().catch(() => {});
+  const now = Date.now();
+  if (now < sharedSignedOutUntilMs) {
+    return;
+  }
+  if (sharedSignOutPromise) {
+    return sharedSignOutPromise;
+  }
+  markSessionExpiredNotice();
+  sharedSignedOutUntilMs = now + FAILED_REFRESH_COOLDOWN_MS;
+  sharedSignOutPromise = (async () => {
+    try {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    } finally {
+      sharedSignOutPromise = null;
+    }
+  })();
+  return sharedSignOutPromise;
 }
 
 function wrapMethodWithRetry(
@@ -156,12 +213,28 @@ export function createAuthRetryProxy<T extends object>(
 ): T {
   const rawRefresh = deps.refreshSession ?? defaultRefreshSession;
   let inFlightRefresh: Promise<string | null> | null = null;
+  let failedRefreshUntilMs = 0;
+  let inFlightSignOut: Promise<void> | null = null;
+  let signedOutUntilMs = 0;
 
   const refreshSession = async (): Promise<string | null> => {
+    if (Date.now() < failedRefreshUntilMs) {
+      return null;
+    }
     if (!inFlightRefresh) {
       inFlightRefresh = (async () => {
         try {
-          return await rawRefresh();
+          const token = await rawRefresh();
+          if (!token) {
+            failedRefreshUntilMs = Date.now() + FAILED_REFRESH_COOLDOWN_MS;
+          } else {
+            failedRefreshUntilMs = 0;
+            signedOutUntilMs = 0;
+          }
+          return token;
+        } catch {
+          failedRefreshUntilMs = Date.now() + FAILED_REFRESH_COOLDOWN_MS;
+          return null;
         } finally {
           inFlightRefresh = null;
         }
@@ -170,58 +243,79 @@ export function createAuthRetryProxy<T extends object>(
     return inFlightRefresh;
   };
 
-  const signOut = deps.signOut ?? defaultSignOut;
+  const rawSignOut = deps.signOut ?? defaultSignOut;
+  const signOut = async (): Promise<void> => {
+    const now = Date.now();
+    if (now < signedOutUntilMs) {
+      return;
+    }
+    if (!inFlightSignOut) {
+      markSessionExpiredNotice();
+      signedOutUntilMs = now + FAILED_REFRESH_COOLDOWN_MS;
+      inFlightSignOut = (async () => {
+        try {
+          await rawSignOut();
+        } finally {
+          inFlightSignOut = null;
+        }
+      })();
+    }
+    return inFlightSignOut;
+  };
   const onAuthUnavailable = deps.onAuthUnavailable;
   const maxUnavailableRetries = deps.maxUnavailableRetries ?? 2;
   const initialBackoffMs = deps.initialBackoffMs ?? 300;
 
-  return new Proxy(target, {
-    get(obj: any, prop: string | symbol) {
-      const val = obj[prop];
+  const wrapObject = <U extends object>(subTarget: U): U =>
+    new Proxy(subTarget, {
+      get(obj: any, prop: string | symbol) {
+        const val = obj[prop];
 
-      // Call api.auth.register through raw, unauthenticated client
-      if (prop === 'auth' && val !== null && typeof val === 'object') {
-        const authObj = val;
-        return new Proxy(authObj, {
-          get(aObj: any, aProp: string | symbol) {
-            if (aProp === 'register') {
-              // Raw, unauthenticated call without retry proxy
-              return aObj[aProp];
-            }
-            const aVal = aObj[aProp];
-            if (typeof aVal === 'function') {
-              return wrapMethodWithRetry(
-                aObj,
-                aVal,
-                refreshSession,
-                signOut,
-                onAuthUnavailable,
-                maxUnavailableRetries,
-                initialBackoffMs
-              );
-            }
-            return aVal;
-          },
-        });
-      }
+        // Call api.auth.register through raw, unauthenticated client
+        if (prop === 'auth' && val !== null && typeof val === 'object') {
+          const authObj = val;
+          return new Proxy(authObj, {
+            get(aObj: any, aProp: string | symbol) {
+              if (aProp === 'register') {
+                // Raw, unauthenticated call without retry proxy
+                return aObj[aProp];
+              }
+              const aVal = aObj[aProp];
+              if (typeof aVal === 'function') {
+                return wrapMethodWithRetry(
+                  aObj,
+                  aVal,
+                  refreshSession,
+                  signOut,
+                  onAuthUnavailable,
+                  maxUnavailableRetries,
+                  initialBackoffMs
+                );
+              }
+              return aVal;
+            },
+          });
+        }
 
-      if (typeof val === 'function') {
-        return wrapMethodWithRetry(
-          obj,
-          val,
-          refreshSession,
-          signOut,
-          onAuthUnavailable,
-          maxUnavailableRetries,
-          initialBackoffMs
-        );
-      }
-      if (val !== null && typeof val === 'object') {
-        return createAuthRetryProxy(val, deps);
-      }
-      return val;
-    },
-  });
+        if (typeof val === 'function') {
+          return wrapMethodWithRetry(
+            obj,
+            val,
+            refreshSession,
+            signOut,
+            onAuthUnavailable,
+            maxUnavailableRetries,
+            initialBackoffMs
+          );
+        }
+        if (val !== null && typeof val === 'object') {
+          return wrapObject(val);
+        }
+        return val;
+      },
+    });
+
+  return wrapObject(target);
 }
 
 export interface RelayCommandAuditItem {

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AlertEventItem, AlertEventSeverity } from '@smartmeter/shared';
 import { useWebSocket } from './WebSocketContext';
 import { useDevice } from './DeviceContext';
@@ -41,26 +41,40 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
 
   // Set of event keys to prevent repeating toasts for the same open/closed transition
   const seenEventKeysRef = useRef<Set<string>>(new Set());
+  const fetchSeqRef = useRef<number>(0);
+  const activeDeviceIdRef = useRef<string>(activeDeviceId);
+  activeDeviceIdRef.current = activeDeviceId;
 
-  // 1. Initial query of active/open alerts for selected device
-  const fetchActiveAlerts = async () => {
-    if (!activeDeviceId || !hasApprovedDevice) {
+  // 1. Initial query of active/open alerts for selected device (with cancellation guard)
+  const fetchActiveAlerts = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
+    const requestedDeviceId = activeDeviceId;
+    if (!requestedDeviceId || !hasApprovedDevice) {
       setActiveAlerts([]);
+      setUnreadCount(0);
       return;
     }
     try {
-      const res = await api.devices.getAlerts(activeDeviceId, { status: 'open', limit: 20 });
+      const res = await api.devices.getAlerts(requestedDeviceId, { status: 'open', limit: 20 });
+      if (seq !== fetchSeqRef.current || activeDeviceIdRef.current !== requestedDeviceId) {
+        return;
+      }
       const openAlerts = res.alerts || [];
       setActiveAlerts(openAlerts);
       setUnreadCount(openAlerts.length);
     } catch {
       // Ignore if not a member or offline
     }
-  };
+  }, [activeDeviceId, hasApprovedDevice]);
 
   useEffect(() => {
+    setActiveAlerts([]);
+    setUnreadCount(0);
     fetchActiveAlerts();
-  }, [activeDeviceId, hasApprovedDevice]);
+    return () => {
+      fetchSeqRef.current++;
+    };
+  }, [fetchActiveAlerts]);
 
   // 2. Handle incoming WebSocket alert frames
   useEffect(() => {

@@ -49,13 +49,21 @@ function computeTrend(current: number, previous?: number, threshold = 0.001): Me
   };
 }
 
-export function useWebSocketStream(_activeDeviceId?: string) {
+export function useWebSocketStream(activeDeviceId?: string) {
   const ws = useWebSocket();
   const [trends, setTrends] = useState<MetricTrends>(defaultTrends);
   const [lastUpdatedSecondsAgo, setLastUpdatedSecondsAgo] = useState<number>(0);
 
   const prevReadingRef = useRef<MeterTelemetry | null>(null);
   const lastPacketTimeRef = useRef<number | null>(null);
+
+  // Reset per-device timing and trend refs whenever the active device changes
+  useEffect(() => {
+    prevReadingRef.current = null;
+    lastPacketTimeRef.current = null;
+    setLastUpdatedSecondsAgo(0);
+    setTrends(defaultTrends);
+  }, [activeDeviceId]);
 
   // When reading updates, calculate trends and update packet timestamp
   useEffect(() => {
@@ -78,6 +86,11 @@ export function useWebSocketStream(_activeDeviceId?: string) {
         });
       }
       prevReadingRef.current = ws.reading;
+    } else {
+      prevReadingRef.current = null;
+      lastPacketTimeRef.current = null;
+      setLastUpdatedSecondsAgo(0);
+      setTrends(defaultTrends);
     }
   }, [ws.reading]);
 
@@ -102,6 +115,8 @@ export function useWebSocketStream(_activeDeviceId?: string) {
     serverTime: ws.serverTime,
     relayState: ws.relayState,
     isDeviceOnline: ws.isDeviceOnline,
+    lastSeenAt: ws.lastSeenAt,
+    lastTelemetryAt: ws.lastTelemetryAt,
     rollingBuffer: ws.rollingBuffer,
     lastUpdatedSecondsAgo,
     isStale,

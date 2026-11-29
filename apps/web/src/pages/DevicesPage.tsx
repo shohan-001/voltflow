@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useDevice } from '../context/DeviceContext';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../lib/api';
+import { useOptionalWebSocket } from '../context/WebSocketContext';
+import { api, getApiErrorCode } from '../lib/api';
 import { Card, CardHeader, CardTitle } from '../components/ui/Card';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Button } from '../components/ui/Button';
@@ -53,6 +54,20 @@ export function DevicesPage() {
     refetchDevices,
   } = useDevice();
   const { isAdmin } = useAuth();
+  const ws = useOptionalWebSocket();
+  const [isPageVisible, setIsPageVisible] = useState<boolean>(
+    typeof document === 'undefined' ? true : document.visibilityState === 'visible'
+  );
+  const pollBackoffMsRef = useRef<number>(30000);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVisibilityChange = () => {
+      setIsPageVisible(document.visibilityState === 'visible');
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
 
   // Modals state
   const [showJoinModal, setShowJoinModal] = useState(false);
@@ -81,32 +96,77 @@ export function DevicesPage() {
     enabled: isAdmin && activeTab === 'admin',
   });
 
-  // Query latest readings for all devices to show live overview grid
-  const { data: latestReadings } = useQuery({
-    queryKey: ['devices-latest-readings', approvedDevices.map((d) => d.deviceId)],
-    queryFn: async () => {
-      const results: Record<string, { vRms: number; iRms: number; activePowerW: number }> = {};
-      for (const d of approvedDevices) {
-        try {
-          const r = await api.telemetry.getLatest(d.deviceId);
-          results[d.deviceId] = {
-            vRms: r.vRms,
-            iRms: r.iRms,
-            activePowerW: r.activePowerW,
-          };
-        } catch {
-          results[d.deviceId] = { vRms: 230, iRms: 0, activePowerW: 0 };
-        }
-      }
-      return results;
-    },
-    enabled: approvedDevices.length > 0,
-    refetchInterval: 5000,
+  // Query latest readings only while page is visible, reusing live WS reading for activeDeviceId,
+  // with concurrency-capped parallel batches (max 3) and exponential backoff on transient errors.
+  const devicesToFetch = approvedDevices.filter((d) => {
+    const hasLiveWs =
+      ws?.reading && ws.reading.deviceId.toLowerCase() === d.deviceId.toLowerCase();
+    return !hasLiveWs;
   });
 
-  // Calculate multi-device total power
-  const totalPowerW = Object.values(latestReadings || {}).reduce(
-    (acc, val) => acc + (val.activePowerW || 0),
+  const { data: fetchedReadings } = useQuery({
+    queryKey: ['devices-latest-readings', devicesToFetch.map((d) => d.deviceId)],
+    queryFn: async () => {
+      const results: Record<string, { vRms: number; iRms: number; activePowerW: number } | null> = {};
+      const CONCURRENCY = 3;
+      let hadTransientFailure = false;
+
+      for (let i = 0; i < devicesToFetch.length; i += CONCURRENCY) {
+        const batch = devicesToFetch.slice(i, i + CONCURRENCY);
+        await Promise.all(
+          batch.map(async (d) => {
+            try {
+              const r = await api.telemetry.getLatest(d.deviceId);
+              results[d.deviceId] = {
+                vRms: r.vRms,
+                iRms: r.iRms,
+                activePowerW: r.activePowerW,
+              };
+            } catch (err: unknown) {
+              const status = (err as any)?.statusCode ?? (err as any)?.status;
+              const code = getApiErrorCode(err);
+              if (status === 404 || code === 'NO_READING' || code === 'NOT_FOUND') {
+                // Offline or new device with no reading yet: treat cleanly as "no data"
+                results[d.deviceId] = null;
+              } else {
+                hadTransientFailure = true;
+                results[d.deviceId] = null;
+              }
+            }
+          })
+        );
+      }
+
+      pollBackoffMsRef.current = hadTransientFailure
+        ? Math.min(pollBackoffMsRef.current * 2, 120000)
+        : 30000;
+
+      return results;
+    },
+    enabled: devicesToFetch.length > 0 && isPageVisible,
+    retry: false,
+    refetchInterval: () => (isPageVisible ? pollBackoffMsRef.current : false),
+  });
+
+  const latestReadings: Record<string, { vRms: number; iRms: number; activePowerW: number } | null> = {
+    ...(fetchedReadings || {}),
+  };
+  if (ws?.reading) {
+    const matched = approvedDevices.find(
+      (d) => d.deviceId.toLowerCase() === ws.reading!.deviceId.toLowerCase()
+    );
+    if (matched) {
+      latestReadings[matched.deviceId] = {
+        vRms: ws.reading.vRms,
+        iRms: ws.reading.iRms,
+        activePowerW: ws.reading.activePowerW,
+      };
+    }
+  }
+
+  // Calculate multi-device total power from real reported readings only
+  const totalPowerW = Object.values(latestReadings).reduce(
+    (acc, val) => acc + (val?.activePowerW ?? 0),
     0
   );
   const onlineCount = approvedDevices.filter((d) => d.isOnline).length;

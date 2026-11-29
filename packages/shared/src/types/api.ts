@@ -162,7 +162,8 @@ export interface Device {
   hardwareRevision?: string;
   isOnline: boolean;
   relayState: RelayState;
-  lastSeenAt?: string;
+  lastSeenAt?: string | null;
+  lastTelemetryAt?: string | null;
   claimedAt?: string;
   tariffPerKwhLkr?: number;
   maxMembers?: number;
@@ -233,6 +234,10 @@ export interface HealthCheckResponse {
   mqtt: {
     connected: boolean;
     devicesSeen: number;
+  };
+  build: {
+    commit: string;
+    builtAt: string;
   };
 }
 

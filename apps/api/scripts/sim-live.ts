@@ -45,6 +45,12 @@ Options:
   --relay-delay-ms <ms>    Relay command response delay in ms (default: 250)
   --bad-clock              Simulate drifting/unsynchronized device RTC
   --drop-commands          Simulate dropped relay control commands
+  --gap-seconds <n>        Stay connected but publish no telemetry for N seconds
+  --gap-every-seconds <m>  Repeat telemetry gap every M seconds
+  --silent-when-relay-off  Publish NO telemetry while relay is OFF (keep status online)
+  --heartbeat-ms <n>       Publish retained "online" to status topic every N ms
+  --reset-when-relay-off   Disconnect abruptly on OFF command and return with boot relay
+  --boot-relay <ON|OFF>    Boot-default relay state after abrupt reset (default: OFF)
   --iterations <n>         Exit after N ticks (useful for automated testing)
   -h, --help               Display this help message
 
@@ -86,6 +92,12 @@ async function main() {
   let badClock = false;
   let dropCommands = false;
   let iterations: number | undefined;
+  let gapSeconds: number | undefined;
+  let gapEverySeconds: number | undefined;
+  let silentWhenRelayOff = false;
+  let heartbeatMs: number | undefined;
+  let resetWhenRelayOff = false;
+  let bootRelayState: 'ON' | 'OFF' = 'OFF';
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -117,6 +129,22 @@ async function main() {
       badClock = true;
     } else if (arg === '--drop-commands') {
       dropCommands = true;
+    } else if (arg === '--gap-seconds' && args[i + 1]) {
+      gapSeconds = parseInt(args[i + 1], 10) || undefined;
+      i++;
+    } else if (arg === '--gap-every-seconds' && args[i + 1]) {
+      gapEverySeconds = parseInt(args[i + 1], 10) || undefined;
+      i++;
+    } else if (arg === '--silent-when-relay-off') {
+      silentWhenRelayOff = true;
+    } else if (arg === '--heartbeat-ms' && args[i + 1]) {
+      heartbeatMs = parseInt(args[i + 1], 10) || undefined;
+      i++;
+    } else if (arg === '--reset-when-relay-off') {
+      resetWhenRelayOff = true;
+    } else if (arg === '--boot-relay' && args[i + 1]) {
+      bootRelayState = args[i + 1].trim().toUpperCase() === 'ON' ? 'ON' : 'OFF';
+      i++;
     }
   }
 
@@ -192,6 +220,12 @@ async function main() {
     relayDelayMs,
     publishIntervalMs,
     iterations,
+    gapSeconds,
+    gapEverySeconds,
+    silentWhenRelayOff,
+    heartbeatMs,
+    resetWhenRelayOff,
+    bootRelayState,
     log: () => {}, // suppress verbose individual connection logs
     onTick: () => {
       tickCount++;

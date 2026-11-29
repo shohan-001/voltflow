@@ -26,6 +26,13 @@ export interface SimulatorCoreOptions {
   relayDelayMs?: number;
   publishIntervalMs?: number;
   iterations?: number; // If set, stops after N ticks (useful for automated testing)
+  gapSeconds?: number;
+  gapEverySeconds?: number;
+  silentWhenRelayOff?: boolean;
+  heartbeatMs?: number;
+  resetWhenRelayOff?: boolean;
+  bootRelayState?: RelayState;
+  resetDelayMs?: number;
   onTick?: (deviceId: string, telemetry: WireMeterTelemetry) => void;
   onCommandReceived?: (deviceId: string, command: string) => void;
   log?: (msg: string) => void;
@@ -35,6 +42,7 @@ export class DeviceSimulator {
   private options: SimulatorCoreOptions;
   private clients: Map<string, MqttClient> = new Map();
   private deviceStates: Map<string, VirtualDeviceState> = new Map();
+  private deviceTimers: Map<string, NodeJS.Timeout[]> = new Map();
   private timers: NodeJS.Timeout[] = [];
   private isRunning = false;
 
@@ -84,8 +92,30 @@ export class DeviceSimulator {
     }
   }
 
+  private addDeviceTimer(deviceId: string, timer: NodeJS.Timeout): void {
+    if (timer.unref) {
+      timer.unref();
+    }
+    this.timers.push(timer);
+    const list = this.deviceTimers.get(deviceId) ?? [];
+    list.push(timer);
+    this.deviceTimers.set(deviceId, list);
+  }
+
+  private clearDeviceTimers(deviceId: string): void {
+    const list = this.deviceTimers.get(deviceId);
+    if (!list) return;
+    for (const t of list) {
+      clearInterval(t);
+      clearTimeout(t);
+    }
+    this.deviceTimers.delete(deviceId);
+  }
+
   private connectDevice(deviceId: string, state: VirtualDeviceState): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
+      this.clearDeviceTimers(deviceId);
+
       const clientId = `sim-${deviceId}-${crypto.randomBytes(3).toString('hex')}`;
       const statusTopic = `meters/${deviceId}/status`;
       const relayStateTopic = `meters/${deviceId}/relay/state`;
@@ -98,6 +128,7 @@ export class DeviceSimulator {
         password: this.options.password,
         clean: true,
         keepalive: 30,
+        reconnectPeriod: 0, // Simulator manages explicit reconnects cleanly
         rejectUnauthorized: true,
         ...(this.options.ca ? { ca: this.options.ca } : {}),
         // Retained QoS 1 Last Will: offline
@@ -112,6 +143,7 @@ export class DeviceSimulator {
       this.clients.set(deviceId, client);
 
       client.on('connect', () => {
+        if (!this.isRunning) return;
         this.options.log?.(`[SIM] Device ${deviceId} connected (${state.scenario} mode)`);
 
         // 1. Publish retained "online" status (QoS 1)
@@ -127,10 +159,42 @@ export class DeviceSimulator {
           }
         });
 
-        // 4. Start 1 Hz telemetry loop
+        // 3b. Optional periodic retained "online" heartbeat
+        if (this.options.heartbeatMs && this.options.heartbeatMs > 0) {
+          const hbTimer = setInterval(() => {
+            if (!this.isRunning || !client.connected) return;
+            client.publish(statusTopic, 'online', { qos: 1, retain: true });
+          }, this.options.heartbeatMs);
+          this.addDeviceTimer(deviceId, hbTimer);
+        }
+
+        // 4. Start 1 Hz telemetry loop (supporting --gap-seconds and --silent-when-relay-off)
+        const connectedAtMs = Date.now();
+        const gapMs = (this.options.gapSeconds ?? 0) * 1000;
+        const cycleMs = Math.max(
+          (this.options.gapEverySeconds ?? ((this.options.gapSeconds ?? 0) + 10)) * 1000,
+          gapMs + 2000
+        );
+        // Start first gap after initial lead-in (default 5s) so device establishes online+telemetry first
+        const initialLeadMs = Math.min(5000, Math.max(2000, cycleMs - gapMs));
+
         let currentIteration = 0;
         const timer = setInterval(() => {
-          if (!this.isRunning) return;
+          if (!this.isRunning || !client.connected) return;
+
+          if (this.options.silentWhenRelayOff && state.relayState === 'OFF') {
+            return;
+          }
+
+          if (gapMs > 0) {
+            const elapsedMs = Date.now() - connectedAtMs;
+            if (elapsedMs >= initialLeadMs) {
+              const phaseMs = (elapsedMs - initialLeadMs) % cycleMs;
+              if (phaseMs < gapMs) {
+                return;
+              }
+            }
+          }
 
           currentIteration++;
           const telemetry = this.generateTelemetry(state);
@@ -144,10 +208,7 @@ export class DeviceSimulator {
           }
         }, this.options.publishIntervalMs);
 
-        if (timer.unref) {
-          timer.unref();
-        }
-        this.timers.push(timer);
+        this.addDeviceTimer(deviceId, timer);
 
         resolve();
       });
@@ -169,6 +230,25 @@ export class DeviceSimulator {
           }
 
           if (command === 'ON' || command === 'OFF') {
+            if (command === 'OFF' && this.options.resetWhenRelayOff) {
+              this.options.log?.(`[SIM] Device ${deviceId} simulating abrupt reset on OFF`);
+              this.clearDeviceTimers(deviceId);
+              const rawStream = (client as any).stream;
+              if (rawStream && typeof rawStream.destroy === 'function') {
+                rawStream.destroy();
+              } else {
+                client.end(true);
+              }
+              const resetDelay = this.options.resetDelayMs ?? 2000;
+              const reconnectTimer = setTimeout(() => {
+                if (!this.isRunning) return;
+                state.relayState = this.options.bootRelayState ?? 'OFF';
+                this.connectDevice(deviceId, state);
+              }, resetDelay);
+              this.addDeviceTimer(deviceId, reconnectTimer);
+              return;
+            }
+
             const delay = this.options.relayDelayMs ?? 250;
             setTimeout(() => {
               state.relayState = command as RelayState;
@@ -274,6 +354,7 @@ export class DeviceSimulator {
       clearInterval(timer);
     }
     this.timers = [];
+    this.deviceTimers.clear();
 
     const closePromises = Array.from(this.clients.values()).map(
       (client) =>
@@ -302,6 +383,12 @@ async function runCli() {
   let relayDelayMs = 250;
   let cliBrokerUrl: string | undefined;
   let iterations: number | undefined;
+  let gapSeconds: number | undefined;
+  let gapEverySeconds: number | undefined;
+  let silentWhenRelayOff = false;
+  let heartbeatMs: number | undefined;
+  let resetWhenRelayOff = false;
+  let bootRelayState: RelayState = 'OFF';
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -326,6 +413,22 @@ async function runCli() {
       dropCommands = true;
     } else if (arg === '--relay-delay-ms' && args[i + 1]) {
       relayDelayMs = parseInt(args[i + 1], 10) || 250;
+      i++;
+    } else if (arg === '--gap-seconds' && args[i + 1]) {
+      gapSeconds = parseInt(args[i + 1], 10) || undefined;
+      i++;
+    } else if (arg === '--gap-every-seconds' && args[i + 1]) {
+      gapEverySeconds = parseInt(args[i + 1], 10) || undefined;
+      i++;
+    } else if (arg === '--silent-when-relay-off') {
+      silentWhenRelayOff = true;
+    } else if (arg === '--heartbeat-ms' && args[i + 1]) {
+      heartbeatMs = parseInt(args[i + 1], 10) || undefined;
+      i++;
+    } else if (arg === '--reset-when-relay-off') {
+      resetWhenRelayOff = true;
+    } else if (arg === '--boot-relay' && args[i + 1]) {
+      bootRelayState = args[i + 1].trim().toUpperCase() === 'ON' ? 'ON' : 'OFF';
       i++;
     }
   }
@@ -365,6 +468,12 @@ async function runCli() {
     dropCommands,
     relayDelayMs,
     iterations,
+    gapSeconds,
+    gapEverySeconds,
+    silentWhenRelayOff,
+    heartbeatMs,
+    resetWhenRelayOff,
+    bootRelayState,
     log: (msg) => console.log(msg),
     onTick: (deviceId, t) => {
       console.log(`[TICK ${deviceId}] V=${t.voltage}V I=${t.current}A P=${t.active_power}W PF=${t.power_factor} Q=${t.reactive_power}var E=${t.active_energy}kWh`);

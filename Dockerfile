@@ -37,8 +37,12 @@ WORKDIR /app
 RUN apk add --no-cache wget
 
 # Set production environment variables
+ARG GIT_COMMIT=unknown
+ARG BUILD_TIME=unknown
 ENV NODE_ENV=production
 ENV PORT=4000
+ENV GIT_COMMIT=$GIT_COMMIT
+ENV BUILD_TIME=$BUILD_TIME
 
 # Copy manifests
 COPY package.json package-lock.json ./
