@@ -180,6 +180,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
 
       {/* Non-blocking Live Alert Toasts Container */}
       <div
+        role="group"
         aria-label="Active Grid Alerts"
         className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3"
       >

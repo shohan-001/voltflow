@@ -122,7 +122,7 @@ describe('Shell truth and interaction contracts', () => {
     mocks.device.activeDevice = null;
     mocks.device.activeDeviceId = '';
     mount(<TopBar onToggleMobileNav={vi.fn()} />);
-    expect(screen.getAllByText('Switch no data')).toHaveLength(2);
+    expect(screen.getByText('Switch no data')).toBeInTheDocument();
     expect(screen.queryByText('Switch On')).not.toBeInTheDocument();
   });
 
@@ -130,7 +130,7 @@ describe('Shell truth and interaction contracts', () => {
     mocks.device.activeDevice = mocks.device.approvedDevices[1];
     mocks.device.activeDeviceId = mocks.device.activeDevice.deviceId;
     mount(<TopBar onToggleMobileNav={vi.fn()} />);
-    expect(screen.getAllByText('Switch Off')).toHaveLength(2);
+    expect(screen.getByText('Switch Off')).toBeInTheDocument();
     expect(screen.queryByText('Switch On')).not.toBeInTheDocument();
   });
 
@@ -157,7 +157,7 @@ describe('Shell truth and interaction contracts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Test scenario' }));
     fireEvent.click(screen.getByRole('button', { name: 'Heavy load (3.5 kW)' }));
     expect(mocks.scenario).toHaveBeenCalledWith('HEAVY_3_5KW');
-    fireEvent.click(screen.getByRole('button', { name: 'User menu' }));
+    fireEvent.click(screen.getByRole('button', { name: /^User menu/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(mocks.logout).toHaveBeenCalledTimes(1);
   });

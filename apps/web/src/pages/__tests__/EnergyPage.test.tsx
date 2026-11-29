@@ -114,7 +114,7 @@ describe('EnergyPage (/energy)', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByText('Estimate, flat rate')).toBeInTheDocument();
+      expect(screen.getByText('Estimated cost')).toBeInTheDocument();
       // Total active energy delta = 2.5000 kWh (4 decimals per formatActiveEnergy)
       expect(screen.getByText('2.5000 kWh')).toBeInTheDocument();
       // Cost at flat rate: 2.5 kWh * 60 = 150 LKR (found in card and table)

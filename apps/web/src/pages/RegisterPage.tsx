@@ -186,24 +186,23 @@ export function RegisterPage() {
     }
   };
 
+  const passwordError = errorMsg?.startsWith('Password must') || errorMsg?.startsWith('Password cannot') ? errorMsg : undefined;
+  const codeError = errorMsg?.startsWith('Claim code must') ? errorMsg : undefined;
+
   // Pending approval remains the existing registration state.
   if (isPendingApproval) {
-    return <AuthFrame title="Request pending approval" description="Your account is ready. The outlet owner will review your membership request.">
+    return <AuthFrame title="Waiting for approval" description="The meter owner will review your request.">
       {signInFailedMessage && <Banner tone="warning" role="status">{signInFailedMessage}
         <Link to="/login" className="mt-2 flex min-h-touch items-center text-accent-foreground underline">Sign in to your account</Link>
       </Banner>}
 
       <div className="space-y-4">
 
-        <p className="break-words text-sm text-muted-foreground">Your account (
-          <strong className="font-medium text-foreground">{registeredEmail}</strong>) has been created and your request to join an outlet was submitted.
-        </p>
-
-        <Banner tone="warning" title="Waiting for device owner confirmation" role="status">The meter owner must approve your request before you can view its live readings.</Banner>
+        <p className="break-words text-sm" role="status">Request sent for <strong>{registeredEmail}</strong>.</p>
 
         <Button onClick={() => navigate('/')} className="w-full">Go to dashboard</Button>
 
-        <Button variant="outline" onClick={() => navigate('/login')} className="w-full">Return to sign in</Button>
+        <Button variant="outline" onClick={() => navigate('/login')} className="w-full">Back to sign in</Button>
 
       </div>
 
@@ -214,7 +213,7 @@ export function RegisterPage() {
     {signInFailedMessage && <Banner tone="warning" role="status">{signInFailedMessage}
       <Link to="/login" className="mt-2 flex min-h-touch items-center text-accent-foreground underline">Proceed to login</Link>
     </Banner>}
-    {errorMsg && <Banner tone="danger" role="alert">{errorMsg}{offerSignIn && <Link to="/login" className="mt-2 flex min-h-touch items-center text-accent-foreground underline">Sign in to your existing account</Link>}</Banner>}
+    {errorMsg && !passwordError && !codeError && <Banner tone="danger" role="alert">{errorMsg}{offerSignIn && <Link to="/login" className="mt-2 flex min-h-touch items-center text-accent-foreground underline">Sign in to your existing account</Link>}</Banner>}
 
     <form onSubmit={handleSubmit} className="space-y-5">
       <Field label="Full name">
@@ -254,7 +253,7 @@ export function RegisterPage() {
         )}
       </Field>
 
-      <Field label="Password" hint="At least 8 characters and at most 72 UTF-8 bytes.">
+      <Field error={passwordError} label="Password" hint="At least 8 characters and at most 72 UTF-8 bytes.">
         {props => (
           <div className="relative flex items-center">
             <Lock aria-hidden="true" className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
@@ -286,9 +285,10 @@ export function RegisterPage() {
       </Field>
 
       <div className="space-y-5 border-t border-border pt-5">
+        <h2 className="text-sm font-semibold">Device label</h2>
         <Field
           label="Device ID (MAC address)"
-          hint="12 hex characters. Colons and dashes from the hardware label are accepted."
+          hint={<span className="font-code">12 hex characters. Colons and dashes from the hardware label are accepted.</span>}
           error={deviceIdError}
         >
           {props => (
@@ -318,7 +318,8 @@ export function RegisterPage() {
 
         <Field
           label="Claim code"
-          hint="10 letters and digits on the meter label. Codes do not contain O, I, L, 0 or 1."
+          error={codeError}
+          hint={<span className="font-code">10 letters and digits on the meter label. Codes do not contain O, I, L, 0 or 1.</span>}
         >
           {props => (
             <div className="relative flex items-center">
@@ -343,7 +344,7 @@ export function RegisterPage() {
         </Field>
       </div>
 
-      <Button type="submit" disabled={submitting} className="w-full">{submitting ? 'Registering meter...' : 'Complete registration'}</Button>
+      <Button type="submit" disabled={submitting} className="w-full">{submitting ? 'Creating account…' : 'Create account'}</Button>
 
     </form>
 

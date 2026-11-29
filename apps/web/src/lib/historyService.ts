@@ -432,7 +432,7 @@ export function sanitizeCsvCell(value: unknown): string {
   let s = String(value);
 
   // Protect against CSV injection
-  if (/^[=+\-@]/.test(s)) {
+  if (/^[\t\r\n]|^\s*[=+\-@]/.test(s)) {
     s = "'" + s;
   }
 

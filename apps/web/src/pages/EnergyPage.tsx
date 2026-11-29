@@ -255,6 +255,7 @@ export function EnergyPage() {
           <Button
             variant="outline"
             size="sm"
+            aria-label="Refresh energy"
             onClick={() => refetch()}
             disabled={isLoading || isFetching}
             className="font-mono text-xs gap-1.5"
@@ -306,23 +307,23 @@ export function EnergyPage() {
         </Card>
       ) : energyMetrics ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
             {/* Active Energy Consumed */}
             <Card className="space-y-2 p-4">
               <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <Zap className="h-4 w-4 text-primary" />
-                  Active Energy
+                  Energy used
                 </span>
-                <span className="font-semibold text-primary">Eactive</span>
               </div>
               <div className="text-2xl font-bold font-mono text-foreground tabular-nums">
                 {formatActiveEnergy(energyMetrics.totalActiveEnergyKwh)}
               </div>
               <div className="text-[11px] font-mono text-muted-foreground flex justify-between">
-                <span>Period Sum</span>
+                <span>Selected period</span>
                 <span className="tabular-nums">
-                  {formatReactiveEnergy(energyMetrics.totalReactiveEnergyKvarh)} react.
+                  {formatReactiveEnergy(energyMetrics.totalReactiveEnergyKvarh)} reactive
                 </span>
               </div>
             </Card>
@@ -332,17 +333,18 @@ export function EnergyPage() {
               <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <Coins className="h-4 w-4 text-emerald-neon" />
-                  Estimated Cost
+                  Estimated cost
                 </span>
-                <StatusChip tone="success">Estimate, flat rate</StatusChip>
               </div>
-              <div className="font-display text-2xl font-medium text-success-foreground tabular-nums">
+              <div className="font-display text-2xl font-medium text-foreground tabular-nums">
                 {formatCurrencyLkr(energyMetrics.estimatedCostLkr)}
               </div>
               <div className="text-[11px] font-mono text-muted-foreground">
-                At flat rate: <strong className="text-foreground tabular-nums">Rs. {tariffPerKwhLkr.toFixed(2)}</strong> / kWh
+                Flat rate: <strong className="text-foreground tabular-nums">Rs. {tariffPerKwhLkr.toFixed(2)}</strong> / kWh
               </div>
             </Card>
+
+            </div>
 
             {/* Peak Active Power */}
             <Card className="space-y-2 p-4">
@@ -411,7 +413,7 @@ export function EnergyPage() {
                     <tr>
                       <th className="py-2.5 px-4 font-semibold">Interval (Local Time)</th>
                       <th className="py-2.5 px-4 font-semibold text-right">Active Energy (kWh)</th>
-                      <th className="py-2.5 px-4 font-semibold text-right">Reactive Overhead (kVArh)</th>
+                      <th className="py-2.5 px-4 font-semibold text-right">Reactive energy (kVArh)</th>
                       <th className="py-2.5 px-4 font-semibold text-right">Interval Peak (W)</th>
                       <th className="py-2.5 px-4 font-semibold text-right">Cost Estimate</th>
                       <th className="py-2.5 px-4 font-semibold text-center">Status</th>

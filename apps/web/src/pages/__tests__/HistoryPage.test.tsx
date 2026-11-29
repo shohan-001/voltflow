@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HistoryPage } from '../HistoryPage';
+import { ThemeProvider } from '../../context/ThemeContext';
 import * as DeviceContextModule from '../../context/DeviceContext';
 import { supabase } from '../../lib/supabase';
 import * as historyService from '../../lib/historyService';
@@ -62,7 +63,7 @@ describe('HistoryPage (/history)', () => {
   const renderComponent = () =>
     render(
       <QueryClientProvider client={queryClient}>
-        <HistoryPage />
+        <ThemeProvider><HistoryPage /></ThemeProvider>
       </QueryClientProvider>
     );
 
@@ -70,7 +71,7 @@ describe('HistoryPage (/history)', () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
     renderComponent();
 
-    expect(screen.getByText('Historical Telemetry & Rollup Inspector')).toBeInTheDocument();
+    expect(screen.getByText('History')).toBeInTheDocument();
     expect(screen.getByText('e83dc1941aa4')).toBeInTheDocument();
     expect(screen.getByText('1 Hour')).toBeInTheDocument();
     expect(screen.getByText('6 Hours')).toBeInTheDocument();
@@ -191,7 +192,7 @@ describe('HistoryPage (/history)', () => {
 
     renderComponent();
 
-    const exportBtn = await screen.findByRole('button', { name: /Export history to CSV/i });
+    const exportBtn = await screen.findByRole('button', { name: /Export CSV/i });
     await waitFor(() => {
       expect(exportBtn).not.toBeDisabled();
     });

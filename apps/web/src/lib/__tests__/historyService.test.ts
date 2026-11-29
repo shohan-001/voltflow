@@ -318,6 +318,8 @@ describe('historyService: CSV Export & Formula Injection Protection', () => {
     expect(sanitizeCsvCell('+12345')).toBe("'+12345");
     expect(sanitizeCsvCell('-54321')).toBe("'-54321");
     expect(sanitizeCsvCell('@admin')).toBe("'@admin");
+    expect(sanitizeCsvCell('  =SUM(A1:A10)')).toBe("'  =SUM(A1:A10)");
+    expect(sanitizeCsvCell('\tcell')).toBe("'\tcell");
     // When formula also contains double quotes, it is both prefixed with ' and RFC 4180 quoted
     expect(sanitizeCsvCell('=cmd|"/C calc"!A0')).toBe('"\'=cmd|""/C calc""!A0"');
   });

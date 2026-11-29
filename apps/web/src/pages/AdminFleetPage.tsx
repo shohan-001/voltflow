@@ -95,15 +95,11 @@ export function AdminFleetPage() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-emerald-neon font-mono text-xs tracking-wider font-semibold">
-            <Shield className="h-4 w-4" />
-            <span>Campus Fleet Administration</span>
-          </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground mt-1">
-            Smart Outlet Fleet & ACL Controls
+            Fleet
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Provision ESP32/PZEM-004T energy meters, manage one-time claim codes, and configure EMQX broker security
+            Manage outlets, owners and claim codes.
           </p>
         </div>
 
@@ -127,69 +123,11 @@ export function AdminFleetPage() {
             className="text-xs gap-1.5 shadow-md"
           >
             <Plus className="h-4 w-4" />
-            Provision New Outlet
+            Provision outlet
           </Button>
         </div>
       </div>
 
-      {/* Fleet Overview Metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="p-4 flex items-center gap-3 bg-surface border-border">
-          <div className="h-10 w-10 rounded-panel bg-surface-hover border border-border flex items-center justify-center text-primary">
-            <Cpu className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold tracking-wider text-muted-foreground font-sans">
-              Total Outlets
-            </span>
-            <div className="text-xl font-black text-foreground font-mono tabular-nums">
-              {totalCount}
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3 bg-surface border-border">
-          <div className="h-10 w-10 rounded-panel bg-surface-hover border border-border flex items-center justify-center text-emerald-neon">
-            <Zap className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold tracking-wider text-muted-foreground font-sans">
-              Meters Online
-            </span>
-            <div className="text-xl font-black text-emerald-neon font-mono tabular-nums">
-              {onlineCount} <span className="text-xs text-muted-foreground font-normal">/ {totalCount}</span>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3 bg-surface border-border">
-          <div className="h-10 w-10 rounded-panel bg-surface-hover border border-border flex items-center justify-center text-muted-foreground">
-            <Users className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold tracking-wider text-muted-foreground font-sans">
-              Approved Members
-            </span>
-            <div className="text-xl font-black text-foreground font-mono tabular-nums">
-              {totalApprovedUsers}
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3 bg-surface border-border">
-          <div className="h-10 w-10 rounded-panel bg-surface-hover border border-border flex items-center justify-center text-warning-foreground">
-            <Power className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold tracking-wider text-muted-foreground font-sans">
-              Avg Flat Tariff
-            </span>
-            <div className="text-xl font-black text-foreground font-mono tabular-nums">
-              Rs. {avgTariff} <span className="text-xs text-muted-foreground font-normal">/kWh</span>
-            </div>
-          </div>
-        </Card>
-      </div>
 
       {/* Fleet Table Card */}
       <Card className="overflow-hidden border-border bg-surface shadow-md">
@@ -199,19 +137,22 @@ export function AdminFleetPage() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input
               type="text"
+              aria-label="Search outlets"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by MAC ID, name, location, or owner email..."
+              placeholder="Search by Device ID, name, location or owner"
               className="w-full pl-9 pr-4 py-2 rounded-panel bg-surface border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
             />
           </div>
 
           <div className="text-xs text-muted-foreground flex items-center gap-2">
-            <span>Showing <strong className="text-foreground font-mono tabular-nums">{filteredDevices.length}</strong> of <strong className="text-foreground font-mono tabular-nums">{totalCount}</strong> outlets</span>
+            <span><strong className="text-foreground font-mono tabular-nums">{filteredDevices.length}</strong> of <strong className="text-foreground font-mono tabular-nums">{totalCount}</strong> outlets</span>
+            <span className="tabular-nums">{onlineCount} online</span>
           </div>
         </div>
 
         {/* Error Banner */}
+        <p className="border-b border-border px-4 py-2 text-xs text-muted-foreground tabular-nums">{totalApprovedUsers} approved members. Average flat rate Rs. {avgTariff} / kWh.</p>
         {error && (
           <div className="m-4 p-3.5 rounded-panel bg-surface-hover border border-border flex items-center justify-between text-xs text-crimson-alert">
             <div className="flex items-center gap-2">
@@ -255,7 +196,7 @@ export function AdminFleetPage() {
                       <Cpu className="h-8 w-8 text-muted-foreground/40" />
                       <span className="font-medium text-foreground">No smart meters found</span>
                       <span className="text-xs">
-                        {searchQuery ? 'Try clearing your search query filter' : 'Click "Provision New Outlet" to register your first meter'}
+                        {searchQuery ? 'Try clearing your search query filter' : 'Select “Provision outlet” to register your first meter.'}
                       </span>
                     </div>
                   </td>

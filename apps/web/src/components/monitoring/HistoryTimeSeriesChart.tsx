@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useMemo } from 'react';
 import uPlot from 'uplot';
+import { useTheme } from '../../context/ThemeContext';
 import 'uplot/dist/uPlot.min.css';
 import { HistoryRow, HistoryBucket, downsampleHistory, insertGapsIntoHistory } from '../../lib/historyService';
 
@@ -94,6 +95,7 @@ export function HistoryTimeSeriesChart({
   bucket,
   className = '',
 }: HistoryTimeSeriesChartProps) {
+  const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const plotRef = useRef<uPlot | null>(null);
 
@@ -153,7 +155,12 @@ export function HistoryTimeSeriesChart({
 
     const container = containerRef.current;
     const width = container.clientWidth || 800;
-    const height = 340;
+    const heightForWidth = (plotWidth: number) => plotWidth < 480 ? 240 : 340;
+    const styles = getComputedStyle(container);
+    const accent = styles.getPropertyValue('--color-accent').trim() || '184 68 25';
+    const axisInk = styles.getPropertyValue('--color-fg-muted').trim() || '86 93 98';
+    const gridInk = styles.getPropertyValue('--color-border').trim() || '217 221 224';
+    const axisColor = `rgb(${axisInk})`;
 
     const firstTime = processedData.timestamps[0];
     const lastTime = processedData.timestamps[processedData.timestamps.length - 1];
@@ -175,7 +182,7 @@ export function HistoryTimeSeriesChart({
 
     const seriesConfig: uPlot.Series[] = [
       {
-        label: 'Local Time',
+        label: 'Local time',
         value: (_u, v) =>
           v
             ? new Date(v * 1000).toLocaleString(undefined, {
@@ -190,8 +197,8 @@ export function HistoryTimeSeriesChart({
       },
       {
         label: `${metricMeta.label} (Avg)`,
-        stroke: metricMeta.color,
-        width: 2,
+        stroke: `rgb(${accent})`,
+        width: 2.5,
         spanGaps: false,
         points: { show: processedData.timestamps.length < 50, size: 4 },
         value: (_u, v) =>
@@ -205,7 +212,7 @@ export function HistoryTimeSeriesChart({
       seriesConfig.push(
         {
           label: `${metricMeta.label} (Min)`,
-          stroke: metricMeta.color + '66',
+          stroke: `rgb(${accent} / .58)`,
           width: 1,
           dash: [4, 4],
           spanGaps: false,
@@ -217,7 +224,7 @@ export function HistoryTimeSeriesChart({
         },
         {
           label: `${metricMeta.label} (Max)`,
-          stroke: metricMeta.color + '66',
+          stroke: `rgb(${accent} / .58)`,
           width: 1,
           dash: [4, 4],
           spanGaps: false,
@@ -232,7 +239,7 @@ export function HistoryTimeSeriesChart({
 
     const opts: uPlot.Options = {
       width,
-      height,
+      height: heightForWidth(width),
       cursor: {
         drag: { x: true, y: false },
         sync: { key: 'voltflow-history-sync' },
@@ -241,7 +248,7 @@ export function HistoryTimeSeriesChart({
         ? [
             {
               series: [2, 3], // fill area between min and max
-              fill: metricMeta.color + '20', // subtle transparent band
+              fill: `rgb(${accent} / .13)`, // subtle transparent band
             },
           ]
         : [],
@@ -264,9 +271,10 @@ export function HistoryTimeSeriesChart({
       axes: [
         {
           scale: 'x',
-          stroke: '#555b58',
-          grid: { stroke: '#d8dcd5', width: 1 },
-          ticks: { stroke: '#555b58', width: 1 },
+          space: 88,
+          stroke: axisColor,
+          grid: { stroke: `rgb(${gridInk} / .72)`, width: 1 },
+          ticks: { stroke: axisColor, width: 1 },
           values: (_self, ticks) =>
             ticks.map((t) => {
               const d = new Date(t * 1000);
@@ -277,10 +285,10 @@ export function HistoryTimeSeriesChart({
         },
         {
           scale: 'y',
-          size: 68,
-          stroke: metricMeta.color,
-          grid: { stroke: '#d8dcd5', width: 1 },
-          ticks: { stroke: metricMeta.color, width: 1 },
+          size: 72,
+          stroke: axisColor,
+          grid: { stroke: `rgb(${gridInk} / .72)`, width: 1 },
+          ticks: { stroke: axisColor, width: 1 },
           values: (_self, ticks) =>
             ticks.map((v) =>
               `${v.toFixed(metricKey === 'current' || metricKey === 'powerFactor' ? 2 : 0)}${metricMeta.unit ? ` ${metricMeta.unit}` : ''}`
@@ -303,7 +311,7 @@ export function HistoryTimeSeriesChart({
           if (entry.contentRect.width > 0 && plotRef.current) {
             plotRef.current.setSize({
               width: entry.contentRect.width,
-              height: 340,
+              height: heightForWidth(entry.contentRect.width),
             });
           }
         }
@@ -316,7 +324,7 @@ export function HistoryTimeSeriesChart({
       plotRef.current?.destroy();
       plotRef.current = null;
     };
-  }, [processedData, metricMeta, metricKey]);
+  }, [processedData, metricMeta, metricKey, theme]);
 
   if (!processedData || processedData.timestamps.length === 0) {
     return null;
@@ -324,11 +332,11 @@ export function HistoryTimeSeriesChart({
 
   return (
     <div className={`w-full overflow-hidden ${className}`}>
-      <div className="flex items-center justify-between pb-2 mb-2 border-b border-border text-xs font-mono text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2 border-b border-border text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           <span
-            className="inline-block w-3 h-3 rounded-full"
-            style={{ backgroundColor: 'currentColor' }}
+            className="inline-block h-0.5 w-4 rounded-full bg-accent"
+            aria-hidden="true"
           />
           <span className="font-semibold text-foreground">{metricMeta.label}</span>
           <span className="text-[11px] text-muted-foreground">({metricMeta.symbol})</span>
@@ -340,14 +348,14 @@ export function HistoryTimeSeriesChart({
                 className="inline-block w-2.5 h-1.5 rounded-sm opacity-60"
                 style={{ backgroundColor: 'currentColor' }}
               />
-              Min / Max Band
+              Min–max range
             </span>
           )}
           <span>Points: {processedData.timestamps.length.toLocaleString()}</span>
         </div>
       </div>
-      <div className="w-full overflow-x-auto select-none" role="region" aria-label="Scrollable history chart" tabIndex={0}>
-        <div ref={containerRef} className="vf-history-plot w-full min-w-[500px]" />
+      <div className="w-full overflow-x-auto select-none" role="region" aria-label="History chart" tabIndex={0}>
+        <div ref={containerRef} className="vf-history-plot w-full min-w-0" />
       </div>
     </div>
   );

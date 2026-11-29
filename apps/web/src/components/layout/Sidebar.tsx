@@ -19,7 +19,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const pendingRequestsCount = usePendingOwnerRequests();
   const { unreadCount } = useAlerts();
   const expanded = Boolean(onNavigate);
-  const labelClass = expanded ? '' : 'sr-only xl:not-sr-only';
+
   const navItems = [
     { to: '/', label: 'Dashboard', icon: Home },
     { to: '/history', label: 'History', icon: LineChart },
@@ -30,27 +30,27 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   ];
 
   return (
-    <aside className={cn('flex min-h-0 text-foreground', expanded ? 'w-full flex-col bg-surface' : 'items-center gap-2 border-b border-border px-4 py-2')}>
-      {!expanded && <div className="flex shrink-0 items-center pr-4">
+    <aside className="flex h-full min-h-0 w-full flex-col bg-surface text-foreground">
+      {!expanded && <div className="flex h-14 shrink-0 items-center px-5">
         <Logo variant="horizontal" size={24} />
       </div>}
-      <nav aria-label="Main navigation" className={cn('min-w-0 flex-1', expanded ? 'space-y-1 overflow-y-auto p-3' : 'flex flex-wrap items-center gap-1')}>
+      <nav aria-label="Main navigation" className="min-w-0 flex-1 space-y-1 overflow-y-auto p-3">
         {navItems.map((item) => {
           const Icon = item.icon;
           return <NavLink key={item.to} to={item.to} onClick={onNavigate} title={item.badge ? `${item.label}: ${item.badge} pending requests` : item.label}
-            className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium transition-colors', expanded ? 'px-3' : 'justify-center px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
+            className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium transition-colors', 'px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <span className={cn('min-w-0 flex-1', labelClass)}>{item.label}</span>
+            <span className="min-w-0 flex-1">{item.label}</span>
             {item.badge && <span aria-label={`${item.badge} pending requests`} className={cn('rounded border border-border-control px-1.5 text-xs leading-5 text-muted-foreground tabular-nums', !expanded && 'hidden lg:inline')}>{item.badge}</span>}
           </NavLink>;
         })}
-        {isAdmin && <div className={cn('border-border', expanded ? 'mt-4 border-t pt-4' : 'border-l pl-1')}>
-          <p className={cn('mb-2 px-3 text-xs font-medium text-muted-foreground', !expanded && 'sr-only')}>Administration</p>
-          <NavLink to="/admin" end onClick={onNavigate} title="Fleet and outlets" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', expanded ? 'px-3' : 'justify-center px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
-            <Users aria-hidden="true" className="h-4 w-4 shrink-0" /><span className={labelClass}>Fleet and users</span>
+        {isAdmin && <div className="mt-4 border-t border-border pt-4">
+          <p className="mb-2 px-3 text-xs font-medium text-muted-foreground">Administration</p>
+          <NavLink to="/admin" end onClick={onNavigate} title="Fleet and outlets" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', 'px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
+            <Users aria-hidden="true" className="h-4 w-4 shrink-0" /><span>Fleet and users</span>
           </NavLink>
-          <NavLink to="/admin/announcements" onClick={onNavigate} title="Announcements" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', expanded ? 'px-3' : 'justify-center px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
-            <Megaphone aria-hidden="true" className="h-4 w-4 shrink-0" /><span className={labelClass}>Announcements</span>
+          <NavLink to="/admin/announcements" onClick={onNavigate} title="Announcements" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', 'px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
+            <Megaphone aria-hidden="true" className="h-4 w-4 shrink-0" /><span>Announcements</span>
           </NavLink>
         </div>}
       </nav>

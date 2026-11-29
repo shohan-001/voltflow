@@ -58,7 +58,7 @@ describe('RegisterPage Error Handling and State Retention', () => {
     );
 
     fillForm();
-    fireEvent.click(screen.getByRole('button', { name: /Complete Registration/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create account/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Invalid device ID or claim code')).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe('RegisterPage Error Handling and State Retention', () => {
     );
 
     fillForm();
-    fireEvent.click(screen.getByRole('button', { name: /Complete Registration/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create account/i }));
 
     await waitFor(() => {
       expect(screen.getByText('A user with this email address is already registered.')).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe('RegisterPage Error Handling and State Retention', () => {
     );
 
     fillForm();
-    fireEvent.click(screen.getByRole('button', { name: /Complete Registration/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create account/i }));
 
     await waitFor(() => {
       expect(screen.getByText('The device owner has too many pending requests.')).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe('RegisterPage Error Handling and State Retention', () => {
     );
 
     fillForm();
-    fireEvent.click(screen.getByRole('button', { name: /Complete Registration/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create account/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Too many attempts, try again later')).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe('RegisterPage Error Handling and State Retention', () => {
     );
 
     fillForm();
-    fireEvent.click(screen.getByRole('button', { name: /Complete Registration/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create account/i }));
 
     await waitFor(() => {
       expect(
@@ -184,7 +184,7 @@ describe('RegisterPage Error Handling and State Retention', () => {
     );
 
     fillForm();
-    fireEvent.click(screen.getByRole('button', { name: /Complete Registration/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create account/i }));
 
     await waitFor(() => {
       expect(

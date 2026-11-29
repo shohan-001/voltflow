@@ -12,7 +12,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       'vf-button inline-flex min-h-touch min-w-touch items-center justify-center rounded-control border font-sans text-sm font-medium leading-5 select-none disabled:cursor-not-allowed disabled:border-border-control disabled:bg-surface-hover disabled:text-muted-foreground';
 
     const variants = {
-      primary: 'vf-button-primary border-border-control bg-primary text-white enabled:hover:bg-primary-hover',
+      primary: 'vf-button-primary border-border-control bg-primary text-primary-foreground enabled:hover:bg-primary-hover',
       secondary: 'vf-raised border-border-control bg-surface text-foreground enabled:hover:bg-surface-hover',
       outline: 'vf-raised border-border-control bg-surface text-foreground enabled:hover:bg-surface-hover',
       danger: 'vf-raised border-danger bg-surface text-danger-foreground enabled:hover:bg-danger enabled:hover:text-danger-on-solid',

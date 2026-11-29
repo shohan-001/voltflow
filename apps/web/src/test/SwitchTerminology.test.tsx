@@ -121,7 +121,7 @@ describe('Item 3 Verification: Switch vs Relay user-facing UI terminology', () =
 
   it('TopBar, RelayControlCard, RelayActivityPanel, and RelayConfirmationModal use "Switch" terminology and accessible labels', async () => {
     const topBarView = mount(<TopBar onToggleMobileNav={vi.fn()} />);
-    expect(screen.getAllByText('Switch On')).toHaveLength(2);
+    expect(screen.getByText('Switch On')).toBeInTheDocument();
     expect(topBarView.container.textContent).not.toMatch(/\brelay\b/i);
     topBarView.unmount();
 

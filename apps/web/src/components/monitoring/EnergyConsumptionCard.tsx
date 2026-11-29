@@ -25,7 +25,7 @@ export function EnergyConsumptionCard({
         <div className="flex items-center gap-2">
           <BarChart3 aria-hidden="true" className="h-4 w-4 text-primary" />
           <h2 className="text-headline-md">
-            Energy counters
+            Lifetime energy
           </h2>
         </div>
 
@@ -73,12 +73,12 @@ export function EnergyConsumptionCard({
       </div>
 
       {/* Energy Metrics Grid */}
-      <div className="mt-2 grid grid-cols-1 gap-4 border-t border-border pt-4 xl:grid-cols-2">
+      <div className="mt-2 grid grid-cols-1 gap-4 border-t border-border pt-4">
         {/* Active Energy */}
         <div>
           <div className="text-xs font-medium text-muted-foreground">Total active energy</div>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="font-display text-2xl font-medium tracking-tight text-foreground tabular-nums">
+            <span className="vf-register text-foreground tabular-nums">
               {formatActiveEnergy(eActive).replace(' kWh', '')}
             </span>
             <span className="text-xs text-muted-foreground">kWh</span>
@@ -89,7 +89,7 @@ export function EnergyConsumptionCard({
         <div>
           <div className="text-xs font-medium text-muted-foreground">Total reactive energy</div>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="font-display text-2xl font-medium tracking-tight text-foreground tabular-nums">
+            <span className="vf-register text-foreground tabular-nums">
               {formatReactiveEnergy(eReactive).replace(' kVArh', '')}
             </span>
             <span className="text-xs text-muted-foreground">kVArh</span>

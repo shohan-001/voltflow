@@ -58,7 +58,7 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['Manrope', 'system-ui', 'sans-serif'],
+        display: ['Inter', 'system-ui', 'sans-serif'],
         // Legacy font-mono is used on whole tables and telemetry containers.
         // Keep them in the UI family; font-code is only for IDs/claim codes.
         mono: ['Inter', 'system-ui', 'sans-serif'],
@@ -67,15 +67,15 @@ export default {
       fontSize: {
         'display-hero': ['clamp(3.5rem, 6vw, 5.5rem)', { lineHeight: '1.05', letterSpacing: '-0.055em', fontWeight: '300' }],
         'display-hero-mobile': ['3.5rem', { lineHeight: '1.1', letterSpacing: '-0.045em', fontWeight: '300' }],
-        'headline-lg': ['2.25rem', { lineHeight: '2.75rem', letterSpacing: '-0.045em', fontWeight: '500' }],
-        'headline-lg-mobile': ['2rem', { lineHeight: '2.125rem', letterSpacing: '-0.035em', fontWeight: '500' }],
+        'headline-lg': ['1.75rem', { lineHeight: '2.125rem', letterSpacing: '-0.045em', fontWeight: '500' }],
+        'headline-lg-mobile': ['1.375rem', { lineHeight: '1.75rem', letterSpacing: '-0.035em', fontWeight: '500' }],
         'headline-md': ['1.25rem', { lineHeight: '1.75rem', letterSpacing: '-0.01em', fontWeight: '500' }],
         'headline-sm': ['1rem', { lineHeight: '1.5rem', fontWeight: '600' }],
         'body-lg': ['1.125rem', { lineHeight: '1.75rem' }],
         'body-md': ['0.875rem', { lineHeight: '1.375rem' }],
         'body-sm': ['0.75rem', { lineHeight: '1.125rem' }],
         'label-md': ['0.875rem', { lineHeight: '1.25rem', fontWeight: '500' }],
-        'label-sm': ['0.75rem', { lineHeight: '1rem', fontWeight: '500' }],
+        'label-sm': ['0.8125rem', { lineHeight: '1.125rem', fontWeight: '500' }],
         'metric-large': ['2.25rem', { lineHeight: '1', letterSpacing: '-0.02em', fontWeight: '300' }],
         'code-sm': ['0.75rem', { lineHeight: '1rem' }],
       },

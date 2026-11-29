@@ -3,6 +3,10 @@ import pino, { DestinationStream, Logger } from 'pino';
 export const SENSITIVE_REDACT_PATHS = [
   'req.headers.authorization',
   'headers.authorization',
+  'req.headers.cookie',
+  'headers.cookie',
+  'res.headers["set-cookie"]',
+  'headers["set-cookie"]',
   'authorization',
   '*.authorization',
   '*.password',
@@ -54,9 +58,8 @@ export function createPinoLogger(destination?: DestinationStream, level?: string
           return {
             id: req.id,
             method: req.method,
-            url: req.url,
+            url: req.url?.split('?', 1)[0],
             remoteAddress: req.ip || req.socket?.remoteAddress,
-            headers: req.headers,
           };
         },
         res(res) {
