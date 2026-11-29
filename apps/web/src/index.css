@@ -1,8 +1,4 @@
-@import '@fontsource/manrope/latin-400.css';
-@import '@fontsource/manrope/latin-500.css';
-@import '@fontsource/manrope/latin-600.css';
-@import '@fontsource/manrope/latin-700.css';
-@import '@fontsource/manrope/latin-300.css';
+@import '@fontsource/inter/latin-300.css';
 @import '@fontsource/inter/latin-400.css';
 @import '@fontsource/inter/latin-500.css';
 @import '@fontsource/inter/latin-600.css';
@@ -15,28 +11,28 @@
 @layer base {
   :root {
     color-scheme: light;
-    --color-bg: 242 242 238;
-    --color-surface: 253 253 251;
-    --color-surface-elevated: 253 253 251;
+    --color-bg: 244 245 245;
+    --color-surface: 255 255 255;
+    --color-surface-elevated: 255 255 255;
     --color-surface-hover: 238 239 235;
-    --color-border: 216 220 213;
+    --color-border: 217 221 224;
     --color-border-control: 104 111 106;
-    --color-fg: 36 39 37;
-    --color-fg-muted: 85 91 88;
-    --color-primary: 185 70 32;
+    --color-fg: 26 26 24;
+    --color-fg-muted: 86 93 98;
+    --color-primary: 184 68 25;
     --color-primary-hover: 166 61 28;
     --color-primary-fg: 255 255 255;
-    --color-accent: 185 70 32;
-    --color-accent-fg: 36 39 37;
-    --color-success: 37 99 68;
-    --color-success-fg: 37 99 68;
+    --color-accent: 184 68 25;
+    --color-accent-fg: 26 26 24;
+    --color-success: 35 98 69;
+    --color-success-fg: 35 98 69;
     --color-warning: 120 83 21;
     --color-warning-fg: 120 83 21;
     --color-danger: 158 54 54;
     --color-danger-fg: 158 54 54;
     --color-danger-hover: 158 54 54;
     --color-danger-on-solid: 255 255 255;
-    --color-focus: 36 39 37;
+    --color-focus: 26 26 24;
     --color-scrim: 26 26 24;
     --glass-tint: rgba(255, 255, 255, .84);
     --glass-border: rgba(255, 255, 255, .6);
@@ -59,19 +55,19 @@
 
   .dark {
     color-scheme: dark;
-    --color-bg: 25 28 30;
-    --color-surface: 35 39 41;
-    --color-surface-elevated: 35 39 41;
-    --color-surface-hover: 45 49 50;
-    --color-border: 65 71 69;
+    --color-bg: 11 14 20;
+    --color-surface: 20 25 35;
+    --color-surface-elevated: 28 35 51;
+    --color-surface-hover: 28 35 51;
+    --color-border: 38 48 68;
     --color-border-control: 161 168 161;
-    --color-fg: 241 241 233;
-    --color-fg-muted: 188 193 188;
-    --color-primary: 190 76 40;
-    --color-primary-hover: 178 68 34;
-    --color-primary-fg: 255 255 255;
-    --color-accent: 190 76 40;
-    --color-accent-fg: 241 241 233;
+    --color-fg: 241 245 249;
+    --color-fg-muted: 181 190 201;
+    --color-primary: 255 102 0;
+    --color-primary-hover: 242 112 26;
+    --color-primary-fg: 11 14 20;
+    --color-accent: 255 102 0;
+    --color-accent-fg: 241 245 249;
     --color-success: 156 199 171;
     --color-success-fg: 156 199 171;
     --color-warning: 227 197 138;
@@ -79,8 +75,8 @@
     --color-danger: 233 166 159;
     --color-danger-fg: 233 166 159;
     --color-danger-hover: 233 166 159;
-    --color-danger-on-solid: 25 28 30;
-    --color-focus: 241 241 233;
+    --color-danger-on-solid: 11 14 20;
+    --color-focus: 241 245 249;
     --color-scrim: 0 0 0;
     --glass-tint: rgba(24, 26, 29, .82);
     --glass-border: rgba(255, 255, 255, .08);
@@ -105,8 +101,6 @@
     min-height: 100vh;
     min-height: 100dvh;
     background-color: rgb(var(--color-bg));
-    background-image: radial-gradient(ellipse at 68% 4%, rgba(180,158,134,.12), transparent 48%),
-      radial-gradient(ellipse at 12% 65%, rgba(137,157,163,.10), transparent 44%);
     color: rgb(var(--color-fg));
     font-size: 0.875rem;
     font-weight: 400;
@@ -169,16 +163,7 @@
     height: 2px;
     background: rgb(var(--color-accent));
   }
-  .vf-panel, .vf-panel-featured {
-    transition: border-color 200ms ease, box-shadow 200ms ease;
-  }
-  .vf-device-trigger svg:last-child { transition: transform 200ms ease; }
-  .vf-device-trigger[aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
-  .vf-nav-item { transition: color 180ms ease, background-color 180ms ease, box-shadow 180ms ease; }
-  .vf-nav-item svg { transition: transform 200ms ease; }
-  .vf-inset { transition: border-color 180ms ease, box-shadow 180ms ease; }
   .vf-inset:focus { box-shadow: inset 0 1px 2px rgb(var(--depth-edge) / 0.04); }
-  .vf-reading-row { transition: background-color 180ms ease; }
   .vf-reading-row:hover { background-color: rgb(var(--color-surface-hover)); }
 
   .vf-panel { box-shadow: var(--shadow-panel); }
@@ -187,7 +172,6 @@
   .vf-inset { box-shadow: var(--shadow-inset); }
   .vf-raised { box-shadow: var(--shadow-control); }
 
-  .vf-button { transition: background-color 150ms ease-out, border-color 150ms ease-out; }
   .vf-button:enabled:active, [role="tab"]:enabled:active,
   [aria-pressed]:enabled:active { text-decoration: underline; }
   .vf-button:enabled:active { border-color: rgb(var(--color-fg)); }
@@ -229,25 +213,46 @@
   }
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
 
-  .vf-nav-item:hover svg { transform: translateX(2px); }
-  .vf-panel:hover, .vf-panel-featured:hover { box-shadow: var(--shadow-featured); }
+/* Keep legacy utility animations static. Motion belongs to the named UI states below. */
+[class*="animate-"] { animation: none; }
+[class*="transition-"] { transition-property: none; }
+
+:root {
+  --vf-enter-ease: cubic-bezier(.2, 0, 0, 1);
+  --vf-exit-ease: cubic-bezier(.4, 0, 1, 1);
 }
 
-@keyframes vf-enter {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes vf-fade-in {
+  from { opacity: 0; }
 }
-@keyframes vf-dialog-enter {
-  from { opacity: 0; transform: translateY(10px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes vf-menu-in {
+  from { opacity: 0; transform: translateY(-2px); }
 }
+@keyframes vf-dialog-in {
+  from { opacity: 0; transform: scale(.99); }
+}
+@keyframes vf-drawer-in {
+  from { opacity: 0; transform: translateX(-1rem); }
+}
+@keyframes vf-pending {
+  50% { opacity: .68; }
+}
+
+.vf-switch-thumb[data-on] { transform: translateX(1.625rem); }
+.vf-button-primary:enabled:active { background-color: rgb(var(--color-primary-hover)); }
+
 @media (prefers-reduced-motion: no-preference) {
-  .vf-dialog[open] { animation: vf-dialog-enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  .vf-overlay:not(dialog) { animation: vf-enter 200ms ease-out both; }
-  /* Keyboard navigation never waits for decorative entry motion. */
-  .vf-dialog:has(:focus-visible), .vf-overlay:has(:focus-visible) { animation: none; }
+  .vf-auth-enter, .vf-history-plot { animation: vf-fade-in 200ms var(--vf-enter-ease) backwards; }
+  .vf-menu { animation: vf-menu-in 180ms var(--vf-enter-ease) backwards; }
+  .vf-dialog[open] { animation: vf-dialog-in 200ms var(--vf-enter-ease) backwards; }
+  .vf-navigation-drawer[open] { animation: vf-drawer-in 300ms var(--vf-enter-ease) backwards; }
+  .vf-switch-pending { animation: vf-pending 1200ms ease-in-out infinite; }
+  .vf-switch-thumb { transition: transform 200ms var(--vf-enter-ease); }
+  .vf-threshold { transition: color 150ms ease-out; }
+  .vf-button-primary { transition: background-color 100ms var(--vf-exit-ease); }
+  .vf-button-primary:active { transition-timing-function: var(--vf-enter-ease); }
+  .vf-result-toast { animation: vf-fade-in 180ms var(--vf-enter-ease) backwards; }
 }
 
 @media (any-pointer: coarse) {
@@ -259,16 +264,16 @@
 
 /* Page layouts use solid reading surfaces in both themes. */
 .vf-power-hero {
-  background: rgb(var(--color-surface-hover));
+  background: rgb(var(--color-surface));
   padding: clamp(1.5rem, 3vw, 2.5rem);
 }
 .vf-power-hero .vf-reading-value > span:first-child {
-  font: 400 clamp(3.5rem, 6vw, 5.5rem)/1.08 theme('fontFamily.display');
+  font: 300 clamp(2.75rem, 5vw, 3.5rem)/1.08 theme('fontFamily.display');
   letter-spacing: -.065em;
   font-variant-numeric: tabular-nums;
 }
 .vf-readings .vf-reading-value > span:first-child {
-  font: 500 1.5rem/1.25 theme('fontFamily.display');
+  font: 400 1rem/1.5 theme('fontFamily.display');
   font-variant-numeric: tabular-nums;
 }
 .vf-readings .grid > div {
@@ -340,7 +345,7 @@
   }
 }
 @media (prefers-color-scheme: dark) {
-  html:not(.light):not(.dark) { color-scheme: dark; background-color: #191c1e; }
+  html:not(.light):not(.dark) { color-scheme: dark; background-color: #0b0e14; }
   html:not(.light):not(.dark) body { background: transparent; }
 }
 
@@ -417,4 +422,44 @@
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
+}
+
+.vf-app-header[data-scrolled="true"] { box-shadow: 0 1px 0 rgb(var(--color-border)), 0 2px 4px rgb(0 0 0 / .06); }
+
+.vf-register {
+  display: inline-block;
+  position: relative;
+  min-width: 11ch;
+  border-bottom: 1px solid rgb(var(--color-border-control));
+  text-align: right;
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+  letter-spacing: .025em;
+}
+.vf-register::after {
+  content: '';
+  position: absolute;
+  right: 4.55ch;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid rgb(var(--color-border));
+  pointer-events: none;
+}
+.vf-readings .grid > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .25rem .75rem;
+}
+.vf-readings .vf-reading-value { margin: 0; min-height: 0; justify-content: flex-end; }
+.vf-readings .vf-reading-value + div { grid-column: 1 / -1; margin-top: 0; }
+.vf-alert-events { container-type: inline-size; }
+.vf-cell-label { display: none; }
+@container (max-width: 65rem) {
+  .vf-alert-events table, .vf-alert-events tbody { display: block; width: 100%; }
+  .vf-alert-events thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .vf-alert-events tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; padding: 1rem; }
+  .vf-alert-events td { padding: 0; white-space: normal; overflow-wrap: anywhere; }
+  .vf-alert-events td:first-child, .vf-alert-events td:last-child { grid-column: 1 / -1; text-align: left; }
+  .vf-cell-label { display: block; color: rgb(var(--color-fg-muted)); font-size: .8125rem; }
 }

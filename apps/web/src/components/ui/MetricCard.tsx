@@ -34,7 +34,7 @@ export function MetricCard({
       </div>
       {/* Preserve supplied deltas/limits; never fabricate a chart from a value. */}
       {(deltaText || subValue) && (
-        <div className={cn('mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed tabular-nums', isAbnormal ? 'text-danger-foreground' : 'text-muted-foreground')}>
+        <div className={cn('vf-threshold mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed tabular-nums', isAbnormal ? 'text-danger-foreground' : 'text-muted-foreground')}>
           {deltaText && <span className="inline-flex items-center gap-1">
             {trend === 'UP' && <ArrowUp aria-hidden="true" className="h-3 w-3" />}
             {trend === 'DOWN' && <ArrowDown aria-hidden="true" className="h-3 w-3" />}
