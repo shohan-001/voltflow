@@ -215,7 +215,7 @@
 
 
 /* Keep legacy utility animations static. Motion belongs to the named UI states below. */
-[class*="animate-"] { animation: none; }
+[class*="animate-"]:not(.animate-spin) { animation: none; }
 [class*="transition-"] { transition-property: none; }
 
 :root {
