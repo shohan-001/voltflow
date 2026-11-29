@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app';
+import { createPinoLogger } from '../src/utils/logger';
 import { EnvConfig, loadEnv } from '../src/config/env';
 import { hashClaimCode, normalizeClaimCode } from '../src/utils/claimCode';
 import { InMemoryDeviceRateLimiter } from '../src/utils/rateLimiter';
@@ -26,6 +27,54 @@ describe('Security & Rate Limiting Hardening', () => {
       ...overrides,
     };
   }
+
+  it('keeps request credentials out of logs and unknown-route responses', async () => {
+    const logs: string[] = [];
+    const logger = createPinoLogger({ write: line => { logs.push(line); } }, 'info');
+    const mockSupabase = createMockSupabaseClient();
+    mockSupabase.store.devices.set(testDeviceId, { id: testDeviceId, name: 'Fixture meter' });
+    mockSupabase.store.deviceSecrets.set(testDeviceId, { device_id: testDeviceId, claim_code_hash: validHash });
+    const app = await buildApp({
+      env: createTestEnv(),
+      supabaseClient: mockSupabase.client,
+      fastifyOptions: { loggerInstance: logger },
+    });
+    const fixturePassword = 'FixturePassword123!';
+    const wrongCode = 'ABCDE-FGHJK';
+    const fixtureToken = 'fixture-invalid-bearer';
+    const fixtureCookie = 'fixture-session-cookie';
+    const fixtureQuery = 'fixture-private-query';
+
+    try {
+      const registration = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/register',
+        payload: { email: 'fixture@example.test', password: fixturePassword, fullName: 'Fixture User', deviceId: testDeviceId, claimCode: wrongCode },
+      });
+      expect(registration.statusCode).toBe(401);
+
+      const relay = await app.inject({
+        method: 'POST',
+        url: '/api/v1/devices/' + testDeviceId + '/relay',
+        headers: { authorization: 'Bearer ' + fixtureToken, cookie: 'session=' + fixtureCookie },
+        payload: { relayState: 'ON' },
+      });
+      expect(relay.statusCode).toBe(401);
+
+      const unknown = await app.inject('/unknown-route?value=' + fixtureQuery);
+      expect(unknown.statusCode).toBe(404);
+      expect(unknown.body).not.toContain(fixtureQuery);
+
+      const captured = logs.join('');
+      expect(captured).toContain('/api/v1/auth/register');
+      expect(captured).toContain('/relay');
+      for (const value of [fixturePassword, wrongCode, fixtureToken, fixtureCookie, fixtureQuery]) {
+        expect(captured).not.toContain(value);
+      }
+    } finally {
+      await app.close();
+    }
+  });
 
   describe('Proxy & X-Forwarded-For Trust', () => {
     it('separates rate-limit buckets by client IP when trustProxy is on', async () => {

@@ -402,8 +402,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   // 10. 404 Not Found Handler (registered BEFORE routes)
-  app.setNotFoundHandler((request, reply) => {
-    return reply.status(404).send(formatError('NOT_FOUND', `Route ${request.method} ${request.url} not found`));
+  app.setNotFoundHandler((_request, reply) => {
+    return reply.status(404).send(formatError('NOT_FOUND', 'Route not found'));
   });
 
   app.addHook('onClose', async () => {
