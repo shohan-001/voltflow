@@ -21,15 +21,31 @@ const states: Record<WsConnectionStatus, { label: string; tone: StatusTone }> = 
   DISCONNECTED: { label: 'Disconnected', tone: 'neutral' },
 };
 
-export function LiveIndicator({ status, reading, deviceId, isDeviceOnline, className }: LiveIndicatorProps) {
+function visibleConnection({ status, reading, deviceId, isDeviceOnline }: LiveIndicatorProps) {
   const hasCurrentReading = Boolean(deviceId && reading
     && reading.deviceId.toLowerCase() === deviceId.toLowerCase()
     && Number.isFinite(reading.vRms) && Number.isFinite(reading.frequencyHz));
   const visibleStatus = !deviceId ? 'NO_DATA'
     : status === 'LIVE' && !isDeviceOnline ? 'DEVICE_OFFLINE'
     : status === 'LIVE' && !hasCurrentReading ? 'NO_DATA' : status;
+  return visibleStatus;
+}
+
+export function ConnectionText(props: LiveIndicatorProps) {
+  const status = visibleConnection(props);
+  const label = status === 'DEVICE_OFFLINE' ? 'Meter offline'
+    : status === 'NO_DATA' && props.deviceId && props.isDeviceOnline ? 'Meter online, no readings'
+    : states[status].label;
+  return <span className={cn('inline-flex min-w-0 items-center gap-1.5', props.className)} title={label}>
+    <span aria-hidden="true" className={cn('h-1.5 w-1.5 shrink-0 rounded-full', statusStyles[states[status].tone].dot)} />
+    <span className="truncate">{label}</span>
+  </span>;
+}
+
+export function LiveIndicator({ status, reading, deviceId, isDeviceOnline, className }: LiveIndicatorProps) {
+  const visibleStatus = visibleConnection({ status, reading, deviceId, isDeviceOnline });
   const state = states[visibleStatus];
-  const showNumbers = visibleStatus === 'LIVE' && hasCurrentReading;
+  const showNumbers = visibleStatus === 'LIVE';
   const voltage = showNumbers ? reading!.vRms.toFixed(1) : '';
   const frequency = showNumbers ? reading!.frequencyHz.toFixed(2) : '';
   const summary = showNumbers ? `${state.label}, ${voltage} V, ${frequency} Hz` : state.label;
