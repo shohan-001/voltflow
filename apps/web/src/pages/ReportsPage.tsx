@@ -430,7 +430,7 @@ export function ReportsPage() {
             </div>
 
             {gridQuality && (
-              <div className="overflow-x-auto" role="region" aria-label="Compliance report readings" tabIndex={0}>
+              <div className="vf-report-table-scroll overflow-x-auto" role="region" aria-label="Compliance report readings" tabIndex={0}>
                 <table className="vf-table w-full border border-border text-left text-xs print:border-slate-300">
                   <thead className="bg-surface-elevated print:bg-slate-100 text-muted-foreground print:text-slate-700 border-b border-border print:border-slate-300">
                     <tr>

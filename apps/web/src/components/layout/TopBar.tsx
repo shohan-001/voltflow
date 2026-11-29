@@ -71,16 +71,16 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
 
   return (
     <header className="relative shrink-0">
-      <div className="flex h-14 items-center gap-1 px-1 sm:gap-3 sm:px-4 lg:px-6">
-        <Button type="button" variant="ghost" size="icon" onClick={onToggleMobileNav} aria-label="Open navigation" className="lg:hidden"><Menu aria-hidden="true" className="h-5 w-5" /></Button>
-        <div className="flex min-w-0 max-w-[27%] items-center gap-1 sm:flex-1 sm:max-w-none"><span className="inline-flex shrink-0 lg:hidden"><Logo variant="mark" size={20} /></span><span className="truncate text-sm font-semibold">{titles[pathname] || 'VoltFlow'}</span></div>
-        <div className="min-w-0 flex-1 sm:max-w-xs"><DeviceSwitcher /></div>
-        <div className="ml-auto flex shrink-0 items-center sm:gap-1">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-3 py-2 lg:flex lg:h-14 lg:gap-3 lg:px-6 lg:py-0">
+        <Button type="button" variant="ghost" size="icon" onClick={onToggleMobileNav} aria-label="Open navigation" className="col-start-1 row-start-1 lg:hidden"><Menu aria-hidden="true" className="h-5 w-5" /></Button>
+        <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-2 lg:flex-1"><span className="inline-flex shrink-0 lg:hidden"><Logo variant="mark" size={20} /></span><span className="truncate text-sm font-semibold lg:hidden">VoltFlow</span><span className="hidden truncate text-sm font-semibold lg:inline">{titles[pathname] || 'VoltFlow'}</span></div>
+        <div className="col-span-3 row-start-2 min-w-0 lg:flex-1 lg:max-w-xs"><DeviceSwitcher /></div>
+        <div className="col-start-3 row-start-1 ml-auto flex shrink-0 items-center">
           <StatusChip tone="neutral" className="hidden lg:inline-flex" title="State reported by the device">{relayLabel}</StatusChip>
           {isMock && <Button ref={scenarioRef} type="button" variant="ghost" size="sm" aria-label="Test scenario" aria-expanded={scenarioOpen} aria-controls={`${id}-scenarios`} onClick={() => setScenarioOpen(!scenarioOpen)}>
             <Activity aria-hidden="true" className="h-4 w-4" /><span className="hidden xl:inline">Test scenario</span>
           </Button>}
-          <Button type="button" className="hidden sm:inline-flex" variant="ghost" size="icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} title={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
+          <Button type="button" variant="ghost" size="icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} title={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
             {theme === 'dark' ? <Sun aria-hidden="true" className="h-5 w-5" /> : <Moon aria-hidden="true" className="h-5 w-5" />}
           </Button>
           <Button ref={bellRef} type="button" variant="ghost" size="icon" onClick={() => { setBellOpen(!bellOpen); if (!bellOpen) markAlertsAsRead(); }} aria-label={displayedAlerts.length ? `Alerts, ${displayedAlerts.length} active` : 'Alerts'} aria-expanded={bellOpen} aria-controls={`${id}-alerts`} className="relative">
@@ -113,7 +113,6 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
         <div className="space-y-2 border-b border-border px-3 py-3"><p className="break-words text-sm font-medium">{displayName}</p><p className="break-all text-xs text-muted-foreground">{user?.email || ''}</p><StatusChip>{isAdmin ? 'Admin' : 'Member'}</StatusChip></div>
         <div className="p-1 space-y-1">
           <p className="px-3 py-2 text-sm lg:hidden">{relayLabel}</p>
-          <Button type="button" variant="ghost" onClick={toggleTheme} className="w-full justify-start sm:hidden">{theme === 'dark' ? 'Use light theme' : 'Use dark theme'}</Button>
           <Link
             to="/settings/notifications"
             onClick={() => setProfileOpen(false)}

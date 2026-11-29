@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HistoryPage } from '../HistoryPage';
+import { ThemeProvider } from '../../context/ThemeContext';
 import * as DeviceContextModule from '../../context/DeviceContext';
 import { supabase } from '../../lib/supabase';
 import * as historyService from '../../lib/historyService';
@@ -62,7 +63,7 @@ describe('HistoryPage (/history)', () => {
   const renderComponent = () =>
     render(
       <QueryClientProvider client={queryClient}>
-        <HistoryPage />
+        <ThemeProvider><HistoryPage /></ThemeProvider>
       </QueryClientProvider>
     );
 

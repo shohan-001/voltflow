@@ -299,7 +299,16 @@
 .vf-work-page .vf-table { background: rgb(var(--color-surface)); }
 .vf-work-page .vf-table th { text-transform: none; }
 .vf-history-plot { background: rgb(var(--color-surface)); }
-.dark .vf-history-plot canvas { filter: invert(1); }
+.vf-history-plot .u-legend {
+  color: rgb(var(--color-fg-muted));
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vf-history-plot .u-legend.u-inline tr {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
 .vf-switch-track[data-pending] {
   background: rgb(var(--color-surface-hover));
   box-shadow: none;
@@ -376,7 +385,6 @@
 
 @media (forced-colors: active) {
   .vf-glass { border-color: CanvasText; }
-  .dark .vf-history-plot canvas { filter: none; }
   .vf-panel, .vf-panel-featured, .vf-overlay, .vf-raised, .vf-inset,
   .vf-button, .vf-switch-track, .vf-switch-thumb, .vf-nav-item { box-shadow: none; }
   :root :focus-visible {
@@ -411,16 +419,29 @@
     width: 100% !important;
   }
 
+  .vf-report-table-scroll {
+    overflow: visible !important;
+  }
+
   .printable-report table {
     border-collapse: collapse !important;
     width: 100% !important;
+    table-layout: fixed;
   }
+
+  .printable-report th:nth-child(1) { width: 34%; }
+  .printable-report th:nth-child(2) { width: 18%; }
+  .printable-report th:nth-child(3) { width: 17%; }
+  .printable-report th:nth-child(4) { width: 14%; }
+  .printable-report th:nth-child(5) { width: 17%; }
 
   .printable-report th,
   .printable-report td {
     border: 1px solid #cbd5e1 !important;
     color: #0f172a !important;
-    padding: 6px 8px !important;
+    padding: 5px 6px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
   }
 
   .printable-report th {

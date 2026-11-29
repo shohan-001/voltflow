@@ -31,7 +31,7 @@ export function AppShell() {
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden print:h-auto print:overflow-visible">
         <div className="hidden w-52 shrink-0 border-r border-border lg:block print:hidden"><Sidebar /></div>
         <div className="flex min-w-0 flex-1 flex-col">
-          <div data-scrolled={scrolled} className="vf-app-header sticky top-0 z-30 shrink-0 bg-surface print:hidden">
+          <div data-scrolled={scrolled} className="vf-app-header sticky top-0 z-30 mx-2 mt-2 shrink-0 rounded-panel border border-border bg-surface lg:mx-0 lg:mt-0 lg:rounded-none lg:border-x-0 lg:border-t-0 print:hidden">
             <TopBar onToggleMobileNav={() => setMobileNavOpen(true)} />
           </div>
           <main onScroll={event => setScrolled(event.currentTarget.scrollTop > 0)} id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6 lg:p-8 print:h-auto print:overflow-visible print:p-0">

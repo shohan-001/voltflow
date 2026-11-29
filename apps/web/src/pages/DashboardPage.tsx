@@ -126,7 +126,7 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   if (deviceError && !hasApprovedDevice) {
     return (
-      <div className="mx-auto max-w-xl py-10">
+      <div className="mx-auto max-w-xl pt-2 pb-6 sm:py-10">
         <Card className="space-y-4 sm:p-8">
           <h1 className="font-display text-xl font-semibold">Could not load your outlets</h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -141,7 +141,7 @@ export function DashboardPage() {
   if (!hasApprovedDevice) {
     return (
       <>
-        <div className="mx-auto max-w-xl py-10">
+        <div className="mx-auto max-w-xl pt-2 pb-6 sm:py-10">
           <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
             <Cpu aria-hidden="true" className="h-9 w-9 text-muted-foreground" />
             <div className="space-y-2">
@@ -180,7 +180,7 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   if (hasApprovedDevice && (connectionStatus === 'DEVICE_OFFLINE' || !isDeviceOnline)) {
     return (
-      <div className="mx-auto max-w-xl py-10">
+      <div className="mx-auto max-w-xl pt-2 pb-6 sm:py-10">
         <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
           <div className="space-y-2">
             <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
@@ -212,7 +212,7 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   if (hasApprovedDevice && (connectionStatus === 'DISCONNECTED' || connectionStatus === 'RECONNECTING')) {
     return (
-      <div className="mx-auto max-w-xl py-10">
+      <div className="mx-auto max-w-xl pt-2 pb-6 sm:py-10">
         <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
           <Radio aria-hidden="true" className="h-9 w-9 text-warning-foreground" />
           <StatusChip tone="warning">
@@ -240,7 +240,7 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   if (!reading) {
     return (
-      <div className="mx-auto max-w-xl py-10">
+      <div className="mx-auto max-w-xl pt-2 pb-6 sm:py-10">
         <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
           <Activity aria-hidden="true" className="h-9 w-9 text-accent-foreground" />
           <div className="space-y-2">
