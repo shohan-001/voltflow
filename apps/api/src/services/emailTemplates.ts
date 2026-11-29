@@ -37,6 +37,8 @@ export interface EmailContent {
 
 const FONT_STACK =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const MONO_STACK =
+  "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace";
 
 export function sanitizeHeader(input: string, maxLength = 120): string {
   if (!input) return '';
@@ -136,29 +138,22 @@ function renderBaseLayout(opts: LayoutOptions): string {
   const safePreheader = escapeHtml(sanitizeHeader(opts.preheader, 140));
   const preheaderPadding = '&nbsp;&zwnj;'.repeat(40);
 
-  let badgeHtml = '';
-  if (opts.badgeLabel) {
-    const badgeToneClass =
-      opts.badgeTone === 'critical'
-        ? 'vf-badge-critical'
-        : opts.badgeTone === 'warning'
-          ? 'vf-badge-warning'
-          : 'vf-badge-neutral';
-    const badgeStyles =
-      opts.badgeTone === 'critical'
-        ? 'background-color:#FBEAE8;color:#9E3636;border:1px solid #E5B4AE;'
-        : opts.badgeTone === 'warning'
-          ? 'background-color:#F7F0DF;color:#785315;border:1px solid #DFCA9A;'
-          : 'background-color:#F2EFEA;color:#B94620;border:1px solid #E3C9BC;';
-    badgeHtml = `
-      <tr>
-        <td style="padding:0 0 12px 0;">
-          <span class="vf-badge ${badgeToneClass}" style="display:inline-block;padding:4px 10px;border-radius:9999px;font-family:${FONT_STACK};font-size:12px;font-weight:700;letter-spacing:0.04em;line-height:16px;${badgeStyles}">${escapeHtml(opts.badgeLabel)}</span>
-        </td>
-      </tr>`;
-  }
+  const isCritical = opts.badgeTone === 'critical';
+  const isWarning = opts.badgeTone === 'warning';
+  const topRuleColor = isCritical ? '#DC2626' : isWarning ? '#B45309' : '#C24615';
+  const buttonColor = isCritical ? '#B91C1C' : '#C24615';
+  const statusColor = isCritical ? '#B91C1C' : isWarning ? '#92400E' : '#C24615';
+  const statusToneClass = isCritical
+    ? 'vf-status-critical'
+    : isWarning
+      ? 'vf-status-warning'
+      : 'vf-status-neutral';
 
-  // Bulletproof 44px-tall button (VML fallback for Outlook + padded anchor)
+  const statusCellHtml = opts.badgeLabel
+    ? `<td align="right" valign="middle" style="font-family:${MONO_STACK};font-size:11px;font-weight:700;letter-spacing:0.08em;line-height:16px;text-transform:uppercase;color:${statusColor};" class="${statusToneClass}">${escapeHtml(opts.badgeLabel)}</td>`
+    : '';
+
+  // Bulletproof 42px-tall sharp-cornered button (VML fallback for Outlook + padded anchor)
   const safeCtaUrl = escapeHtml(opts.ctaUrl);
   const safeCtaLabel = escapeHtml(opts.ctaLabel);
 
@@ -174,67 +169,72 @@ function renderBaseLayout(opts: LayoutOptions): string {
   <style>
     :root { color-scheme: light dark; supported-color-schemes: light dark; }
     @media (prefers-color-scheme: dark) {
-      .vf-outer, body { background-color: #191C1E !important; color: #F1F1E9 !important; }
-      .vf-card { background-color: #232729 !important; border-color: #414745 !important; }
-      .vf-text { color: #F1F1E9 !important; }
-      .vf-muted { color: #BCC1BC !important; }
-      .vf-link { color: #F1F1E9 !important; }
-      .vf-callout { background-color: #191C1E !important; border-color: #414745 !important; }
-      .vf-divider { border-color: #414745 !important; }
-      .vf-badge-neutral { background-color: #2E231D !important; border-color: #6B3C26 !important; color: #FF9F70 !important; }
-      .vf-badge-warning { background-color: #2E2719 !important; border-color: #6E5825 !important; color: #FFD166 !important; }
-      .vf-badge-critical { background-color: #321C1C !important; border-color: #7A3030 !important; color: #FF8A8A !important; }
+      .vf-outer, body { background-color: #0F1215 !important; color: #F1F3F2 !important; }
+      .vf-sheet { background-color: #181C20 !important; border-color: #2A3036 !important; }
+      .vf-text { color: #F1F3F2 !important; }
+      .vf-muted { color: #9AA3A0 !important; }
+      .vf-link { color: #F1F3F2 !important; }
+      .vf-callout { background-color: #111417 !important; border-color: #2A3036 !important; }
+      .vf-divider { border-color: #2A3036 !important; }
+      .vf-status-neutral { color: #FB923C !important; }
+      .vf-status-warning { color: #FBBF24 !important; }
+      .vf-status-critical { color: #F87171 !important; }
     }
   </style>
 </head>
-<body class="vf-outer" style="margin:0;padding:0;background-color:#F2F2EE;color:#242725;font-family:${FONT_STACK};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+<body class="vf-outer" style="margin:0;padding:0;background-color:#F4F4F1;color:#141715;font-family:${FONT_STACK};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
   <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">${safePreheader}${preheaderPadding}</div>
-  <table role="presentation" class="vf-outer" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F2F2EE" style="width:100%;background-color:#F2F2EE;">
+  <table role="presentation" class="vf-outer" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F4F1" style="width:100%;background-color:#F4F4F1;">
     <tr>
       <td align="center" style="padding:24px 12px;">
-        <table role="presentation" class="vf-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FDFDFB" style="width:100%;max-width:600px;table-layout:fixed;background-color:#FDFDFB;border:1px solid #D8DCD5;border-radius:16px;">
+        <table role="presentation" class="vf-sheet" width="580" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:580px;table-layout:fixed;background-color:#FFFFFF;border:1px solid #E2E4E0;border-top:2px solid ${topRuleColor};">
           <tr>
-            <td style="padding:28px 28px 20px 28px;border-bottom:1px solid #D8DCD5;" class="vf-divider">
+            <td style="padding:20px 28px 16px 28px;border-bottom:1px solid #E2E4E0;" class="vf-divider">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td valign="middle" width="48" style="width:48px;padding-right:12px;">
-                    <img src="${escapeHtml(logoUrl)}" width="48" height="48" alt="VoltFlow" style="display:block;width:48px;height:48px;border:0;border-radius:12px;" />
-                  </td>
                   <td valign="middle" style="font-family:${FONT_STACK};">
-                    <span class="vf-text" style="display:block;font-size:20px;font-weight:700;line-height:24px;letter-spacing:-0.02em;color:#242725;">VoltFlow</span>
-                    <span class="vf-muted" style="display:block;font-size:13px;line-height:18px;color:#555B58;">Smart Energy Meter</span>
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td valign="middle" width="24" style="width:24px;padding-right:10px;">
+                          <img src="${escapeHtml(logoUrl)}" width="24" height="24" alt="VoltFlow" style="display:block;width:24px;height:24px;border:0;border-radius:4px;" />
+                        </td>
+                        <td valign="middle">
+                          <span class="vf-text" style="display:block;font-size:15px;font-weight:700;line-height:20px;letter-spacing:-0.01em;color:#141715;">VoltFlow</span>
+                        </td>
+                      </tr>
+                    </table>
                   </td>
+                  ${statusCellHtml}
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
-            <td style="padding:28px 28px 24px 28px;">
+            <td style="padding:26px 28px 24px 28px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                ${badgeHtml}
                 <tr>
-                  <td style="padding:0 0 14px 0;">
-                    <h1 class="vf-text" style="margin:0;font-family:${FONT_STACK};font-size:22px;font-weight:700;line-height:28px;letter-spacing:-0.01em;color:#242725;">${escapeHtml(opts.title)}</h1>
+                  <td style="padding:0 0 12px 0;">
+                    <h1 class="vf-text" style="margin:0;font-family:${FONT_STACK};font-size:21px;font-weight:700;line-height:27px;letter-spacing:-0.015em;color:#141715;">${escapeHtml(opts.title)}</h1>
                   </td>
                 </tr>
                 <tr>
-                  <td class="vf-text" style="font-family:${FONT_STACK};font-size:16px;line-height:24px;color:#242725;">
+                  <td class="vf-text" style="font-family:${FONT_STACK};font-size:15px;line-height:24px;color:#141715;">
                     ${opts.bodyHtml}
                   </td>
                 </tr>
                 <tr>
-                  <td style="padding:24px 0 4px 0;">
+                  <td style="padding:22px 0 4px 0;">
                     <!--[if mso]>
-                    <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${safeCtaUrl}" style="height:44px;v-text-anchor:middle;width:220px;" arcsize="25%" stroke="f" fillcolor="#C24615">
+                    <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${safeCtaUrl}" style="height:40px;v-text-anchor:middle;width:210px;" arcsize="10%" stroke="f" fillcolor="${buttonColor}">
                       <w:anchorlock/>
-                      <center style="color:#FFFFFF;font-family:Segoe UI,Arial,sans-serif;font-size:16px;font-weight:bold;">${safeCtaLabel}</center>
+                      <center style="color:#FFFFFF;font-family:Segoe UI,Arial,sans-serif;font-size:14px;font-weight:bold;">${safeCtaLabel} &rarr;</center>
                     </v:roundrect>
                     <![endif]-->
                     <!--[if !mso]><!-->
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                       <tr>
-                        <td align="center" bgcolor="#C24615" style="border-radius:10px;background-color:#C24615;">
-                          <a href="${safeCtaUrl}" style="display:inline-block;padding:12px 24px;min-height:20px;font-family:${FONT_STACK};font-size:16px;font-weight:600;line-height:20px;color:#FFFFFF;text-decoration:none;border-radius:10px;">${safeCtaLabel}</a>
+                        <td align="center" bgcolor="${buttonColor}" style="border-radius:4px;background-color:${buttonColor};">
+                          <a href="${safeCtaUrl}" style="display:inline-block;padding:10px 18px;min-height:20px;font-family:${FONT_STACK};font-size:14px;font-weight:600;line-height:20px;color:#FFFFFF;text-decoration:none;border-radius:4px;">${safeCtaLabel} &rarr;</a>
                         </td>
                       </tr>
                     </table>
@@ -246,12 +246,12 @@ function renderBaseLayout(opts: LayoutOptions): string {
             </td>
           </tr>
           <tr>
-            <td style="padding:20px 28px 28px 28px;border-top:1px solid #D8DCD5;" class="vf-divider">
-              <p class="vf-muted" style="margin:0 0 8px 0;font-family:${FONT_STACK};font-size:13px;line-height:20px;color:#555B58;">${escapeHtml(opts.whyReceived)}</p>
-              <p class="vf-muted" style="margin:0 0 8px 0;font-family:${FONT_STACK};font-size:13px;line-height:20px;color:#555B58;">
-                <a href="${escapeHtml(settingsUrl)}" class="vf-link" style="color:#B94620;text-decoration:underline;font-weight:600;">Manage notifications</a>
+            <td style="padding:16px 28px 22px 28px;border-top:1px solid #E2E4E0;" class="vf-divider">
+              <p class="vf-muted" style="margin:0 0 6px 0;font-family:${FONT_STACK};font-size:12px;line-height:19px;color:#5A615D;">
+                ${escapeHtml(opts.whyReceived)}
+                <a href="${escapeHtml(settingsUrl)}" class="vf-link" style="color:#141715;text-decoration:underline;font-weight:600;">Manage notifications</a>.
               </p>
-              <p class="vf-muted" style="margin:0;font-family:${FONT_STACK};font-size:12px;line-height:18px;color:#555B58;">VoltFlow · Smart Outlet Monitoring &amp; Control (230 V / 50 Hz)</p>
+              <p class="vf-muted" style="margin:0;font-family:${MONO_STACK};font-size:11px;line-height:17px;color:#5A615D;">VoltFlow &middot; Smart Outlet Telemetry (230 V / 50 Hz)</p>
             </td>
           </tr>
         </table>
@@ -462,26 +462,24 @@ export function renderAlert(params: {
     `Why you received this: ${severityLabel} grid alerts are enabled for your account.\n` +
     `Manage notifications: ${settingsUrl}\n`;
 
-  const extraFactsHtml =
-    params.valueWithUnit || params.thresholdWithUnit
-      ? `<p style="margin:8px 0 0 0;font-size:14px;line-height:20px;">
-          ${params.valueWithUnit ? `<strong>Value:</strong> ${escapeHtml(params.valueWithUnit)}` : ''}
-          ${params.valueWithUnit && params.thresholdWithUnit ? ' &middot; ' : ''}
-          ${params.thresholdWithUnit ? `<strong>Threshold:</strong> ${escapeHtml(params.thresholdWithUnit)}` : ''}
-        </p>`
-      : '';
+  const metricRowsHtml = [
+    `<tr><td class="vf-muted" style="padding:7px 0;width:96px;vertical-align:top;font-family:${MONO_STACK};font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#5A615D;">Event</td><td class="vf-text" style="padding:7px 0;font-size:14px;line-height:20px;font-weight:600;color:#141715;">${escapeHtml(safeKind)}</td></tr>`,
+    `<tr><td class="vf-muted" style="padding:7px 0;width:96px;vertical-align:top;font-family:${MONO_STACK};font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#5A615D;">Detail</td><td class="vf-text" style="padding:7px 0;font-size:14px;line-height:20px;color:#141715;">${escapeHtml(params.message)}</td></tr>`,
+    params.valueWithUnit
+      ? `<tr><td class="vf-muted" style="padding:7px 0;width:96px;vertical-align:top;font-family:${MONO_STACK};font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#5A615D;">Measured</td><td class="vf-text" style="padding:7px 0;font-size:14px;line-height:20px;font-weight:600;font-variant-numeric:tabular-nums;color:#141715;">${escapeHtml(params.valueWithUnit)}</td></tr>`
+      : '',
+    params.thresholdWithUnit
+      ? `<tr><td class="vf-muted" style="padding:7px 0;width:96px;vertical-align:top;font-family:${MONO_STACK};font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#5A615D;">Threshold</td><td class="vf-text" style="padding:7px 0;font-size:14px;line-height:20px;font-variant-numeric:tabular-nums;color:#141715;">${escapeHtml(params.thresholdWithUnit)}</td></tr>`
+      : '',
+    `<tr><td class="vf-muted" style="padding:7px 0;width:96px;vertical-align:top;font-family:${MONO_STACK};font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#5A615D;">Detected</td><td class="vf-text" style="padding:7px 0;font-size:13px;line-height:20px;font-variant-numeric:tabular-nums;color:#141715;">${escapeHtml(formattedTime)}</td></tr>`,
+  ]
+    .filter(Boolean)
+    .join('');
 
   const bodyHtml = `
-    <p style="margin:0 0 14px 0;">A <strong>${escapeHtml(severityLabel.toLowerCase())}</strong> grid event was recorded on outlet <strong>${escapeHtml(safeName)}</strong>.</p>
-    <table role="presentation" class="vf-callout" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F2F2EE;border:1px solid #D8DCD5;border-radius:10px;margin:0 0 14px 0;">
-      <tr>
-        <td style="padding:14px 16px;font-family:${FONT_STACK};font-size:15px;line-height:22px;">
-          <p style="margin:0 0 6px 0;"><strong>Kind:</strong> ${escapeHtml(safeKind)}</p>
-          <p style="margin:0;">${escapeHtml(params.message)}</p>
-          ${extraFactsHtml}
-          <p class="vf-muted" style="margin:10px 0 0 0;font-size:13px;line-height:18px;color:#555B58;"><strong>When:</strong> ${escapeHtml(formattedTime)}</p>
-        </td>
-      </tr>
+    <p style="margin:0 0 16px 0;">A <strong>${escapeHtml(severityLabel.toLowerCase())}</strong> grid event was recorded on outlet <strong>${escapeHtml(safeName)}</strong>.</p>
+    <table role="presentation" class="vf-divider" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-top:1px solid #E2E4E0;border-bottom:1px solid #E2E4E0;margin:0 0 16px 0;">
+      ${metricRowsHtml}
     </table>
     <p style="margin:0;">Review connected equipment and acknowledge the event on the Alerts page.</p>
   `;
@@ -711,7 +709,7 @@ function renderFallbackLinkBox(label: string, url: string): string {
   return `
                 <tr>
                   <td style="padding-top:16px;">
-                    <table role="presentation" class="vf-callout" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;background-color:#F2F2EE;border:1px solid #D8DCD5;border-radius:10px;">
+                    <table role="presentation" class="vf-callout" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;background-color:#F7F7F5;border:1px solid #E2E4E0;border-radius:2px;">
                       <tr>
                         <td style="padding:12px 14px;font-family:${FONT_STACK};font-size:13px;line-height:20px;">
                           <p class="vf-muted" style="margin:0 0 4px 0;color:#555B58;">${escapeHtml(label)}</p>
@@ -778,7 +776,7 @@ export function renderSupabaseAuthEmail(params: SupabaseAuthEmailParams): EmailC
     const subject = sanitizeSubject('VoltFlow: Your verification code');
     const bodyHtml = `
       <p style="margin:0 0 14px 0;">Enter the one-time verification code below in VoltFlow to continue your security-sensitive action.</p>
-      <table role="presentation" class="vf-callout" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F2F2EE;border:1px solid #D8DCD5;border-radius:10px;margin:0 0 14px 0;">
+      <table role="presentation" class="vf-callout" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7F7F5;border:1px solid #E2E4E0;border-radius:2px;margin:0 0 14px 0;">
         <tr>
           <td align="center" style="padding:18px 16px;">
             <span class="vf-muted" style="display:block;font-family:${FONT_STACK};font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#555B58;margin-bottom:6px;">One-time code</span>

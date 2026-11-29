@@ -28,10 +28,11 @@ describe('Email Brand Templates & Security Contracts', () => {
       // Plain-text twin exists and is substantial
       expect(result.text.trim().length).toBeGreaterThan(30);
 
-      // No scripts, external stylesheets, or web-font URLs
+      // No scripts, external stylesheets, web-font URLs, or rounded pill-badge slop
       expect(result.html).not.toMatch(/<script/i);
       expect(result.html).not.toMatch(/<link[^>]+rel=["']?stylesheet/i);
       expect(result.html).not.toMatch(/fonts\.googleapis|fonts\.gstatic|@font-face/i);
+      expect(result.html).not.toContain('border-radius:9999px');
 
       // Table-based layout with lang and color-scheme
       expect(result.html).toContain('<html lang="en"');
