@@ -76,6 +76,90 @@ describe('Security & Rate Limiting Hardening', () => {
     }
   });
 
+  it('redacts sensitive credentials across failed auth, wrong claim code on join, and authenticated relay command logs', async () => {
+    const logs: string[] = [];
+    const logger = createPinoLogger({ write: (line: string) => { logs.push(line); } }, 'info');
+    const mockSupabase = createMockSupabaseClient();
+    const approvedUserId = '11111111-1111-1111-1111-111111111111';
+    const validBearer = 'valid-secret-bearer-token-xyz987';
+    const failedLoginBearer = 'invalid-failed-login-token-abc123';
+    const wrongJoinCode = 'ZZZZZ-99999';
+    const registerPassword = 'VerySecretPassword!456';
+
+    mockSupabase.store.authUsers.set(validBearer, { id: approvedUserId, email: 'owner@voltflow.test' });
+    mockSupabase.store.profiles.set(approvedUserId, { id: approvedUserId, full_name: 'Owner', is_admin: false });
+    mockSupabase.store.devices.set(testDeviceId, {
+      id: testDeviceId,
+      name: 'Bench Meter',
+      online: true,
+      relay_state: 'OFF',
+      owner_id: approvedUserId,
+    });
+    mockSupabase.store.deviceSecrets.set(testDeviceId, {
+      device_id: testDeviceId,
+      claim_code_hash: validHash,
+    });
+    mockSupabase.store.deviceMembers.set(testDeviceId, [
+      { device_id: testDeviceId, user_id: approvedUserId, role: 'owner', status: 'approved' },
+    ]);
+
+    const app = await buildApp({
+      env: createTestEnv(),
+      supabaseClient: mockSupabase.client,
+      fastifyOptions: { loggerInstance: logger },
+    });
+
+    try {
+      // 1. Failed login / invalid Bearer token on authenticated endpoint
+      const failedAuth = await app.inject({
+        method: 'GET',
+        url: '/api/v1/devices',
+        headers: { authorization: `Bearer ${failedLoginBearer}` },
+      });
+      expect(failedAuth.statusCode).toBe(401);
+
+      // 2. Wrong claim code + password on /api/v1/auth/register
+      const wrongReg = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/register',
+        payload: {
+          email: 'newuser@voltflow.test',
+          password: registerPassword,
+          fullName: 'New User',
+          deviceId: testDeviceId,
+          claimCode: wrongJoinCode,
+        },
+      });
+      expect(wrongReg.statusCode).toBe(401);
+
+      // 3. Wrong claim code on authenticated /api/v1/devices/join
+      const wrongJoin = await app.inject({
+        method: 'POST',
+        url: '/api/v1/devices/join',
+        headers: { authorization: `Bearer ${validBearer}` },
+        payload: { deviceId: testDeviceId, claimCode: wrongJoinCode },
+      });
+      expect(wrongJoin.statusCode).toBe(401);
+
+      // 4. Authenticated relay command (exercises full auth, membership check, and relay handler logging)
+      const relayCmd = await app.inject({
+        method: 'POST',
+        url: `/api/v1/devices/${testDeviceId}/relay`,
+        headers: { authorization: `Bearer ${validBearer}` },
+        payload: { relayState: 'ON' },
+      });
+      expect([200, 409, 503]).toContain(relayCmd.statusCode);
+
+      const captured = logs.join('');
+      expect(captured.length).toBeGreaterThan(0);
+      for (const secret of [validBearer, failedLoginBearer, wrongJoinCode, registerPassword]) {
+        expect(captured).not.toContain(secret);
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
   describe('Proxy & X-Forwarded-For Trust', () => {
     it('separates rate-limit buckets by client IP when trustProxy is on', async () => {
       const mockSupabase = createMockSupabaseClient();
