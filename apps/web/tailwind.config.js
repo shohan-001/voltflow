@@ -57,11 +57,11 @@ export default {
         crimson: { alert: color('danger-fg') },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
+        display: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
         // Legacy font-mono is used on whole tables and telemetry containers.
         // Keep them in the UI family; font-code is only for IDs/claim codes.
-        mono: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
         code: ['JetBrains Mono', 'ui-monospace', 'monospace'],
       },
       fontSize: {
