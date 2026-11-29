@@ -226,11 +226,19 @@
 @keyframes vf-fade-in {
   from { opacity: 0; }
 }
+.vf-auth-card {
+  box-shadow: 0 1px 2px rgb(var(--depth-edge) / .06), 0 12px 32px rgb(var(--depth-edge) / .08);
+}
+
+@keyframes vf-auth-in {
+  from { opacity: .45; transform: translateY(10px); }
+}
+
 @keyframes vf-menu-in {
-  from { opacity: 0; transform: translateY(-2px); }
+  from { opacity: 0; transform: translateY(-6px); }
 }
 @keyframes vf-dialog-in {
-  from { opacity: 0; transform: scale(.99); }
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
 }
 @keyframes vf-drawer-in {
   from { opacity: 0; transform: translateX(-1rem); }
@@ -243,15 +251,17 @@
 .vf-button-primary:enabled:active { background-color: rgb(var(--color-primary-hover)); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .vf-auth-enter, .vf-history-plot { animation: vf-fade-in 200ms var(--vf-enter-ease) backwards; }
+  .vf-auth-card { animation: vf-auth-in 300ms var(--vf-enter-ease) backwards; }
+  .vf-auth-card:focus-within { animation: none; }
+  .vf-history-plot { animation: vf-fade-in 200ms var(--vf-enter-ease) backwards; }
   .vf-menu { animation: vf-menu-in 180ms var(--vf-enter-ease) backwards; }
   .vf-dialog[open] { animation: vf-dialog-in 200ms var(--vf-enter-ease) backwards; }
   .vf-navigation-drawer[open] { animation: vf-drawer-in 300ms var(--vf-enter-ease) backwards; }
   .vf-switch-pending { animation: vf-pending 1200ms ease-in-out infinite; }
   .vf-switch-thumb { transition: transform 200ms var(--vf-enter-ease); }
   .vf-threshold { transition: color 150ms ease-out; }
-  .vf-button-primary { transition: background-color 100ms var(--vf-exit-ease); }
-  .vf-button-primary:active { transition-timing-function: var(--vf-enter-ease); }
+  .vf-button-primary { transition: background-color 100ms var(--vf-exit-ease), transform 100ms var(--vf-exit-ease); }
+  .vf-button-primary:enabled:active { transform: translateY(1px); transition-timing-function: var(--vf-enter-ease); }
   .vf-result-toast { animation: vf-fade-in 180ms var(--vf-enter-ease) backwards; }
 }
 

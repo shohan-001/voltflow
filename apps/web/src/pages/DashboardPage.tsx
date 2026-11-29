@@ -51,6 +51,7 @@ export function DashboardPage() {
     activeDeviceId,
     hasApprovedDevice,
     isLoading: isDeviceLoading,
+    error: deviceError,
     refetchDevices,
     pendingNotice,
     clearPendingNotice,
@@ -123,6 +124,20 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   // EMPTY STATE 1: No Approved Device
   // -------------------------------------------------------------
+  if (deviceError && !hasApprovedDevice) {
+    return (
+      <div className="mx-auto max-w-xl py-10">
+        <Card className="space-y-4 sm:p-8">
+          <h1 className="font-display text-xl font-semibold">Could not load your outlets</h1>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            VoltFlow could not reach the outlet service. Try loading your outlets again.
+          </p>
+          <Button variant="outline" onClick={() => refetchDevices()}>Retry</Button>
+        </Card>
+      </div>
+    );
+  }
+
   if (!hasApprovedDevice) {
     return (
       <>
@@ -141,11 +156,11 @@ export function DashboardPage() {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Button variant="primary" onClick={() => setShowJoinModal(true)}>
                 <Cpu aria-hidden="true" className="h-4 w-4" />
-                Join Smart Outlet
+                Join outlet
               </Button>
               <Button variant="outline" onClick={() => refetchDevices()}>
                 <RefreshCw aria-hidden="true" className="h-4 w-4" />
-                Check for Approvals
+                Check for approval
               </Button>
             </div>
           </Card>

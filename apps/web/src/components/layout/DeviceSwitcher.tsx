@@ -36,7 +36,7 @@ export function DeviceSwitcher() {
       <Popover open={isOpen} onClose={() => setIsOpen(false)} triggerRef={triggerRef} id={panelId} label="Device selector" align="start" width={384}>
         <p className="px-3 py-2 text-xs font-medium text-muted-foreground">Approved outlets</p>
         {error && <p role="status" className="px-3 py-2 text-sm text-danger-foreground">Could not load devices.</p>}
-        {approvedDevices.length === 0 && <p className="px-3 py-3 text-sm text-muted-foreground">{isLoading ? 'Loading devices…' : 'No approved outlets'}</p>}
+        {!error && approvedDevices.length === 0 && <p className="px-3 py-3 text-sm text-muted-foreground">{isLoading ? 'Loading devices…' : 'No approved outlets'}</p>}
         <div className="space-y-1">
           {approvedDevices.map((device) => {
             const isSelected = device.deviceId === activeDeviceId;
