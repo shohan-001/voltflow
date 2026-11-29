@@ -403,7 +403,7 @@ export function renderMembershipRemoved(params: {
 
   const bodyHtml = `
     <p style="margin:0 0 14px 0;">Your membership access to outlet <strong>${escapeHtml(safeName)}</strong> has been removed by the owner.</p>
-    <p style="margin:0;">Live telemetry and relay control for this outlet are no longer available on your account.</p>
+    <p style="margin:0;">Live telemetry and switch control for this outlet are no longer available on your account.</p>
   `;
 
   return {
@@ -528,7 +528,7 @@ export function renderDeviceOffline(params: {
 
   const bodyHtml = `
     <p style="margin:0 0 14px 0;">Outlet <strong>${escapeHtml(safeName)}</strong> has been unreachable for more than 5 minutes (detected ${escapeHtml(whenText)}).</p>
-    <p style="margin:0;">Check mains power and Wi-Fi connectivity at the wall socket. Remote relay control is paused until the meter reconnects.</p>
+    <p style="margin:0;">Check mains power and Wi-Fi connectivity at the wall socket. Remote switch control is paused until the meter reconnects.</p>
   `;
 
   return {

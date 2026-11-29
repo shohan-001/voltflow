@@ -196,6 +196,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       supabase,
       logger: app.log,
       dbFlushIntervalMs: env.DB_FLUSH_INTERVAL_MS,
+      staleTimeoutMs: env.STALE_TIMEOUT_MS,
     });
 
   let mqttClient = options.mqttClient;

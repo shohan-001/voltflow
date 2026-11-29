@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase as defaultSupabase } from '../lib/supabase';
+import { resetAuthRetryState } from '../lib/api';
 import { IS_PREVIEW_MODE } from '../lib/config';
 
 export const LEGACY_AUTH_KEYS = ['access_token', 'refresh_token', 'smart_meter_user'];
@@ -137,6 +138,9 @@ export function AuthProvider({
       }
       currentUserIdRef.current = newUserId;
 
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        resetAuthRetryState();
+      }
       if (event === 'SIGNED_OUT' || !newSession?.user) {
         setIsAdmin(false);
         adminFetchedUserIdRef.current = null;
@@ -218,7 +222,7 @@ export function AuthProvider({
     }
   };
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     try {
       await supabaseClient.auth.signOut();
     } catch {}
@@ -231,7 +235,7 @@ export function AuthProvider({
       localStorage.removeItem('smart_meter_active_device_id');
     } catch {}
     purgeLegacyAuthKeys();
-  };
+  }, [supabaseClient]);
 
   const loginAsPreview = import.meta.env.DEV ? (asAdmin = true) => {
     const previewUser: User = {
@@ -265,9 +269,9 @@ export function AuthProvider({
     }
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     signOut().catch(() => {});
-  };
+  }, [signOut]);
 
   const isAuthenticated = Boolean(session?.user);
 

@@ -3,6 +3,7 @@ import { MeterTelemetry, RelayState } from '@smartmeter/shared';
 import { useAuth } from './AuthContext';
 import { useDevice } from './DeviceContext';
 import { IS_MOCK_MODE, WS_BASE_URL } from '../lib/config';
+import { defaultRefreshSession, markSessionExpiredNotice } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { mockWsManager } from '../mocks/mockWebSocket';
 import { RollingTelemetryPoint, VoltFlowWsClient, WsConnectionStatus } from '../lib/wsClient';
@@ -13,6 +14,8 @@ export interface WebSocketContextValue {
   serverTime: string | null;
   relayState: RelayState | null;
   isDeviceOnline: boolean;
+  lastSeenAt: string | null;
+  lastTelemetryAt: string | null;
   rollingBuffer: RollingTelemetryPoint[];
   accessRevokedDeviceId: string | null;
   latestAlert: { deviceId: string; alert: import('@smartmeter/shared').AlertEventItem } | null;
@@ -31,6 +34,8 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   const [serverTime, setServerTime] = useState<string | null>(null);
   const [relayState, setRelayState] = useState<RelayState | null>(null);
   const [isDeviceOnline, setIsDeviceOnline] = useState<boolean>(true);
+  const [lastSeenAt, setLastSeenAt] = useState<string | null>(null);
+  const [lastTelemetryAt, setLastTelemetryAt] = useState<string | null>(null);
   const [accessRevokedDeviceId, setAccessRevokedDeviceId] = useState<string | null>(null);
   const [latestAlert, setLatestAlert] = useState<{
     deviceId: string;
@@ -48,6 +53,8 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     setServerTime(null);
     setRelayState(null);
     setIsDeviceOnline(true);
+    setLastSeenAt(null);
+    setLastTelemetryAt(null);
     setAccessRevokedDeviceId(null);
   }, [activeDeviceId]);
 
@@ -126,11 +133,15 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           setServerTime(sTime);
           setRelayState(telemetry.relayState);
           setIsDeviceOnline(true);
+          setLastSeenAt(sTime);
+          setLastTelemetryAt(telemetry.timestamp || sTime);
         }
       },
-      onDeviceStatus: (devId, online) => {
+      onDeviceStatus: (devId, online, _ts, meta) => {
         if (devId.toLowerCase() === activeDeviceIdRef.current.toLowerCase()) {
           setIsDeviceOnline(online);
+          if (meta?.lastSeenAt !== undefined) setLastSeenAt(meta.lastSeenAt ?? null);
+          if (meta?.lastTelemetryAt !== undefined) setLastTelemetryAt(meta.lastTelemetryAt ?? null);
         }
       },
       onRelayState: (devId, rState) => {
@@ -151,11 +162,10 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         }
       },
       onAuthError: async () => {
-        const { data, error } = await supabase.auth.refreshSession();
-        if (error || !data.session) return null;
-        return data.session.access_token;
+        return defaultRefreshSession();
       },
       onSignOut: () => {
+        markSessionExpiredNotice();
         logout();
       },
     });
@@ -209,6 +219,8 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         serverTime,
         relayState,
         isDeviceOnline,
+        lastSeenAt,
+        lastTelemetryAt,
         rollingBuffer,
         accessRevokedDeviceId,
         latestAlert,
@@ -227,4 +239,8 @@ export function useWebSocket() {
     throw new Error('useWebSocket must be used within a WebSocketProvider');
   }
   return context;
+}
+
+export function useOptionalWebSocket(): WebSocketContextValue | null {
+  return useContext(WebSocketContext) ?? null;
 }

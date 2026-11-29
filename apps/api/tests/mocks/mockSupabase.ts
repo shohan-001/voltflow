@@ -226,7 +226,17 @@ export function createMockSupabaseClient(initialStore?: Partial<MockSupabaseStor
                 }
                 return { data: insertPayload, error: null };
               }
-              return { data: store.readingsRaw, error: null };
+              let list = [...store.readingsRaw];
+              for (const f of filters) {
+                if (f.op === 'eq') {
+                  list = list.filter((r) => String(r[f.col]).toLowerCase() === String(f.val).toLowerCase());
+                }
+              }
+              list.sort((a, b) => new Date(b.received_at).getTime() - new Date(a.received_at).getTime());
+              if (limitCount !== null) {
+                list = list.slice(0, limitCount);
+              }
+              return { data: list, error: null };
             }
 
             if (tableName === 'relay_commands') {

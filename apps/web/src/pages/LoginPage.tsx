@@ -5,6 +5,7 @@ import { Banner } from '../components/ui/Banner';
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { consumeSessionExpiredNotice } from '../lib/api';
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
 import { Button } from '../components/ui/Button';
@@ -20,11 +21,13 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(() => consumeSessionExpiredNotice());
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setSessionNotice(null);
     setSubmitting(true);
     try {
       const { error } = await signInWithPassword(email.trim(), password);
@@ -78,6 +81,7 @@ export function LoginPage() {
 
   return (
     <AuthFrame title="Sign in" description="Access your outlets, live readings and energy history.">
+      {sessionNotice && <Banner tone="warning" role="status">{sessionNotice}</Banner>}
       {errorMsg && <Banner tone="danger" role="alert">{errorMsg}</Banner>}
 
       <form onSubmit={handleSubmit} className="space-y-5">

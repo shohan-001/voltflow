@@ -380,7 +380,10 @@ describe('VoltFlowWsClient', () => {
       serverTime: '2026-11-27T09:10:00.000Z',
     });
     expect(client.isDeviceOnline('e83dc1941aa4')).toBe(true);
-    expect(onDeviceStatus).toHaveBeenLastCalledWith('e83dc1941aa4', true, '2026-11-27T09:10:00.000Z');
+    expect(onDeviceStatus).toHaveBeenLastCalledWith('e83dc1941aa4', true, '2026-11-27T09:10:00.000Z', {
+      lastSeenAt: null,
+      lastTelemetryAt: null,
+    });
 
     // Spec shape `isOnline: false` marks offline
     ws.simulateMessage({

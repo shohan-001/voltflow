@@ -382,6 +382,7 @@ describe('Device & Member Moderation Endpoints', () => {
         memberStatus: 'approved',
         claimedAt: '2026-11-10T00:00:00.000Z',
         lastSeenAt: '2026-11-10T00:00:00.000Z',
+        lastTelemetryAt: null,
       });
 
       // Verify DB was updated
@@ -409,6 +410,7 @@ describe('Device & Member Moderation Endpoints', () => {
         'deviceId',
         'isOnline',
         'lastSeenAt',
+        'lastTelemetryAt',
         'locationTag',
         'maxMembers',
         'memberRole',

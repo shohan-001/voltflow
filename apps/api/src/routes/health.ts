@@ -11,12 +11,18 @@ export async function healthRoutes(app: FastifyInstance, opts: HealthRouteOption
   app.get('/healthz', { config: { rateLimit: false } }, async () => {
     const mqtt = getMqttHealth ? getMqttHealth() : { connected: false, devicesSeen: 0 };
     const ingestHealthy = getIngestHealthy ? getIngestHealthy() : true;
+    const commit = process.env.GIT_COMMIT?.trim() || 'unknown';
+    const builtAt = process.env.BUILD_TIME?.trim() || 'unknown';
     return {
       status: ingestHealthy ? 'ok' : 'degraded',
       service: 'voltflow-cloud-api',
       timestamp: new Date().toISOString(),
       ingestHealthy,
       mqtt,
+      build: {
+        commit,
+        builtAt,
+      },
     };
   });
 }

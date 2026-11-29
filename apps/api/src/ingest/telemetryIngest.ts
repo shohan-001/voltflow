@@ -37,9 +37,15 @@ interface DeviceRuntimeState {
   online: boolean;
   relayState?: RelayState;
   lastSeenAt: Date;
-  lastTelemetryAt: Date;
+  lastTelemetryAt: Date | null;
   lastDbTouchAt: number;
 }
+
+export type ConnectivityTransitionReason =
+  | 'telemetry'
+  | 'status_online'
+  | 'last_will_or_status_offline'
+  | 'stale_timeout';
 
 export interface TelemetryIngestOptions {
   supabase: VoltFlowSupabaseClient;
@@ -47,6 +53,7 @@ export interface TelemetryIngestOptions {
   dbFlushIntervalMs?: number;
   staleCheckIntervalMs?: number;
   staleTimeoutMs?: number;
+  transitionLogCooldownMs?: number;
   now?: () => number;
   alertEngine?: AlertEngine;
 }
@@ -61,6 +68,7 @@ export class TelemetryIngestService {
   private readonly dbFlushIntervalMs: number;
   private readonly staleCheckIntervalMs: number;
   private readonly staleTimeoutMs: number;
+  private readonly transitionLogCooldownMs: number;
   private readonly now: () => number;
 
   private deviceCache: DeviceExistenceCache;
@@ -88,6 +96,8 @@ export class TelemetryIngestService {
   private droppedRetryCount = 0;
   private lastHandlerErrorLoggedAt = 0;
   private lastSchemaErrorLoggedAt = 0;
+  private lastTransitionLogAt = new Map<string, number>();
+  private suppressedTransitionLogs = new Map<string, number>();
   private ingestHealthy = true;
 
   constructor(options: TelemetryIngestOptions) {
@@ -95,7 +105,8 @@ export class TelemetryIngestService {
     this.logger = options.logger;
     this.dbFlushIntervalMs = options.dbFlushIntervalMs ?? 5000;
     this.staleCheckIntervalMs = options.staleCheckIntervalMs ?? 2500;
-    this.staleTimeoutMs = options.staleTimeoutMs ?? 15000;
+    this.staleTimeoutMs = options.staleTimeoutMs ?? 20000;
+    this.transitionLogCooldownMs = options.transitionLogCooldownMs ?? 5000;
     this.now = options.now ?? Date.now;
 
     this.deviceCache = new DeviceExistenceCache(this.supabase);
@@ -334,7 +345,7 @@ export class TelemetryIngestService {
     });
 
     if (wasOffline) {
-      this.emitStatus(normalizedId, true);
+      this.emitStatus(normalizedId, true, 'telemetry');
     }
 
     // Refresh DB last_seen_at & online status at most every 30s or on offline->online transition
@@ -419,7 +430,7 @@ export class TelemetryIngestService {
     this.devicesSeenSet.add(normalizedId);
 
     const isOnline = text === 'online';
-    const now = new Date();
+    const now = new Date(this.now());
     const nowMs = now.getTime();
 
     const existingState = this.deviceStates.get(normalizedId);
@@ -429,12 +440,16 @@ export class TelemetryIngestService {
       online: isOnline,
       relayState: existingState?.relayState,
       lastSeenAt: now,
-      lastTelemetryAt: isOnline ? now : existingState?.lastTelemetryAt || now,
+      lastTelemetryAt: existingState?.lastTelemetryAt ?? null,
       lastDbTouchAt: existingState?.lastDbTouchAt || 0,
     });
 
     if (stateChanged) {
-      this.emitStatus(normalizedId, isOnline);
+      this.emitStatus(
+        normalizedId,
+        isOnline,
+        isOnline ? 'status_online' : 'last_will_or_status_offline'
+      );
     }
 
     const lastTouch = existingState?.lastDbTouchAt || 0;
@@ -486,12 +501,12 @@ export class TelemetryIngestService {
 
     if (!existingState) {
       // Create state entry when none exists (online=false until telemetry or status says otherwise)
-      const now = new Date();
+      const now = new Date(this.now());
       existingState = {
         online: false,
         relayState,
         lastSeenAt: now,
-        lastTelemetryAt: now,
+        lastTelemetryAt: null,
         lastDbTouchAt: 0,
       };
       this.deviceStates.set(normalizedId, existingState);
@@ -534,11 +549,11 @@ export class TelemetryIngestService {
 
     for (const [deviceId, state] of this.deviceStates.entries()) {
       if (state.online) {
-        const elapsed = nowMs - state.lastTelemetryAt.getTime();
+        const elapsed = nowMs - state.lastSeenAt.getTime();
         if (elapsed > this.staleTimeoutMs) {
           // Transition in-memory to offline
           state.online = false;
-          this.emitStatus(deviceId, false);
+          this.emitStatus(deviceId, false, 'stale_timeout');
 
           // Write to DB ONLY on the transition
           const p = Promise.resolve(
@@ -821,7 +836,33 @@ export class TelemetryIngestService {
     }
   }
 
-  private emitStatus(deviceId: string, online: boolean): void {
+  private emitStatus(
+    deviceId: string,
+    online: boolean,
+    reason: ConnectivityTransitionReason
+  ): void {
+    const nowMs = this.now();
+    const lastLoggedAt = this.lastTransitionLogAt.get(deviceId);
+    if (lastLoggedAt === undefined || nowMs - lastLoggedAt >= this.transitionLogCooldownMs) {
+      const suppressedCount = this.suppressedTransitionLogs.get(deviceId) ?? 0;
+      this.lastTransitionLogAt.set(deviceId, nowMs);
+      this.suppressedTransitionLogs.set(deviceId, 0);
+      this.logger?.info(
+        {
+          deviceId,
+          online,
+          reason,
+          ...(suppressedCount > 0 ? { suppressedCount } : {}),
+        },
+        `Device transitioned ${online ? 'online' : 'offline'} (${reason})`
+      );
+    } else {
+      this.suppressedTransitionLogs.set(
+        deviceId,
+        (this.suppressedTransitionLogs.get(deviceId) ?? 0) + 1
+      );
+    }
+
     // Feed alert engine in ingest path for connectivity changes (catch, count, continue)
     try {
       this.alertEngine?.processStatus(deviceId, online);

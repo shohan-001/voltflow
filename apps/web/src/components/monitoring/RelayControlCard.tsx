@@ -88,9 +88,9 @@ export function RelayControlCard({ className = '' }: RelayControlCardProps) {
   if (!isApproved) {
     disabledReason = 'Approved membership required to actuate switch';
   } else if (isOffline) {
-    disabledReason = 'The meter is currently offline';
+    disabledReason = 'Meter offline: no heartbeat or readings are reaching the gateway';
   } else if (hasNoData) {
-    disabledReason = 'Awaiting live telemetry stream';
+    disabledReason = 'Meter online, no readings: waiting for electrical measurements';
   } else if (isPending) {
     disabledReason = 'A switch command is currently in flight';
   }

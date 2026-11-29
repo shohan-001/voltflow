@@ -42,6 +42,7 @@ Configure environment variables in Northflank. For sensitive credentials, create
 | `MQTT_PASSWORD` | **Yes** | *(Secret broker user password)* | Dedicated broker password for API backend |
 | `MQTT_CA_BASE64` | **Yes** | *(Base64 string of broker CA PEM)* | Base64-encoded broker CA certificate (overrides `MQTT_CA_PATH`) |
 | `DB_FLUSH_INTERVAL_MS` | No | `5000` | Telemetry downsampling buffer flush cadence to Postgres (ms) |
+| `STALE_TIMEOUT_MS` | No | `20000` | Silence duration (no heartbeat/status/telemetry) before marking a meter offline (ms) |
 | `ROLLUP_ENABLED` | No | `true` | Enables automated 1-minute historical rollups in database |
 | `ROLLUP_INTERVAL_MS` | No | `60000` | Rollup RPC trigger cadence (ms) |
 | `WS_MAX_UNAUTH` | No | `200` | Global concurrent unauthenticated WebSocket socket limit |
@@ -99,8 +100,16 @@ Northflank places an ingress reverse proxy in front of every container.
   - Path: `/healthz`
   - Method: `GET`
   - Port: `4000`
-  - Returns `200 OK` `{ "status": "ok", "mqtt": { "connected": true, "devicesSeen": N } }`.
+  - Returns `200 OK` `{ "status": "ok", "service": "voltflow-cloud-api", "timestamp": "...", "ingestHealthy": true, "mqtt": { "connected": true, "devicesSeen": N }, "build": { "commit": "<sha>", "builtAt": "<iso8601>" } }`.
   - `/healthz` is exempted from global rate limiting.
+
+### 5.1 Build Identity (`GIT_COMMIT` & `BUILD_TIME`)
+
+The root `Dockerfile` accepts two build arguments in the runtime stage so `/healthz` exposes the exact deployed build:
+- `GIT_COMMIT` (defaults to `unknown` if omitted)
+- `BUILD_TIME` (defaults to `unknown` if omitted)
+
+In Northflank (**Service Settings -> Build -> Build Arguments**), pass your CI/Git commit SHA and ISO-8601 build timestamp (or set `GIT_COMMIT` / `BUILD_TIME` runtime env vars if Northflank exposes the revision SHA only at runtime). If neither build args nor runtime env vars are supplied, `/healthz` reports `"unknown"` instead of guessing.
 - **Graceful Shutdown**:
   - When Northflank sends `SIGTERM`, the container:
     1. Stops accepting incoming HTTP/WebSocket connections.

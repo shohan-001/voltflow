@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   JoinDeviceRequestSchema,
   ListAlertsQuerySchema,
+  mapWireToMeterTelemetry,
   RelayControlRequestSchema,
   UpdateDeviceRequestSchema,
 } from '@smartmeter/shared';
@@ -275,18 +276,20 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
       const responseDevices = memberships.map((m) => {
         if (m.status === 'approved') {
           const d = deviceMap.get(m.device_id);
+          const runtime = telemetryIngest?.getDeviceState(m.device_id.toLowerCase());
           return {
             deviceId: m.device_id,
             customName: d?.name || '',
             locationTag: d?.location_tag || undefined,
-            isOnline: Boolean(d?.online),
-            relayState: d?.relay_state || 'ON',
+            isOnline: runtime ? runtime.online : Boolean(d?.online),
+            relayState: runtime?.relayState || d?.relay_state || 'ON',
             tariffPerKwhLkr: d?.tariff_per_kwh_lkr ? Number(d.tariff_per_kwh_lkr) : 42.0,
             maxMembers: d?.max_members,
             memberRole: m.role,
             memberStatus: 'approved' as const,
             claimedAt: d?.claimed_at,
-            lastSeenAt: d?.last_seen_at,
+            lastSeenAt: runtime?.lastSeenAt ? runtime.lastSeenAt.toISOString() : d?.last_seen_at,
+            lastTelemetryAt: runtime?.lastTelemetryAt ? runtime.lastTelemetryAt.toISOString() : null,
           };
         } else {
           // Pending or rejected return ONLY {deviceId, memberRole, memberStatus}
@@ -386,18 +389,20 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
         return reply.status(500).send(formatError('QUERY_FAILED', 'Failed to reload device after update'));
       }
 
+      const runtime = telemetryIngest?.getDeviceState(deviceId);
       return reply.status(200).send({
         deviceId: updatedDevice.id,
         customName: updatedDevice.name,
         locationTag: updatedDevice.location_tag || undefined,
-        isOnline: Boolean(updatedDevice.online),
-        relayState: updatedDevice.relay_state || 'ON',
+        isOnline: runtime ? runtime.online : Boolean(updatedDevice.online),
+        relayState: runtime?.relayState || updatedDevice.relay_state || 'ON',
         tariffPerKwhLkr: updatedDevice.tariff_per_kwh_lkr ? Number(updatedDevice.tariff_per_kwh_lkr) : 42.0,
         maxMembers: updatedDevice.max_members,
         memberRole: 'owner' as const,
         memberStatus: 'approved' as const,
         claimedAt: updatedDevice.claimed_at,
-        lastSeenAt: updatedDevice.last_seen_at,
+        lastSeenAt: runtime?.lastSeenAt ? runtime.lastSeenAt.toISOString() : updatedDevice.last_seen_at,
+        lastTelemetryAt: runtime?.lastTelemetryAt ? runtime.lastTelemetryAt.toISOString() : null,
       });
     }
   );
@@ -918,6 +923,85 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
           resolvedAt: row.resolved_at,
         })),
       });
+    }
+  );
+
+  /**
+   * GET /api/v1/devices/:id/readings/latest
+   * Returns the latest telemetry reading for an approved member.
+   * Non-members and unknown devices receive identical 403 FORBIDDEN (no existence leak).
+   */
+  app.get(
+    '/api/v1/devices/:id/readings/latest',
+    {
+      preHandler: [authenticate],
+      config: {
+        rateLimit: {
+          max: 60,
+          timeWindow: '1 minute',
+        },
+      },
+    },
+    async (request, reply) => {
+      const parseParams = DeviceIdParamSchema.safeParse(request.params);
+      if (!parseParams.success) {
+        return reply.status(400).send(formatError('INVALID_PARAMETER', 'Invalid device ID parameter'));
+      }
+
+      const deviceId = parseParams.data.id.toLowerCase();
+      const userId = request.user!.userId;
+
+      const isApproved = await verifyApprovedMember(deviceId, userId);
+      if (!isApproved) {
+        return reply.status(403).send(
+          formatError('FORBIDDEN', 'Approved device membership required')
+        );
+      }
+
+      const inMemory = telemetryIngest?.getLatest(deviceId);
+      if (inMemory) {
+        return reply.status(200).send(inMemory);
+      }
+
+      const { data: row, error } = await supabase
+        .from('readings_raw')
+        .select('*')
+        .eq('device_id', deviceId)
+        .order('received_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        request.log.error({ err: error, deviceId }, 'Failed to fetch latest reading');
+        return reply.status(500).send(formatError('OPERATION_FAILED', 'Failed to retrieve latest reading'));
+      }
+
+      if (!row) {
+        return reply.status(404).send(
+          formatError('NO_READING', 'No telemetry reading recorded for this device yet')
+        );
+      }
+
+      const mapped = mapWireToMeterTelemetry(
+        {
+          device_id: row.device_id,
+          ts: row.device_ts ? Math.floor(new Date(row.device_ts).getTime() / 1000) : Math.floor(new Date(row.received_at).getTime() / 1000),
+          seq: Number(row.seq ?? 0),
+          voltage: Number(row.voltage),
+          current: Number(row.current),
+          frequency: Number(row.frequency),
+          active_power: Number(row.active_power),
+          apparent_power: Number(row.apparent_power),
+          reactive_power: Number(row.reactive_power),
+          power_factor: Number(row.power_factor),
+          active_energy: Number(row.active_energy),
+          reactive_energy: Number(row.reactive_energy),
+          relay: row.relay === 'OFF' ? 'OFF' : 'ON',
+        },
+        row.received_at
+      );
+
+      return reply.status(200).send(mapped);
     }
   );
 

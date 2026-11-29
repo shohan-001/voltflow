@@ -150,6 +150,7 @@ export class AlertEngine {
   private readonly maxTrackedDevices: number;
 
   private deviceStates = new Map<string, DeviceAlertState>();
+  private offlineRecoveryTimers = new Map<string, NodeJS.Timeout>();
   private errorCount = 0;
   private sweepTimer: NodeJS.Timeout | null = null;
 
@@ -160,9 +161,10 @@ export class AlertEngine {
     this.now = options.now ?? Date.now;
     this.maxTrackedDevices = options.maxTrackedDevices ?? 10000;
 
-    // Periodic sweep for bounded memory (purges stale idle device states)
+    // Periodic sweep for bounded memory + 1-minute backup reconciler for orphaned device_offline alerts
     this.sweepTimer = setInterval(() => {
       this.purgeStaleDeviceStates();
+      this.reconcileOfflineAlerts().catch(() => {});
     }, 60000);
     if (this.sweepTimer.unref) {
       this.sweepTimer.unref();
@@ -208,10 +210,112 @@ export class AlertEngine {
         }
         this.logger?.info({ count: openRows.length }, 'AlertEngine loaded open alerts from DB on startup');
       }
+
+      // Backup reconciler on API startup: close any orphaned device_offline alerts whose device is already newer
+      await this.reconcileOfflineAlerts();
     } catch (err) {
       this.errorCount++;
       this.logger?.error({ err }, 'Unexpected exception during AlertEngine.init()');
     }
+  }
+
+  /**
+   * Backup reconciler: closes any open device_offline alert whose device already has
+   * last_seen_at newer than the alert's started_at.
+   */
+  public async reconcileOfflineAlerts(): Promise<number> {
+    let closedCount = 0;
+    try {
+      const { data: openOffline, error } = await this.supabase
+        .from('alert_events')
+        .select('*')
+        .eq('kind', 'device_offline')
+        .is('ended_at', null);
+
+      if (error || !openOffline || !Array.isArray(openOffline) || openOffline.length === 0) {
+        return 0;
+      }
+
+      const deviceIds = Array.from(new Set(openOffline.map((r: any) => String(r.device_id).toLowerCase())));
+      const { data: devices, error: devErr } = await this.supabase
+        .from('devices')
+        .select('id, online, last_seen_at')
+        .in('id', deviceIds);
+
+      if (devErr || !devices || !Array.isArray(devices)) {
+        return 0;
+      }
+
+      const deviceMap = new Map<string, any>();
+      for (const d of devices) {
+        deviceMap.set(String(d.id).toLowerCase(), d);
+      }
+
+      const nowMs = this.now();
+      for (const row of openOffline) {
+        const deviceId = String(row.device_id).toLowerCase();
+        const dev = deviceMap.get(deviceId);
+        if (!dev?.last_seen_at) continue;
+
+        const startedMs = new Date(row.started_at).getTime();
+        const lastSeenMs = new Date(dev.last_seen_at).getTime();
+        if (!Number.isFinite(startedMs) || !Number.isFinite(lastSeenMs)) continue;
+        if (lastSeenMs <= startedMs) continue;
+
+        const endedAtMs = Math.max(lastSeenMs, startedMs);
+        const endedAtIso = new Date(endedAtMs).toISOString();
+
+        const { error: updErr } = await this.supabase
+          .from('alert_events')
+          .update({ ended_at: endedAtIso })
+          .eq('id', row.id);
+
+        if (updErr) {
+          this.logger?.error({ err: updErr, eventId: row.id, deviceId }, 'Reconciler failed to close orphaned device_offline alert');
+          continue;
+        }
+
+        closedCount++;
+        this.cancelOfflineRecoveryTimer(deviceId);
+
+        const devState = this.getOrCreateDeviceState(deviceId);
+        const kState = devState.kinds.get('device_offline');
+        if (kState) {
+          kState.status = 'COOLDOWN';
+          kState.cooldownUntil = nowMs + 60000;
+          kState.clearStartedAt = undefined;
+          kState.eventId = row.id;
+        }
+
+        const alertItem: AlertEventItem = {
+          id: row.id,
+          deviceId,
+          kind: 'device_offline',
+          severity: (row.severity as AlertEventSeverity) || 'critical',
+          startedAt: row.started_at,
+          endedAt: endedAtIso,
+          peakValue: Number(row.peak_value ?? 0),
+          threshold: Number(row.threshold ?? 0),
+          message: row.message ?? '',
+          acknowledgedBy: row.acknowledged_by ?? null,
+          acknowledgedAt: row.acknowledged_at ?? null,
+        };
+
+        try {
+          this.onAlert?.(deviceId, alertItem);
+        } catch {
+          // Non-fatal WS broadcast failure
+        }
+      }
+
+      if (closedCount > 0) {
+        this.logger?.info({ closedCount }, 'AlertEngine reconciler closed orphaned device_offline alerts');
+      }
+    } catch (err) {
+      this.errorCount++;
+      this.logger?.error({ err }, 'Unexpected exception during AlertEngine.reconcileOfflineAlerts()');
+    }
+    return closedCount;
   }
 
   /**
@@ -224,6 +328,26 @@ export class AlertEngine {
       const now = this.now();
       const devState = this.getOrCreateDeviceState(deviceId);
       devState.lastActivityAt = now;
+
+      // Incoming telemetry proves the meter is online: advance any open device_offline recovery too
+      const offlineState = devState.kinds.get('device_offline');
+      if (offlineState && offlineState.status === 'OPEN') {
+        await this.updateKindState(
+          deviceId,
+          'device_offline',
+          offlineState,
+          false,
+          0,
+          0,
+          'critical',
+          0,
+          5000,
+          60000,
+          () => false,
+          () => 'Smart meter disconnected from broker (presence lost or stale)',
+          now
+        );
+      }
 
       // Evaluate each electrical rule
       for (const rule of ALERT_RULES) {
@@ -361,6 +485,9 @@ export class AlertEngine {
       if (conditionMet) {
         // Condition still holds: reset hysteresis clear timer
         kState.clearStartedAt = undefined;
+        if (kind === 'device_offline') {
+          this.cancelOfflineRecoveryTimer(deviceId);
+        }
 
         // Update peak value while open
         if (kState.peakValue !== undefined && isMoreExtreme(currentVal, kState.peakValue)) {
@@ -378,10 +505,16 @@ export class AlertEngine {
         // Condition is clear: check 5s hysteresis
         if (kState.clearStartedAt === undefined) {
           kState.clearStartedAt = now;
+          if (kind === 'device_offline') {
+            this.scheduleOfflineRecoveryTimer(deviceId, kState, hysteresisMs, cooldownMs);
+          }
         } else {
           const clearElapsed = now - kState.clearStartedAt;
           if (clearElapsed >= hysteresisMs) {
             // Cleared for 5s -> Close alert!
+            if (kind === 'device_offline') {
+              this.cancelOfflineRecoveryTimer(deviceId);
+            }
             await this.closeAlert(deviceId, kind, kState, cooldownMs, now);
           }
         }
@@ -584,6 +717,46 @@ export class AlertEngine {
     }
   }
 
+  private scheduleOfflineRecoveryTimer(
+    deviceId: string,
+    kState: AlertKindRuntimeState,
+    hysteresisMs: number,
+    cooldownMs: number,
+    delayMs = hysteresisMs
+  ): void {
+    this.cancelOfflineRecoveryTimer(deviceId);
+    const timer = setTimeout(() => {
+      this.offlineRecoveryTimers.delete(deviceId);
+      if (kState.status !== 'OPEN' || kState.clearStartedAt === undefined) {
+        return;
+      }
+      const nowMs = this.now();
+      const elapsed = nowMs - kState.clearStartedAt;
+      if (elapsed >= hysteresisMs) {
+        this.closeAlert(deviceId, 'device_offline', kState, cooldownMs, nowMs).catch((err) => {
+          this.errorCount++;
+          this.logger?.error({ err, deviceId }, 'Failed to close device_offline in recovery timer');
+        });
+      } else {
+        const remaining = Math.max(50, hysteresisMs - elapsed);
+        this.scheduleOfflineRecoveryTimer(deviceId, kState, hysteresisMs, cooldownMs, remaining);
+      }
+    }, delayMs);
+
+    if (timer.unref) {
+      timer.unref();
+    }
+    this.offlineRecoveryTimers.set(deviceId, timer);
+  }
+
+  private cancelOfflineRecoveryTimer(deviceId: string): void {
+    const existing = this.offlineRecoveryTimers.get(deviceId);
+    if (existing) {
+      clearTimeout(existing);
+      this.offlineRecoveryTimers.delete(deviceId);
+    }
+  }
+
   public getDeviceState(deviceId: string): DeviceAlertState | undefined {
     return this.deviceStates.get(deviceId.toLowerCase());
   }
@@ -593,5 +766,9 @@ export class AlertEngine {
       clearInterval(this.sweepTimer);
       this.sweepTimer = null;
     }
+    for (const timer of this.offlineRecoveryTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.offlineRecoveryTimers.clear();
   }
 }
