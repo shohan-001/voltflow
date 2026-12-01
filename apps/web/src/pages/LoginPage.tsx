@@ -88,7 +88,7 @@ export function LoginPage() {
       {sessionNotice && <Banner tone="warning" role="status">{sessionNotice}</Banner>}
       {errorMsg && <Banner tone="danger" role="alert">{errorMsg}</Banner>}
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <Field label="Email address">
           {props => (
             <div className="relative flex items-center">
@@ -138,10 +138,10 @@ export function LoginPage() {
           )}
         </Field>
 
-        <div className="flex items-center justify-end -mt-2">
+        <div className="flex items-center justify-end -mt-1">
           <Link
             to="/forgot-password"
-            className="text-xs text-muted-foreground hover:text-accent underline min-h-touch inline-flex items-center"
+            className="text-xs text-muted-foreground hover:text-accent underline py-1.5 inline-flex items-center"
           >
             Forgot password?
           </Link>
@@ -184,8 +184,8 @@ export function LoginPage() {
       </div>
       )}
 
-      <p className="border-t border-border pt-5 text-sm text-muted-foreground">Don't have an account?{' '}
-        <Link to="/register" className="inline-flex min-h-touch items-center text-accent-foreground underline">Create account</Link>
+      <p className="border-t border-border pt-4 text-sm text-muted-foreground">Don't have an account?{' '}
+        <Link to="/register" className="inline-flex items-center py-1 text-accent-foreground underline">Create account</Link>
       </p>
 
     </AuthFrame>

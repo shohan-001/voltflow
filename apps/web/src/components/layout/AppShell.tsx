@@ -24,7 +24,7 @@ export function AppShell() {
       <a href="#main-content" className="sr-only z-[70] rounded bg-surface text-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:min-h-touch focus:px-4 focus:py-3">Skip to content</a>
 
       <Dialog open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} title="VoltFlow navigation" closeOnBackdropClick
-        className="vf-navigation-drawer ml-2 mr-auto max-h-[calc(100dvh-1rem)] w-80 max-w-[calc(100%-1rem)] rounded-dialog open:flex open:flex-col [&>div:nth-child(2)]:min-h-0 [&>div:nth-child(2)]:flex-1 [&>div:nth-child(2)]:overflow-y-auto [&>div:nth-child(2)]:p-0">
+        className="vf-navigation-drawer m-0 mr-auto h-dvh max-h-dvh w-72 max-w-[85vw] rounded-none border-y-0 border-l-0 max-sm:my-0 max-sm:ml-0 max-sm:mr-auto max-sm:h-dvh max-sm:max-h-dvh max-sm:w-72 max-sm:max-w-[85vw] max-sm:rounded-none open:flex open:flex-col [&>div:nth-child(2)]:flex [&>div:nth-child(2)]:min-h-0 [&>div:nth-child(2)]:flex-1 [&>div:nth-child(2)]:overflow-y-auto [&>div:nth-child(2)]:p-0">
         {mobileNavOpen && <Sidebar onNavigate={() => setMobileNavOpen(false)} />}
       </Dialog>
 
