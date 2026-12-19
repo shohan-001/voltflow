@@ -49,29 +49,29 @@ export function GridEfficiencyRingsCard({
       label: 'CEB Grid Sync',
       sublabel: `${vRms.toFixed(1)}V · ${freq.toFixed(2)}Hz`,
       score: gridScore,
-      color: gridScore > 90 ? '#00E676' : gridScore > 75 ? '#FFB300' : '#FF1744',
-      glowColor: gridScore > 90 ? 'rgba(0,230,118,0.5)' : 'rgba(255,23,68,0.5)',
+      color: gridScore > 90 ? 'rgb(var(--color-success))' : gridScore > 75 ? 'rgb(var(--color-warning))' : 'rgb(var(--color-danger))',
+      glowColor: 'transparent',
     },
     {
       label: 'PF Efficiency',
       sublabel: `cos θ = ${Math.abs(powerFactor).toFixed(3)}`,
       score: pfScore,
-      color: pfScore >= 95 ? '#00E676' : pfScore >= 85 ? '#00E5FF' : '#FFB300',
-      glowColor: pfScore >= 95 ? 'rgba(0,230,118,0.5)' : 'rgba(0,229,255,0.5)',
+      color: pfScore >= 95 ? 'rgb(var(--color-success))' : pfScore >= 85 ? 'rgb(var(--color-series-secondary))' : 'rgb(var(--color-warning))',
+      glowColor: 'transparent',
     },
     {
       label: 'Safety Headroom',
       sublabel: `${(4000 - pActive).toFixed(0)}W Margin`,
       score: capacityHeadroom,
-      color: capacityHeadroom > 25 ? '#00E5FF' : '#FF1744',
-      glowColor: 'rgba(0,229,255,0.5)',
+      color: capacityHeadroom > 25 ? 'rgb(var(--color-series-secondary))' : 'rgb(var(--color-danger))',
+      glowColor: 'transparent',
     },
     {
       label: 'Harmonic Quality',
       sublabel: 'THD < 3.2%',
       score: stabilityScore,
-      color: '#FF6600',
-      glowColor: 'rgba(255,102,0,0.5)',
+      color: 'rgb(var(--color-accent))',
+      glowColor: 'transparent',
     },
   ];
 
@@ -102,7 +102,7 @@ export function GridEfficiencyRingsCard({
                     cy="28"
                     r={radius}
                     fill="none"
-                    stroke="rgba(255,255,255,0.08)"
+                    stroke="rgb(var(--color-border))"
                     strokeWidth="4.5"
                   />
                   <circle
@@ -115,10 +115,7 @@ export function GridEfficiencyRingsCard({
                     strokeLinecap="round"
                     strokeDasharray={circumference}
                     strokeDashoffset={dashoffset}
-                    className="transition-all duration-1000 ease-out group-hover:brightness-125"
-                    style={{
-                      filter: `drop-shadow(0 0 6px ${item.glowColor})`,
-                    }}
+                    className="transition-all duration-1000 ease-out"
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center font-mono">

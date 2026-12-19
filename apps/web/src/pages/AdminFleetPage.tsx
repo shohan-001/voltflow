@@ -251,7 +251,7 @@ export function AdminFleetPage() {
                           <span
                             className={`h-2.5 w-2.5 rounded-full ${
                               isOnline
-                                ? 'bg-emerald-neon shadow-[0_0_8px_rgba(0,230,118,0.6)]'
+                                ? 'bg-success'
                                 : 'bg-muted-foreground/40'
                             }`}
                           />

@@ -54,7 +54,7 @@ export function EditDeviceModal({ device, onClose, onSuccess }: EditDeviceModalP
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/40 dark:bg-scrim/70 overflow-y-auto">
       <div className="bg-surface border border-border rounded-dialog w-full max-w-lg overflow-hidden shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface-elevated/50">
@@ -110,7 +110,7 @@ export function EditDeviceModal({ device, onClose, onSuccess }: EditDeviceModalP
               type="text"
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-border text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border-control text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
               required
             />
           </div>
@@ -125,7 +125,7 @@ export function EditDeviceModal({ device, onClose, onSuccess }: EditDeviceModalP
               value={locationTag}
               onChange={(e) => setLocationTag(e.target.value)}
               placeholder="e.g. Lab Bench 1"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-border text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border-control text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
             />
           </div>
 
@@ -141,7 +141,7 @@ export function EditDeviceModal({ device, onClose, onSuccess }: EditDeviceModalP
                 min="0"
                 value={tariffPerKwhLkr}
                 onChange={(e) => setTariffPerKwhLkr(parseFloat(e.target.value) || 0)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-border text-xs font-mono text-foreground focus:outline-none focus:border-primary transition-colors tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border-control text-xs font-mono text-foreground focus:outline-none focus:border-primary transition-colors tabular-nums"
               />
             </div>
 
@@ -156,7 +156,7 @@ export function EditDeviceModal({ device, onClose, onSuccess }: EditDeviceModalP
                 max="100"
                 value={maxMembers}
                 onChange={(e) => setMaxMembers(parseInt(e.target.value, 10) || 1)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-border text-xs font-mono text-foreground focus:outline-none focus:border-primary transition-colors tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border-control text-xs font-mono text-foreground focus:outline-none focus:border-primary transition-colors tabular-nums"
               />
               <span className="text-[10px] text-muted-foreground block">
                 Cannot be lower than {device.memberCount} approved member{device.memberCount === 1 ? '' : 's'}.

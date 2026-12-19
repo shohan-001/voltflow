@@ -230,8 +230,8 @@ export function NotificationSettingsPage() {
                     >
                       <span
                         className={cn(
-                          'pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform',
-                          checked ? 'translate-x-6' : 'translate-x-1',
+                          'pointer-events-none inline-block h-4 w-4 rounded-full transition-transform',
+                          checked ? 'translate-x-6 bg-primary-foreground' : 'translate-x-1 bg-muted-foreground',
                           isRowSaving && 'opacity-75'
                         )}
                       />

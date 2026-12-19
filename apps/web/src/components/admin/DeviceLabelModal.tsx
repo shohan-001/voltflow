@@ -52,7 +52,7 @@ export function DeviceLabelModal({
       {/* Top Header Row */}
       <div className="flex items-center justify-between border-b border-slate-300 pb-1">
         <div className="flex items-center gap-1">
-          <div className="h-3.5 w-3.5 rounded bg-primary flex items-center justify-center text-primary-foreground">
+          <div className="h-3.5 w-3.5 rounded bg-[#B84419] flex items-center justify-center text-white">
             <Zap className="h-2.5 w-2.5 fill-white" />
           </div>
           <span className="font-extrabold text-[10px] tracking-tight uppercase text-slate-900 font-sans leading-none">
@@ -79,7 +79,7 @@ export function DeviceLabelModal({
             <div className="text-[7px] uppercase font-bold tracking-wider text-slate-500 font-sans leading-none">
               Claim Code
             </div>
-            <div className="text-[10px] font-mono font-black tracking-wider text-primary leading-tight">
+            <div className="text-[10px] font-mono font-black tracking-wider text-[#B84419] leading-tight">
               {formattedCode}
             </div>
           </div>
@@ -106,7 +106,7 @@ export function DeviceLabelModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/40 dark:bg-scrim/70 overflow-y-auto">
       {/* Print stylesheet injected directly */}
       <style>{`
         @media print {
@@ -226,7 +226,7 @@ export function DeviceLabelModal({
             id="voltflow-printable-label-area"
             className={
               layoutMode === 'single'
-                ? 'flex items-center justify-center p-6 bg-slate-800/40 rounded-xl border border-slate-700/60'
+                ? 'flex items-center justify-center p-6 bg-background rounded-xl border border-border'
                 : 'grid grid-cols-3 gap-3 p-4 bg-white text-slate-900 rounded-xl shadow-lg border border-slate-300 max-w-2xl'
             }
           >
@@ -243,7 +243,7 @@ export function DeviceLabelModal({
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-emerald-neon" />
             <span>QR opens <code className="text-foreground font-mono">/register?device={deviceId}</code></span>
-            <span className="text-amber-warning font-semibold">(Claim code is never in QR)</span>
+            <span className="text-warning font-semibold">(Claim code is never in QR)</span>
           </div>
           <Button variant="ghost" size="sm" onClick={onClose} className="text-xs">
             Done

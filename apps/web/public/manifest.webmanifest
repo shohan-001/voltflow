@@ -4,8 +4,8 @@
   "description": "Know what every outlet uses — smart energy meter monitoring and remote switching.",
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#191C1E",
-  "background_color": "#191C1E",
+  "theme_color": "#F4F5F5",
+  "background_color": "#F4F5F5",
   "icons": [
     {
       "src": "/icon-192.png",

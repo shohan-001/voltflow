@@ -473,7 +473,7 @@ export function EnergyPage() {
 
       {/* Edit Tariff & Device Settings Modal */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 ">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/40 dark:bg-scrim/70">
           <div className="vf-panel relative w-full max-w-md space-y-4 rounded-dialog border border-border bg-surface p-6">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="text-base font-bold text-foreground flex items-center gap-2">

@@ -61,7 +61,7 @@ export function CreateDeviceModal({ onClose, onSuccess }: CreateDeviceModalProps
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/40 dark:bg-scrim/70 overflow-y-auto">
       <div className="bg-surface border border-border rounded-dialog w-full max-w-lg overflow-hidden shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface-elevated/50">
@@ -114,7 +114,7 @@ export function CreateDeviceModal({ onClose, onSuccess }: CreateDeviceModalProps
               value={rawDeviceId}
               onChange={(e) => setRawDeviceId(e.target.value)}
               placeholder="e.g. e8:3d:c1:94:1a:a4 or e83dc1941aa4"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-border text-xs font-mono text-foreground focus:outline-none focus:border-primary transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border-control text-xs font-mono text-foreground focus:outline-none focus:border-primary transition-colors"
               autoFocus
               required
             />
@@ -133,7 +133,7 @@ export function CreateDeviceModal({ onClose, onSuccess }: CreateDeviceModalProps
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
               placeholder="e.g. EE Department Bench Meter #1"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-border text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border-control text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
               required
             />
           </div>
@@ -148,7 +148,7 @@ export function CreateDeviceModal({ onClose, onSuccess }: CreateDeviceModalProps
               value={locationTag}
               onChange={(e) => setLocationTag(e.target.value)}
               placeholder="e.g. Power Electronics Lab - Bench 4"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-border text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border-control text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
             />
           </div>
 
@@ -164,7 +164,7 @@ export function CreateDeviceModal({ onClose, onSuccess }: CreateDeviceModalProps
                 min="0"
                 value={tariffPerKwhLkr}
                 onChange={(e) => setTariffPerKwhLkr(parseFloat(e.target.value) || 0)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-border text-xs font-mono text-foreground focus:outline-none focus:border-primary transition-colors tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border-control text-xs font-mono text-foreground focus:outline-none focus:border-primary transition-colors tabular-nums"
               />
             </div>
 
@@ -179,7 +179,7 @@ export function CreateDeviceModal({ onClose, onSuccess }: CreateDeviceModalProps
                 max="100"
                 value={maxMembers}
                 onChange={(e) => setMaxMembers(parseInt(e.target.value, 10) || 5)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-border text-xs font-mono text-foreground focus:outline-none focus:border-primary transition-colors tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border-control text-xs font-mono text-foreground focus:outline-none focus:border-primary transition-colors tabular-nums"
               />
             </div>
           </div>

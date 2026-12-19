@@ -38,7 +38,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         {navItems.map((item) => {
           const Icon = item.icon;
           return <NavLink key={item.to} to={item.to} onClick={onNavigate} title={item.badge ? `${item.label}: ${item.badge} pending requests` : item.label}
-            className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium transition-colors', 'px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
+            className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium transition-colors', 'px-3', isActive ? 'border-accent bg-surface-hover text-foreground' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1">{item.label}</span>
             {item.badge && <span aria-label={`${item.badge} pending requests`} className={cn('rounded border border-border-control px-1.5 text-xs leading-5 text-muted-foreground tabular-nums', !expanded && 'hidden lg:inline')}>{item.badge}</span>}
@@ -46,10 +46,10 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         })}
         {isAdmin && <div className="mt-4 border-t border-border pt-4">
           <p className="mb-2 px-3 text-xs font-medium text-muted-foreground">Administration</p>
-          <NavLink to="/admin" end onClick={onNavigate} title="Fleet and outlets" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', 'px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
+          <NavLink to="/admin" end onClick={onNavigate} title="Fleet and outlets" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', 'px-3', isActive ? 'border-accent bg-surface-hover text-foreground' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
             <Users aria-hidden="true" className="h-4 w-4 shrink-0" /><span>Fleet and users</span>
           </NavLink>
-          <NavLink to="/admin/announcements" onClick={onNavigate} title="Announcements" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', 'px-3', isActive ? 'border-accent bg-surface-hover text-foreground dark:bg-surface' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
+          <NavLink to="/admin/announcements" onClick={onNavigate} title="Announcements" className={({ isActive }) => cn('vf-nav-item flex min-h-touch items-center gap-3 rounded-control border-l-2 py-2 text-sm font-medium', 'px-3', isActive ? 'border-accent bg-surface-hover text-foreground' : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground')}>
             <Megaphone aria-hidden="true" className="h-4 w-4 shrink-0" /><span>Announcements</span>
           </NavLink>
         </div>}

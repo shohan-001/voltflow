@@ -214,7 +214,7 @@ export function AlertsPage() {
                         <tr
                           key={alert.id}
                           className={`hover:bg-surface-elevated/30 transition-colors ${
-                            isOpen ? (isCritical ? 'bg-crimson-alert/[0.04]' : 'bg-amber-500/[0.03]') : ''
+                            isOpen ? (isCritical ? 'bg-danger/[0.06]' : 'bg-warning/[0.06]') : ''
                           }`}
                         >
                           {/* Severity & Kind */}
