@@ -318,19 +318,13 @@ export function createAuthRetryProxy<T extends object>(
   return wrapObject(target);
 }
 
-export interface RelayCommandAuditItem {
-  id: string;
-  deviceId: string;
-  requestedBy: string;
-  target: 'ON' | 'OFF';
-  status: 'requested' | 'confirmed' | 'timeout' | 'failed';
-  createdAt: string;
-  resolvedAt?: string | null;
-}
+export type {
+  RelayCommandActor,
+  RelayCommandAuditItem,
+  RelayCommandAuditListResponse,
+} from '@smartmeter/shared';
 
-export interface RelayCommandAuditListResponse {
-  commands: RelayCommandAuditItem[];
-}
+import type { RelayCommandAuditListResponse } from '@smartmeter/shared';
 
 export interface RelayControlResult {
   deviceId: string;

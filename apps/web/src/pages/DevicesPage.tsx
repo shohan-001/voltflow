@@ -631,7 +631,7 @@ export function DevicesPage() {
       {/* RENAME MODAL */}
       {/* ===================================================================== */}
       {editingDevice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 ">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/40 dark:bg-scrim/70">
           <div className="vf-panel w-full max-w-md space-y-4 rounded-dialog border border-border bg-surface p-6">
             <h3 className="text-base font-bold text-foreground">Rename outlet</h3>
             <form onSubmit={handleRename} className="space-y-3 font-mono text-xs">
@@ -678,7 +678,7 @@ export function DevicesPage() {
       {/* DELETE CONFIRMATION MODAL */}
       {/* ===================================================================== */}
       {deletingDeviceId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 ">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/40 dark:bg-scrim/70">
           <div className="vf-panel w-full max-w-sm space-y-4 rounded-dialog border border-danger bg-surface p-6 text-center">
             <ShieldAlert className="mx-auto h-7 w-7 text-danger-foreground" />
             <h3 className="text-base font-bold text-foreground">Remove outlet?</h3>

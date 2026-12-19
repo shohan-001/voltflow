@@ -193,10 +193,10 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto p-3.5 rounded-xl border shadow-2xl backdrop-blur-md transition-all duration-200 animate-slide-up ${
+              className={`pointer-events-auto p-3.5 rounded-panel border border-l-[3px] bg-surface text-foreground backdrop-blur-md transition-all duration-200 animate-slide-up ${
                 isCritical
-                  ? 'bg-surface/95 border-crimson-alert/70 shadow-[0_4px_24px_-4px_rgba(255,23,68,0.35)] ring-1 ring-crimson-alert/30'
-                  : 'bg-surface/95 border-amber-warning/70 shadow-[0_4px_24px_-4px_rgba(255,179,0,0.35)] ring-1 ring-amber-warning/30'
+                  ? 'border-border border-l-danger'
+                  : 'border-border border-l-warning'
               }`}
             >
               <div className="flex items-start justify-between gap-2.5">
@@ -204,8 +204,8 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
                   <div
                     className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                       isCritical
-                        ? 'bg-crimson-alert/20 text-crimson-alert'
-                        : 'bg-amber-warning/20 text-amber-warning'
+                        ? 'bg-danger/15 text-danger'
+                        : 'bg-warning/15 text-warning'
                     }`}
                   >
                     {isCritical ? (
@@ -217,10 +217,10 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                        className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${
                           isCritical
-                            ? 'bg-crimson-alert/20 text-crimson-alert border border-crimson-alert/40'
-                            : 'bg-amber-warning/20 text-amber-warning border border-amber-warning/40'
+                            ? 'bg-danger/15 text-danger border-danger/40'
+                            : 'bg-warning/15 text-warning border-warning/40'
                         }`}
                       >
                         {alert.severity.toUpperCase()}

@@ -241,10 +241,16 @@ export interface HealthCheckResponse {
   };
 }
 
+export interface RelayCommandActor {
+  name: string;
+  isYou: boolean;
+  role: 'owner' | 'member';
+}
+
 export interface RelayCommandAuditItem {
   id: string;
   deviceId: string;
-  requestedBy?: string | null;
+  actor: RelayCommandActor;
   target: RelayState;
   status: 'requested' | 'confirmed' | 'timeout' | 'failed';
   createdAt: string;

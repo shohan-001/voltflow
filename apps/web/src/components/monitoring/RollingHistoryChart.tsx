@@ -3,8 +3,9 @@ import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { CardHeader, CardTitle } from '../ui/Card';
 import { GlowCard } from '../ui/GlowCard';
-import { Activity, Clock } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { WsReadingPayload } from '@smartmeter/shared';
+import { useTheme } from '../../context/ThemeContext';
 
 interface RollingHistoryChartProps {
   currentReading: WsReadingPayload | null;
@@ -17,6 +18,7 @@ export function RollingHistoryChart({
   currentReading,
   className,
 }: RollingHistoryChartProps) {
+  const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const plotRef = useRef<uPlot | null>(null);
 
@@ -81,6 +83,19 @@ export function RollingHistoryChart({
       [...currentRef.current],
     ];
 
+    const styles = getComputedStyle(container);
+    const axisInk = styles.getPropertyValue('--color-fg-muted').trim() || '86 93 98';
+    const gridInk = styles.getPropertyValue('--color-border').trim() || '217 221 224';
+    const powerInk = styles.getPropertyValue('--color-accent').trim() || '184 68 25';
+    const voltageInk = styles.getPropertyValue('--color-series-secondary').trim() || '11 110 140';
+    const currentInk = styles.getPropertyValue('--color-success').trim() || '35 98 69';
+
+    const axisColor = `rgb(${axisInk})`;
+    const gridColor = `rgb(${gridInk} / 0.72)`;
+    const powerColor = `rgb(${powerInk})`;
+    const voltageColor = `rgb(${voltageInk})`;
+    const currentColor = `rgb(${currentInk})`;
+
     const opts: uPlot.Options = {
       width,
       height,
@@ -97,9 +112,9 @@ export function RollingHistoryChart({
       axes: [
         {
           scale: 'x',
-          stroke: '#94A3B8',
-          grid: { stroke: '#1E293B', width: 1 },
-          values: (self, ticks) =>
+          stroke: axisColor,
+          grid: { stroke: gridColor, width: 1 },
+          values: (_self, ticks) =>
             ticks.map((t) => {
               const d = new Date(t * 1000);
               return `${d.getHours().toString().padStart(2, '0')}:${d
@@ -110,18 +125,18 @@ export function RollingHistoryChart({
         },
         {
           scale: 'power',
-          stroke: '#FF6600',
-          grid: { stroke: '#1E293B', width: 1 },
-          ticks: { stroke: '#FF6600', width: 1 },
-          values: (self, ticks) => ticks.map((v) => `${v.toFixed(0)}W`),
+          stroke: powerColor,
+          grid: { stroke: gridColor, width: 1 },
+          ticks: { stroke: powerColor, width: 1 },
+          values: (_self, ticks) => ticks.map((v) => `${v.toFixed(0)}W`),
         },
         {
           scale: 'voltage',
           side: 1, // Right axis
-          stroke: '#00E5FF',
+          stroke: voltageColor,
           grid: { show: false },
-          ticks: { stroke: '#00E5FF', width: 1 },
-          values: (self, ticks) => ticks.map((v) => `${v.toFixed(0)}V`),
+          ticks: { stroke: voltageColor, width: 1 },
+          values: (_self, ticks) => ticks.map((v) => `${v.toFixed(0)}V`),
         },
       ],
       series: [
@@ -129,19 +144,19 @@ export function RollingHistoryChart({
         {
           label: 'Power (W)',
           scale: 'power',
-          stroke: '#FF6600',
+          stroke: powerColor,
           width: 2,
         },
         {
           label: 'Voltage (V)',
           scale: 'voltage',
-          stroke: '#00E5FF',
+          stroke: voltageColor,
           width: 1.5,
         },
         {
           label: 'Current (A)',
           scale: 'current',
-          stroke: '#00E676',
+          stroke: currentColor,
           width: 1.5,
         },
       ],
@@ -168,7 +183,7 @@ export function RollingHistoryChart({
       plotRef.current?.destroy();
       plotRef.current = null;
     };
-  }, []);
+  }, [theme]);
 
   return (
     <GlowCard accent="cyan" className={className}>
@@ -195,8 +210,8 @@ export function RollingHistoryChart({
             <span className="h-2 w-2 rounded-full bg-primary" />
             Active Power (W)
           </span>
-          <span className="flex items-center gap-1.5 text-cyan-electric font-semibold">
-            <span className="h-2 w-2 rounded-full bg-cyan-electric" />
+          <span className="flex items-center gap-1.5 text-foreground font-semibold">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: 'rgb(var(--color-series-secondary))' }} />
             RMS Voltage (V)
           </span>
           <span className="flex items-center gap-1.5 text-emerald-neon font-semibold">

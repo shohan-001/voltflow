@@ -355,7 +355,10 @@ describe('Relay Control and Audit Logging API', () => {
     expect(lastStatus).toBe(429);
   });
 
-  it('GET /api/v1/devices/:id/relay-commands returns the audit trail, newest first', async () => {
+  it('GET /api/v1/devices/:id/relay-commands returns the audit trail, newest first, with actor objects', async () => {
+    store.profiles.set(ownerId, { id: ownerId, full_name: 'Nimal Perera', is_admin: false });
+    store.profiles.set(approvedMemberId, { id: approvedMemberId, full_name: 'Sahan Silva', is_admin: false });
+
     // Seed audit rows directly in mock store
     const now = Date.now();
     store.relayCommands.set('cmd-1', {
@@ -390,8 +393,125 @@ describe('Relay Control and Audit Logging API', () => {
     // Newest first
     expect(body.commands[0].id).toBe('22222222-2222-2222-2222-222222222222');
     expect(body.commands[0].target).toBe('OFF');
+    expect(body.commands[0].actor).toEqual({
+      name: 'Sahan Silva',
+      isYou: true,
+      role: 'member',
+    });
     expect(body.commands[1].id).toBe('11111111-1111-1111-1111-111111111111');
     expect(body.commands[1].target).toBe('ON');
+    expect(body.commands[1].actor).toEqual({
+      name: 'Nimal Perera',
+      isYou: false,
+      role: 'owner',
+    });
+  });
+
+  it('GET /api/v1/devices/:id/relay-commands denies outsider, pending, and rejected callers with 403', async () => {
+    for (const callerId of [nonMemberId, pendingMemberId, rejectedMemberId]) {
+      const res = await app.inject({
+        method: 'GET',
+        url: `/api/v1/devices/${TEST_DEVICE_ONLINE}/relay-commands`,
+        headers: { authorization: `Bearer token_${callerId}` },
+      });
+      expect(res.statusCode).toBe(403);
+      expect(JSON.parse(res.body).error.code).toBe('FORBIDDEN');
+    }
+  });
+
+  it('GET /api/v1/devices/:id/relay-commands hides emails and user IDs, falls back to "Member", and batches profile lookups into ONE query', async () => {
+    const secondMemberId = '66666666-6666-6666-6666-666666666666';
+    const namelessMemberId = '77777777-7777-7777-7777-777777777777';
+
+    store.authUsers.set(`token_${secondMemberId}`, { id: secondMemberId, email: 'second@example.com' });
+    store.authUsers.set(`token_${namelessMemberId}`, { id: namelessMemberId, email: 'nameless@example.com' });
+    store.profiles.set(ownerId, { id: ownerId, full_name: 'Owner Name', is_admin: false });
+    store.profiles.set(approvedMemberId, { id: approvedMemberId, full_name: 'Plain Member', is_admin: false });
+    store.profiles.set(secondMemberId, { id: secondMemberId, full_name: 'Second Member', is_admin: false });
+    store.profiles.set(namelessMemberId, { id: namelessMemberId, full_name: '   ', is_admin: false });
+
+    store.deviceMembers.get(TEST_DEVICE_ONLINE)!.push(
+      { device_id: TEST_DEVICE_ONLINE, user_id: secondMemberId, role: 'member', status: 'approved' },
+      { device_id: TEST_DEVICE_ONLINE, user_id: namelessMemberId, role: 'member', status: 'approved' }
+    );
+
+    const now = Date.now();
+    const seeded = [
+      { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', actor: ownerId, offset: 50000 },
+      { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2', actor: secondMemberId, offset: 40000 },
+      { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3', actor: ownerId, offset: 30000 },
+      { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa4', actor: namelessMemberId, offset: 20000 },
+      { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa5', actor: approvedMemberId, offset: 10000 },
+    ];
+    for (const item of seeded) {
+      store.relayCommands.set(item.id, {
+        id: item.id,
+        device_id: TEST_DEVICE_ONLINE,
+        requested_by: item.actor,
+        target: 'ON',
+        status: 'confirmed',
+        created_at: new Date(now - item.offset).toISOString(),
+        resolved_at: new Date(now - item.offset + 200).toISOString(),
+      });
+    }
+
+    (mockSupabase.client.from as any).mockClear();
+    (mockSupabase.client.auth.admin.getUserById as any).mockClear();
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/v1/devices/${TEST_DEVICE_ONLINE}/relay-commands`,
+      headers: { authorization: `Bearer token_${approvedMemberId}` },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.commands).toHaveLength(5);
+
+    // Verify names, fallback, roles, and isYou
+    expect(body.commands[0].actor).toEqual({ name: 'Plain Member', isYou: true, role: 'member' });
+    expect(body.commands[1].actor).toEqual({ name: 'Member', isYou: false, role: 'member' });
+    expect(body.commands[2].actor).toEqual({ name: 'Owner Name', isYou: false, role: 'owner' });
+    expect(body.commands[3].actor).toEqual({ name: 'Second Member', isYou: false, role: 'member' });
+    expect(body.commands[4].actor).toEqual({ name: 'Owner Name', isYou: false, role: 'owner' });
+
+    // Never expose raw user IDs or email addresses to plain members
+    for (const cmd of body.commands) {
+      expect(cmd).not.toHaveProperty('requestedBy');
+      expect(cmd).not.toHaveProperty('userId');
+      expect(cmd).not.toHaveProperty('email');
+      expect(cmd.actor).not.toHaveProperty('userId');
+      expect(cmd.actor).not.toHaveProperty('email');
+    }
+    for (const secret of [
+      ownerId,
+      approvedMemberId,
+      secondMemberId,
+      namelessMemberId,
+      'owner@example.com',
+      'member@example.com',
+      'second@example.com',
+      'nameless@example.com',
+    ]) {
+      expect(res.body).not.toContain(secret);
+    }
+    expect(mockSupabase.client.auth.admin.getUserById).not.toHaveBeenCalled();
+
+    // Exactly ONE batched query against profiles for actor names across all 5 commands / 4 distinct actors
+    // (plus the single authenticate middleware lookup for the caller's profile -> 2 total, never N+1)
+    const fromMock = mockSupabase.client.from as any;
+    const profileBuilders = fromMock.mock.calls
+      .map((call: any[], idx: number) => ({ table: call[0], builder: fromMock.mock.results[idx]?.value }))
+      .filter((entry: any) => entry.table === 'profiles');
+    const batchedNameQueries = profileBuilders.filter(
+      (entry: any) => entry.builder?.in?.mock?.calls?.length > 0
+    );
+    expect(batchedNameQueries).toHaveLength(1);
+    const queriedIds = batchedNameQueries[0].builder.in.mock.calls[0][1];
+    expect(new Set(queriedIds)).toEqual(
+      new Set([ownerId, approvedMemberId, secondMemberId, namelessMemberId])
+    );
+    expect(profileBuilders).toHaveLength(2); // 1 auth middleware lookup + 1 batched actor-name lookup
   });
 
   it('two requests fired with Promise.all against delayed insert: exactly one proceeds and other gets 409', async () => {

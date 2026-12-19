@@ -67,6 +67,10 @@ presentation/
 # Local Agent Scratch
 .codex/
 
+# Local Audit Reports
+local-reports/
+
+
 
 
 

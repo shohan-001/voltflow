@@ -2,7 +2,7 @@ import React, { useId, useRef, useState } from 'react';
 import { DeviceSwitcher } from './DeviceSwitcher';
 import { useDevice } from '../../context/DeviceContext';
 import { useWebSocket } from '../../context/WebSocketContext';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme, type ThemePreference } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useAlerts } from '../../context/AlertContext';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -10,7 +10,7 @@ import { api } from '../../lib/api';
 import { IS_MOCK_MODE } from '../../lib/config';
 import { getAlertTitle } from '../../lib/alertUtils';
 import { Link, useLocation } from 'react-router-dom';
-import { Activity, Bell, ChevronDown, LogOut, Menu, Moon, Sun, User } from 'lucide-react';
+import { Activity, Bell, Check, ChevronDown, LogOut, Menu, Monitor, Moon, Sun, User } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Logo } from '../brand/Logo';
 import { Popover } from '../ui/Popover';
@@ -23,14 +23,16 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
   const titles: Record<string, string> = { '/': 'Dashboard', '/devices': 'Devices', '/history': 'History', '/energy': 'Energy', '/alerts': 'Alerts', '/reports': 'Reports', '/admin': 'Fleet', '/admin/announcements': 'Announcements', '/settings/notifications': 'Notifications' };
   const { activeDevice, activeDeviceId } = useDevice();
   const { reading, relayState, setScenario } = useWebSocket();
-  const { theme, toggleTheme } = useTheme();
+  const { preference, setTheme } = useTheme();
   const { user, logout, isAdmin } = useAuth();
   const { activeAlerts, unreadCount, markAlertsAsRead, refreshActiveAlerts } = useAlerts();
   const queryClient = useQueryClient();
   const [scenarioOpen, setScenarioOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const scenarioRef = useRef<HTMLButtonElement>(null);
+  const themeRef = useRef<HTMLButtonElement>(null);
   const profileRef = useRef<HTMLButtonElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -69,6 +71,14 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
     { value: 'VOLTAGE_SURGE', label: 'Voltage surge (269.8 V)' },
   ];
 
+  const themeOptions: Array<{ value: ThemePreference; label: string; icon: typeof Sun }> = [
+    { value: 'light', label: 'Light', icon: Sun },
+    { value: 'dark', label: 'Dark', icon: Moon },
+    { value: 'system', label: 'System', icon: Monitor },
+  ];
+  const activeThemeOption = themeOptions.find((option) => option.value === preference) ?? themeOptions[0];
+  const ActiveThemeIcon = activeThemeOption.icon;
+
   return (
     <header className="relative shrink-0">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-3 py-2 lg:flex lg:h-14 lg:gap-3 lg:px-6 lg:py-0">
@@ -80,8 +90,18 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
           {isMock && <Button ref={scenarioRef} type="button" variant="ghost" size="sm" aria-label="Test scenario" aria-expanded={scenarioOpen} aria-controls={`${id}-scenarios`} onClick={() => setScenarioOpen(!scenarioOpen)}>
             <Activity aria-hidden="true" className="h-4 w-4" /><span className="hidden xl:inline">Test scenario</span>
           </Button>}
-          <Button type="button" variant="ghost" size="icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} title={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
-            {theme === 'dark' ? <Sun aria-hidden="true" className="h-5 w-5" /> : <Moon aria-hidden="true" className="h-5 w-5" />}
+          <Button
+            ref={themeRef}
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setThemeOpen(!themeOpen)}
+            aria-label={`Theme: ${activeThemeOption.label}`}
+            aria-expanded={themeOpen}
+            aria-controls={`${id}-theme`}
+            title={`Theme: ${activeThemeOption.label}`}
+          >
+            <ActiveThemeIcon aria-hidden="true" className="h-5 w-5" />
           </Button>
           <Button ref={bellRef} type="button" variant="ghost" size="icon" onClick={() => { setBellOpen(!bellOpen); if (!bellOpen) markAlertsAsRead(); }} aria-label={displayedAlerts.length ? `Alerts, ${displayedAlerts.length} active` : 'Alerts'} aria-expanded={bellOpen} aria-controls={`${id}-alerts`} className="relative">
             <Bell aria-hidden="true" className="h-5 w-5" />
@@ -98,6 +118,35 @@ export function TopBar({ onToggleMobileNav }: TopBarProps) {
         <p className="px-3 py-2 text-xs font-medium text-muted-foreground">Simulate grid condition</p>
         {scenarios.map((scenario) => <button key={scenario.value} type="button" onClick={() => { setScenario(scenario.value); setScenarioOpen(false); scenarioRef.current?.focus(); }} className="min-h-touch w-full rounded-control px-3 py-2 text-left text-sm text-foreground hover:bg-surface-hover">{scenario.label}</button>)}
       </Popover>}
+
+      <Popover open={themeOpen} onClose={() => setThemeOpen(false)} triggerRef={themeRef} id={`${id}-theme`} label="Theme" width={200}>
+        <p className="px-3 py-2 text-xs font-medium text-muted-foreground">Appearance</p>
+        <div role="group" aria-label="Theme options" className="space-y-1">
+          {themeOptions.map((option) => {
+            const Icon = option.icon;
+            const selected = preference === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  setTheme(option.value);
+                  setThemeOpen(false);
+                  themeRef.current?.focus();
+                }}
+                className="flex min-h-touch w-full items-center justify-between gap-2 rounded-control px-3 py-2 text-left text-sm text-foreground hover:bg-surface-hover"
+              >
+                <span className="flex items-center gap-2">
+                  <Icon aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
+                  <span>{option.label}</span>
+                </span>
+                {selected && <Check aria-hidden="true" className="h-4 w-4 text-foreground" />}
+              </button>
+            );
+          })}
+        </div>
+      </Popover>
 
       <Popover open={bellOpen} onClose={() => setBellOpen(false)} triggerRef={bellRef} id={`${id}-alerts`} label="Notifications" width={384}>
         <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-3"><h2 className="text-sm font-semibold">Active grid alerts</h2><span className="text-xs text-muted-foreground tabular-nums">{displayedAlerts.length} active</span></div>

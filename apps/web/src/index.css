@@ -25,6 +25,7 @@
     --color-primary-fg: 255 255 255;
     --color-accent: 184 68 25;
     --color-accent-fg: 26 26 24;
+    --color-series-secondary: 11 110 140;
     --color-success: 35 98 69;
     --color-success-fg: 35 98 69;
     --color-warning: 120 83 21;
@@ -69,6 +70,7 @@
     --color-primary-fg: 11 14 20;
     --color-accent: 255 102 0;
     --color-accent-fg: 241 245 249;
+    --color-series-secondary: 56 189 248;
     --color-success: 156 199 171;
     --color-success-fg: 156 199 171;
     --color-warning: 227 197 138;
@@ -363,10 +365,6 @@
     backdrop-filter: none;
     box-shadow: none;
   }
-}
-@media (prefers-color-scheme: dark) {
-  html:not(.light):not(.dark) { color-scheme: dark; background-color: #0b0e14; }
-  html:not(.light):not(.dark) body { background: transparent; }
 }
 
 /* Follow utility rules so legacy focus:outline-none cannot hide keyboard focus. */

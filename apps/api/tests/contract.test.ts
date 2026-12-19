@@ -12,6 +12,8 @@ import {
   MemberActionResponseSchema,
   MinimalDeviceMembershipSchema,
   RegisterResponseSchema,
+  RelayCommandActorSchema,
+  RelayCommandAuditItemSchema,
   RelayCommandAuditListResponseSchema,
   RelayCommandResponseSchema,
   RotateClaimCodeResponseSchema,
@@ -602,11 +604,24 @@ describe('Strict Contract & Schema Validation Suite', () => {
       });
 
       expect(res.statusCode).toBe(200);
-      const parsed = RelayCommandAuditListResponseSchema.strict().parse(JSON.parse(res.body));
+      const rawBody = JSON.parse(res.body);
+      const parsed = RelayCommandAuditListResponseSchema.strict().parse(rawBody);
       expect(parsed.commands).toBeInstanceOf(Array);
       expect(parsed.commands.length).toBeGreaterThanOrEqual(1);
+      for (const cmd of rawBody.commands) {
+        RelayCommandAuditItemSchema.strict().parse(cmd);
+        RelayCommandActorSchema.strict().parse(cmd.actor);
+      }
       expect(parsed.commands[0].target).toBe('ON');
       expect(parsed.commands[0].status).toBe('confirmed');
+      expect(parsed.commands[0].actor).toEqual({
+        name: 'Owner User',
+        isYou: false,
+        role: 'owner',
+      });
+      expect(res.body).not.toContain('requestedBy');
+      expect(res.body).not.toContain(ownerId);
+      expect(res.body).not.toContain('owner@example.com');
     });
 
     it('429 response body adheres strictly to ErrorResponseSchema with NO top-level statusCode property', async () => {

@@ -2,9 +2,7 @@ import { StatusChip } from '../ui/StatusChip';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, RelayCommandAuditItem } from '../../lib/api';
-import { useAuth } from '../../context/AuthContext';
 import { Card } from '../ui/Card';
-
 import { Button } from '../ui/Button';
 
 interface RelayActivityPanelProps {
@@ -12,9 +10,7 @@ interface RelayActivityPanelProps {
 }
 
 export function RelayActivityPanel({ deviceId }: RelayActivityPanelProps) {
-  const { user } = useAuth();
-
-  // Fetch last 20 relay commands
+  // Fetch last 20 relay commands (includes resolved actor { name, isYou, role })
   const {
     data: commandsData,
     isLoading: loadingCommands,
@@ -26,25 +22,6 @@ export function RelayActivityPanel({ deviceId }: RelayActivityPanelProps) {
     enabled: Boolean(deviceId),
     refetchInterval: 10000,
   });
-
-  // Fetch members to resolve user IDs to full names
-  const { data: members } = useQuery({
-    queryKey: ['device-members', deviceId],
-    queryFn: () => api.devices.listMembers(deviceId),
-    enabled: Boolean(deviceId),
-  });
-
-  const memberMap = React.useMemo(() => {
-    const map = new Map<string, string>();
-    if (members && Array.isArray(members)) {
-      for (const m of members) {
-        if (m.userId) {
-          map.set(m.userId, m.fullName || m.email || 'Member');
-        }
-      }
-    }
-    return map;
-  }, [members]);
 
   const commands: RelayCommandAuditItem[] = commandsData?.commands || [];
 
@@ -64,8 +41,7 @@ export function RelayActivityPanel({ deviceId }: RelayActivityPanelProps) {
           <tr>{['Timestamp', 'Target', 'Status', 'Requested by'].map(label => <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">{label}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-border">{commands.map(cmd => {
-          const isUser = user?.id && cmd.requestedBy === user.id;
-          const authorName = isUser ? 'You' : memberMap.get(cmd.requestedBy) || 'Member';
+          const actorLabel = cmd.actor?.isYou ? 'You' : cmd.actor?.name || 'Member';
           return <tr key={cmd.id} className="hover:bg-surface-hover">
             <td className="whitespace-nowrap px-4 py-3 tabular-nums">{new Date(cmd.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
             <td className="px-4 py-3">{cmd.target === 'ON' ? 'On' : 'Off'}</td>
@@ -73,7 +49,9 @@ export function RelayActivityPanel({ deviceId }: RelayActivityPanelProps) {
               <StatusChip
                 tone={cmd.status === 'confirmed' ? 'success' : cmd.status === 'timeout' ? 'warning' : cmd.status === 'failed' ? 'danger' : 'neutral'}>{cmd.status.charAt(0).toUpperCase() + cmd.status.slice(1)}</StatusChip>
             </td>
-            <td className="whitespace-nowrap px-4 py-3">{authorName}</td>
+            <td className="px-4 py-3">
+              <span className="block max-w-[14rem] truncate" title={actorLabel}>{actorLabel}</span>
+            </td>
           </tr>;
         })}</tbody>
       </table>

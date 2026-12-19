@@ -34,12 +34,12 @@ export function RotateClaimCodeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/40 dark:bg-scrim/70 overflow-y-auto">
       <div className="bg-surface border border-border rounded-dialog w-full max-w-md overflow-hidden shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface-elevated/50">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-amber-warning/20 border border-amber-warning/40 flex items-center justify-center text-amber-warning">
+            <div className="h-9 w-9 rounded-xl bg-warning/15 border border-warning/40 flex items-center justify-center text-warning">
               <KeyRound className="h-5 w-5" />
             </div>
             <div>
@@ -68,7 +68,7 @@ export function RotateClaimCodeModal({
 
           <div className="p-4 rounded-xl bg-surface-elevated border border-border text-xs space-y-2">
             <div className="flex items-center gap-2 text-foreground font-semibold">
-              <ShieldAlert className="h-4 w-4 text-amber-warning" />
+              <ShieldAlert className="h-4 w-4 text-warning" />
               <span>Security Invalidation Notice</span>
             </div>
             <p className="text-muted-foreground leading-relaxed">
@@ -95,7 +95,7 @@ export function RotateClaimCodeModal({
               size="sm"
               onClick={handleRotate}
               disabled={isRotating}
-              className="gap-2 bg-amber-warning hover:bg-amber-warning/90 text-slate-950 font-bold"
+              className="gap-2 font-bold"
             >
               {isRotating ? (
                 <>

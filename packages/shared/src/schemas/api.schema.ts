@@ -270,10 +270,16 @@ export const RelayCommandResponseSchema = z.object({
   latencyMs: z.number().int().min(0),
 });
 
+export const RelayCommandActorSchema = z.object({
+  name: z.string().min(1),
+  isYou: z.boolean(),
+  role: z.enum(['owner', 'member']),
+});
+
 export const RelayCommandAuditItemSchema = z.object({
   id: z.string().uuid(),
   deviceId: z.string().regex(/^[0-9a-f]{12}$/i),
-  requestedBy: z.string().uuid().nullable().optional(),
+  actor: RelayCommandActorSchema,
   target: RelayStateSchema,
   status: z.enum(['requested', 'confirmed', 'timeout', 'failed']),
   createdAt: z.string(),

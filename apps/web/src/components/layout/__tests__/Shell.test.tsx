@@ -168,4 +168,28 @@ describe('Shell truth and interaction contracts', () => {
     expect(buildEl).toBeInTheDocument();
     expect(buildEl).toHaveAttribute('title', 'abcdef1234567890');
   });
+
+  it('persists Light, Dark and System choices from the TopBar theme menu', () => {
+    mount(<TopBar onToggleMobileNav={vi.fn()} />);
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    fireEvent.click(screen.getByRole('button', { name: 'Theme: Light' }));
+    expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'System' })).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
+    expect(localStorage.getItem('smart_meter_theme')).toBe('dark');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(document.documentElement).toHaveClass('dark');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Theme: Dark' }));
+    fireEvent.click(screen.getByRole('button', { name: 'System' }));
+    expect(localStorage.getItem('smart_meter_theme')).toBe('system');
+    expect(document.documentElement).toHaveAttribute('data-theme-preference', 'system');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Theme: System' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Light' }));
+    expect(localStorage.getItem('smart_meter_theme')).toBe('light');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+  });
 });
