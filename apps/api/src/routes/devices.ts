@@ -912,16 +912,62 @@ export async function deviceRoutes(app: FastifyInstance, opts: DeviceRouteOption
         return reply.status(500).send(formatError('OPERATION_FAILED', 'Failed to retrieve relay commands'));
       }
 
+      const rows = data || [];
+      const actorIds = Array.from(
+        new Set(
+          rows
+            .map((row: any) => row.requested_by)
+            .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0)
+        )
+      );
+
+      const profileNameMap = new Map<string, string>();
+      const roleMap = new Map<string, 'owner' | 'member'>();
+
+      if (actorIds.length > 0) {
+        const [{ data: profiles }, { data: memberships }] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('id, full_name')
+            .in('id', actorIds),
+          supabase
+            .from('device_members')
+            .select('user_id, role')
+            .eq('device_id', deviceId)
+            .in('user_id', actorIds),
+        ]);
+
+        for (const profile of profiles || []) {
+          const trimmed = typeof profile.full_name === 'string' ? profile.full_name.trim() : '';
+          if (trimmed) {
+            profileNameMap.set(profile.id, trimmed);
+          }
+        }
+
+        for (const membership of memberships || []) {
+          if (membership.role === 'owner') {
+            roleMap.set(membership.user_id, 'owner');
+          }
+        }
+      }
+
       return reply.status(200).send({
-        commands: (data || []).map((row: any) => ({
-          id: row.id,
-          deviceId: row.device_id,
-          requestedBy: row.requested_by,
-          target: row.target,
-          status: row.status,
-          createdAt: row.created_at,
-          resolvedAt: row.resolved_at,
-        })),
+        commands: rows.map((row: any) => {
+          const actorId = typeof row.requested_by === 'string' ? row.requested_by : null;
+          return {
+            id: row.id,
+            deviceId: row.device_id,
+            actor: {
+              name: (actorId && profileNameMap.get(actorId)) || 'Member',
+              isYou: Boolean(actorId && actorId === userId),
+              role: actorId && roleMap.get(actorId) === 'owner' ? 'owner' : 'member',
+            },
+            target: row.target,
+            status: row.status,
+            createdAt: row.created_at,
+            resolvedAt: row.resolved_at,
+          };
+        }),
       });
     }
   );

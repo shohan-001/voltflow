@@ -458,7 +458,9 @@ paths:
       - $ref: '#/components/parameters/DeviceIdParam'
     get:
       summary: Fetch audit log of remote relay actuation commands
-      description: Approved device members can inspect the historical audit trail of relay commands.
+      description: >
+        Approved device members can inspect the historical audit trail of relay commands.
+        Each entry includes an actor summary ({ name, isYou, role }) without exposing email addresses or raw user IDs.
       tags: [Devices]
       security:
         - BearerAuth: []
@@ -1431,9 +1433,26 @@ components:
           type: integer
           minimum: 0
 
+    RelayCommandActor:
+      type: object
+      required: [name, isYou, role]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Display name from profiles.full_name, falling back to "Member" when missing or blank.
+          example: Owner User
+        isYou:
+          type: boolean
+          description: True when the command was requested by the authenticated caller.
+        role:
+          type: string
+          enum: [owner, member]
+          description: Device membership role of the actor ("owner" or "member").
+
     RelayCommandAuditItem:
       type: object
-      required: [id, deviceId, target, status, createdAt]
+      required: [id, deviceId, actor, target, status, createdAt]
       properties:
         id:
           type: string
@@ -1441,10 +1460,8 @@ components:
         deviceId:
           type: string
           pattern: '^[0-9a-f]{12}$'
-        requestedBy:
-          type: string
-          format: uuid
-          nullable: true
+        actor:
+          $ref: '#/components/schemas/RelayCommandActor'
         target:
           type: string
           enum: [ON, OFF]
