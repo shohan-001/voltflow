@@ -1,49 +1,142 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { useDevice } from '../context/DeviceContext';
 import { useAlerts } from '../context/AlertContext';
-import { useWebSocketStream } from '../hooks/useWebSocketStream';
+import { useWebSocketStream, TrendDirection } from '../hooks/useWebSocketStream';
 import { getAlertTitle, formatAlertPeakValue, formatAlertDuration } from '../lib/alertUtils';
-import { MetricCard } from '../components/ui/MetricCard';
+import { IS_MOCK_MODE } from '../lib/config';
+import { supabase } from '../lib/supabase';
+import {
+  ENERGY_BAR_REFRESH_MS,
+  liveMetricsStore,
+} from '../lib/liveMetricsStore';
+import {
+  LiveMetricKey,
+  TIME_WINDOWS,
+  TimeWindowMinutes,
+} from '../lib/liveChartConfig';
+import { ChartVisualState } from '../lib/liveChartCanvas';
 import { OutletIcon } from '../components/ui/OutletIcon';
 import { PowerTriangle } from '../components/monitoring/PowerTriangle';
 import { EnergyConsumptionCard } from '../components/monitoring/EnergyConsumptionCard';
 import { GridEfficiencyCard } from '../components/monitoring/GridEfficiencyCard';
 import { RelayControlCard } from '../components/monitoring/RelayControlCard';
 import { RelayActivityPanel } from '../components/monitoring/RelayActivityPanel';
+import { LiveMetricChart } from '../components/monitoring/LiveMetricChart';
+import { LiveMetricDetailModal } from '../components/monitoring/LiveMetricDetailModal';
 import { JoinDeviceModal } from '../components/devices/JoinDeviceModal';
 import {
-  formatActiveEnergy,
   formatActivePower,
   formatApparentPower,
   formatCurrent,
   formatFrequency,
   formatPowerFactor,
-  formatReactiveEnergy,
   formatReactivePower,
   formatVoltage,
 } from '@smartmeter/shared';
 import {
   Activity,
   AlertOctagon,
+  ArrowDown,
+  ArrowUp,
   Check,
-  CheckCircle2,
   Clock,
   Cpu,
-  MapPin,
   Power,
   Radio,
   RefreshCw,
   ShieldAlert,
-  Signal,
-  WifiOff,
   Zap,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Banner } from '../components/ui/Banner';
 import { Card } from '../components/ui/Card';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { Skeleton } from '../components/ui/Skeleton';
 import { StatusChip } from '../components/ui/StatusChip';
+import { cn } from '../lib/utils';
+
+interface LiveReadingRowProps {
+  metricKey: LiveMetricKey;
+  title: string;
+  symbol: string;
+  value: string;
+  unit?: string;
+  subValue?: string;
+  deltaText?: string;
+  trend?: TrendDirection;
+  isAbnormal?: boolean;
+  icon?: React.ReactNode;
+  visualState: ChartVisualState;
+  lastUpdateTimeText?: string | null;
+  onOpenDetail: (key: LiveMetricKey) => void;
+}
+
+function LiveReadingRow({
+  metricKey,
+  title,
+  symbol,
+  value,
+  unit,
+  subValue,
+  deltaText,
+  trend,
+  isAbnormal = false,
+  icon,
+  visualState,
+  lastUpdateTimeText,
+  onOpenDetail,
+}: LiveReadingRowProps) {
+  return (
+    <div className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-[minmax(12rem,14.5rem)_minmax(0,1fr)] sm:items-center sm:gap-5">
+      <div className="min-w-0">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span aria-hidden="true" className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+            {icon ?? symbol}
+          </span>
+          <span className="truncate">{title}</span>
+        </div>
+        <div className="mt-1.5 flex min-h-9 items-baseline gap-x-2">
+          <span
+            className={cn(
+              'text-2xl font-light leading-tight tracking-tight tabular-nums',
+              isAbnormal ? 'text-danger-foreground' : 'text-foreground'
+            )}
+          >
+            {value}
+          </span>
+          {unit && <span className="text-sm font-normal text-muted-foreground">{unit}</span>}
+        </div>
+        {(deltaText || subValue) && (
+          <div
+            className={cn(
+              'mt-1 flex items-center gap-x-2 text-xs leading-5 tabular-nums whitespace-nowrap overflow-hidden',
+              isAbnormal ? 'text-danger-foreground' : 'text-muted-foreground'
+            )}
+          >
+            {subValue && <span className="truncate">{subValue}</span>}
+            {subValue && deltaText && <span aria-hidden="true" className="shrink-0">·</span>}
+            {deltaText && (
+              <span className="inline-flex shrink-0 items-center gap-0.5">
+                {trend === 'UP' && <ArrowUp aria-hidden="true" className="h-3 w-3" />}
+                {trend === 'DOWN' && <ArrowDown aria-hidden="true" className="h-3 w-3" />}
+                {deltaText}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      <LiveMetricChart
+        metricKey={metricKey}
+        visualState={visualState}
+        lastUpdateTimeText={lastUpdateTimeText}
+        height={84}
+        onOpenDetail={onOpenDetail}
+      />
+    </div>
+  );
+}
 
 export function DashboardPage() {
   const {
@@ -66,6 +159,7 @@ export function DashboardPage() {
     lastSeenAt,
     lastTelemetryAt,
     connectionStatus,
+    rollingBuffer,
     lastUpdatedSecondsAgo,
     isStale,
     trends,
@@ -74,6 +168,55 @@ export function DashboardPage() {
   } = useWebSocketStream(activeDeviceId);
 
   const [showJoinModal, setShowJoinModal] = useState(false);
+  const [detailMetric, setDetailMetric] = useState<LiveMetricKey | null>(null);
+  const storeSnapshot = useSyncExternalStore(
+    liveMetricsStore.subscribeMeta,
+    liveMetricsStore.getSnapshot,
+    liveMetricsStore.getSnapshot
+  );
+
+  // Sync active device, prefill last 10m from readings_raw, and refresh 30m 1-min energy bars every minute.
+  // Cleans up timers and buffers on device switch and unmount (no stale device data).
+  useEffect(() => {
+    if (!activeDeviceId || !hasApprovedDevice) {
+      liveMetricsStore.reset();
+      return;
+    }
+
+    liveMetricsStore.setDevice(activeDeviceId);
+    if (rollingBuffer.length > 0) {
+      liveMetricsStore.mergeRollingBuffer(activeDeviceId, rollingBuffer);
+    }
+
+    if (IS_MOCK_MODE) {
+      liveMetricsStore.seedMockPrefill(activeDeviceId, reading);
+    } else {
+      void liveMetricsStore.prefillFromReadingsRaw(activeDeviceId, supabase);
+      void liveMetricsStore.refreshEnergyBars(activeDeviceId, supabase);
+    }
+
+    const energyTimer = setInterval(() => {
+      if (IS_MOCK_MODE) {
+        liveMetricsStore.seedMockPrefill(activeDeviceId, reading);
+      } else {
+        void liveMetricsStore.refreshEnergyBars(activeDeviceId, supabase);
+      }
+    }, ENERGY_BAR_REFRESH_MS);
+
+    return () => {
+      clearInterval(energyTimer);
+      liveMetricsStore.reset();
+    };
+    // Intentionally scoped to device lifecycle (not re-run on every 1Hz reading)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDeviceId, hasApprovedDevice]);
+
+  // Append each live WebSocket reading into the shared bounded ring buffers (zero chart React re-renders)
+  useEffect(() => {
+    if (!reading || !activeDeviceId) return;
+    const serverMs = serverTime ? new Date(serverTime).getTime() : undefined;
+    liveMetricsStore.pushTelemetry(reading, Number.isFinite(serverMs) ? serverMs : Date.now());
+  }, [reading, serverTime, activeDeviceId]);
 
   // -------------------------------------------------------------
   // LOADING STATE
@@ -99,11 +242,14 @@ export function DashboardPage() {
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <Card className="space-y-4">
             <Skeleton className="h-6 w-36" />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-4">
               {[1, 2, 3, 4].map((idx) => (
-                <div key={idx} className="space-y-2 border-t border-border pt-4">
-                  <Skeleton className="h-4 w-28" />
-                  <Skeleton className="h-8 w-32" />
+                <div key={idx} className="grid gap-3 border-t border-border pt-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-8 w-32" />
+                  </div>
+                  <Skeleton className="h-[84px] w-full" />
                 </div>
               ))}
             </div>
@@ -111,11 +257,11 @@ export function DashboardPage() {
           <div className="grid gap-4">
             <Card className="space-y-4">
               <Skeleton className="h-6 w-32" />
-              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-24 w-full" />
             </Card>
             <Card className="space-y-4">
               <Skeleton className="h-6 w-36" />
-              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-24 w-full" />
             </Card>
           </div>
         </div>
@@ -178,9 +324,10 @@ export function DashboardPage() {
   }
 
   // -------------------------------------------------------------
-  // EMPTY STATE 2: Meter Offline (no heartbeat and no telemetry)
+  // EMPTY STATE 2: Meter Offline (when no live readings are loaded)
   // -------------------------------------------------------------
-  if (hasApprovedDevice && (connectionStatus === 'DEVICE_OFFLINE' || !isDeviceOnline)) {
+  const isOffline = connectionStatus === 'DEVICE_OFFLINE' || !isDeviceOnline;
+  if (hasApprovedDevice && isOffline && !reading) {
     const effectiveLastSeen = lastSeenAt || activeDevice?.lastSeenAt;
     const effectiveLastTelemetry = lastTelemetryAt || activeDevice?.lastTelemetryAt;
     return (
@@ -217,7 +364,7 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   // EMPTY STATE 3: Connection Lost / Reconnecting
   // -------------------------------------------------------------
-  if (hasApprovedDevice && (connectionStatus === 'DISCONNECTED' || connectionStatus === 'RECONNECTING')) {
+  if (hasApprovedDevice && (connectionStatus === 'DISCONNECTED' || connectionStatus === 'RECONNECTING') && !reading) {
     return (
       <div className="mx-auto max-w-xl pt-2 pb-6 sm:py-10">
         <Card className="flex flex-col items-center space-y-4 text-center sm:p-8">
@@ -284,34 +431,45 @@ export function DashboardPage() {
   // -------------------------------------------------------------
   // REAL DATA PRESENTATION
   // -------------------------------------------------------------
-  const reportedRelay = relayState || reading?.relayState || activeDevice?.relayState;
+  const reportedRelay = relayState || reading.relayState || activeDevice?.relayState;
   const isRelayOn = reportedRelay === 'ON';
 
+  const chartVisualState: ChartVisualState = isOffline
+    ? 'offline'
+    : isStale
+    ? 'stale'
+    : 'live';
+
+  const lastUpdateSource = serverTime || lastTelemetryAt || reading.timestamp;
+  const lastUpdateTimeText = lastUpdateSource
+    ? new Date(lastUpdateSource).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      })
+    : null;
+
+  // Keep chart props referentially stable while Live so React.memo(LiveMetricChart)
+  // performs zero React re-renders per 1 Hz telemetry sample.
+  const chartLastUpdateText = chartVisualState === 'live' ? null : lastUpdateTimeText;
+
   // 9 Core Measurements (strictly from real reading)
-  const vRms = reading!.vRms;
-  const iRms = reading!.iRms;
-  const freq = reading!.frequencyHz;
-  const pActive = reading!.activePowerW;
-  const qReactive = Math.abs(reading!.reactivePowerVar);
-  const sApparent = reading!.apparentPowerVa;
-  const pf = Math.abs(reading!.powerFactor);
-  const eActive = reading!.activeEnergyKwh;
-  const eReactive = reading!.reactiveEnergyKvarh;
+  const vRms = reading.vRms;
+  const iRms = reading.iRms;
+  const freq = reading.frequencyHz;
+  const pActive = reading.activePowerW;
+  const qReactive = Math.abs(reading.reactivePowerVar);
+  const sApparent = reading.apparentPowerVa;
+  const pf = Math.abs(reading.powerFactor);
+  const eActive = reading.activeEnergyKwh;
+  const eReactive = reading.reactiveEnergyKvarh;
 
   // Strict Statutory Grid Thresholds:
-  // 1. Voltage: Normal 216.2–243.8V, Amber outside (207.0–216.2 or 243.8–253.0), Red <207V or >253V
   const isVoltageCritical = vRms < 207.0 || vRms > 253.0;
-  const isVoltageWarning = !isVoltageCritical && (vRms < 216.2 || vRms > 243.8);
-  const voltageStatusVariant = isVoltageCritical ? 'crimson' : isVoltageWarning ? 'amber' : 'primary';
-
-  // 2. Frequency: Normal 49.50–50.50Hz, Red outside
   const isFreqCritical = freq < 49.50 || freq > 50.50;
-  const freqStatusVariant = isFreqCritical ? 'crimson' : 'default';
-
-  // 3. Active Power: Warning (Amber) >= 3600W, Critical (Red) >= 4000W
   const isPowerCritical = pActive >= 4000.0;
   const isPowerWarning = !isPowerCritical && pActive >= 3600.0;
-  const powerStatusVariant = isPowerCritical ? 'crimson' : isPowerWarning ? 'amber' : 'default';
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-8">
@@ -384,10 +542,8 @@ export function DashboardPage() {
 
       {/* 1. Hero Device Information Panel */}
       <section className="flex flex-wrap items-center justify-between gap-2">
-        {/* Left: Socket Icon, Device Name, Subtitle */}
         <div className="flex items-center gap-4">
           <OutletIcon className="h-8 w-8 shrink-0 text-muted-foreground" />
-
           <div className="space-y-1">
             <h1 className="font-display text-headline-lg-mobile font-medium tracking-tight text-foreground sm:text-headline-lg">
               {activeDevice?.customName || `Outlet ${activeDeviceId}`}
@@ -398,11 +554,7 @@ export function DashboardPage() {
           </div>
         </div>
 
-        {/* Right: Connected pill, Updated ticker, Read-only Relay badge */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Connected Badge */}
-
-          {/* Last Updated Ticker (using server timestamp) */}
           <div className="vf-inset flex items-center gap-1.5 rounded-control border border-border-control bg-surface px-3 py-2 text-xs text-muted-foreground">
             <Clock className="h-3.5 w-3.5 text-primary" />
             <span>
@@ -421,7 +573,6 @@ export function DashboardPage() {
             </span>
           </div>
 
-          {/* Read-only Physical Switch Badge */}
           <StatusChip
             tone={isRelayOn ? 'success' : 'neutral'}
             title="Physical 16A Outlet Switch Status (Read-only)"
@@ -432,19 +583,32 @@ export function DashboardPage() {
         </div>
       </section>
 
+      {/* Offline Banner when meter drops while charts are visible (charts freeze cleanly) */}
+      {isOffline && (
+        <Banner tone="danger" role="alert" className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-danger-foreground">Meter offline</p>
+            <p className="text-xs text-foreground">
+              Charts are frozen at the last recorded sample{lastUpdateTimeText ? ` (${lastUpdateTimeText})` : ''}. Check mains power and Wi-Fi at the outlet.
+            </p>
+          </div>
+          <StatusChip tone="danger">Offline</StatusChip>
+        </Banner>
+      )}
+
       {/* Stale Data Warning Banner (Meter online, no recent readings) */}
-      {isStale && (
+      {!isOffline && isStale && (
         <Banner tone="warning" className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Activity aria-hidden="true" className="h-5 w-5 flex-shrink-0" />
             <div>
               <p className="text-sm font-semibold">Meter online, no readings</p>
               <p className="text-xs text-muted-foreground tabular-nums">
-                The meter is online, but no reading has arrived for {lastUpdatedSecondsAgo} seconds. Showing the last reported values.
+                Last update {lastUpdateTimeText || `${lastUpdatedSecondsAgo}s ago`}. Showing the last reported values.
               </p>
             </div>
           </div>
-          <StatusChip tone="warning">No recent readings</StatusChip>
+          <StatusChip tone="warning">Stale</StatusChip>
         </Banner>
       )}
 
@@ -464,115 +628,201 @@ export function DashboardPage() {
         </Banner>
       )}
 
-      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <section aria-label="Power now" className="relative">
-          <MetricCard
-            className="vf-power-hero h-full"
-            title="Power now"
-            symbol="P"
-            value={formatActivePower(pActive).replace(' W', '')}
-            unit="W"
-            subValue={isPowerCritical ? "Critical · at or above 4,000 W" : isPowerWarning ? "Warning · at or above 3,600 W" : "Warning at 3,600 W · trip at 4,000 W"}
-            isAbnormal={isPowerCritical}
-            statusVariant={powerStatusVariant}
-            trend={trends.activePowerW.direction}
-            deltaText={trends.activePowerW.delta !== 0 ? `${trends.activePowerW.delta > 0 ? '+' : ''}${trends.activePowerW.delta.toFixed(1)} W` : undefined}
-            icon={<span className="font-mono text-sm font-bold">P</span>}
-          />
+      {/* 2. Power Hero (with live scrolling chart) + Outlet Switch */}
+      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <section
+          aria-label="Power now"
+          className={cn(
+            'vf-power-hero rounded-panel border bg-surface text-foreground',
+            isPowerCritical ? 'border-danger' : 'border-border'
+          )}
+        >
+          <div className="grid h-full grid-cols-1 gap-4 sm:grid-cols-[minmax(12.5rem,15.5rem)_minmax(0,1fr)] sm:items-center">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span aria-hidden="true" className="font-mono text-sm font-bold">P</span>
+                <span>Power now</span>
+              </div>
+              <div className="vf-reading-value mt-2 flex min-h-12 items-baseline gap-x-2">
+                <span className="tabular-nums">{formatActivePower(pActive).replace(' W', '')}</span>
+                <span className="text-sm font-normal text-muted-foreground">W</span>
+              </div>
+              <div
+                className={cn(
+                  'mt-2 space-y-0.5 text-xs leading-5 tabular-nums',
+                  isPowerCritical ? 'text-danger-foreground' : 'text-muted-foreground'
+                )}
+              >
+                <div className="min-h-[1.25rem] truncate">
+                  {trends.activePowerW.delta !== 0 ? (
+                    <span className="inline-flex items-center gap-0.5">
+                      {trends.activePowerW.direction === 'UP' && <ArrowUp aria-hidden="true" className="h-3 w-3" />}
+                      {trends.activePowerW.direction === 'DOWN' && <ArrowDown aria-hidden="true" className="h-3 w-3" />}
+                      {`${trends.activePowerW.delta > 0 ? '+' : ''}${trends.activePowerW.delta.toFixed(1)} W vs previous`}
+                    </span>
+                  ) : (
+                    <span>Steady load</span>
+                  )}
+                </div>
+                <div className="truncate">
+                  {isPowerCritical
+                    ? 'Critical · at or above 4,000 W'
+                    : isPowerWarning
+                    ? 'Warning · at or above 3,600 W'
+                    : 'Warning at 3,600 W · trip at 4,000 W'}
+                </div>
+              </div>
+            </div>
+
+            <LiveMetricChart
+              metricKey="activePowerW"
+              visualState={chartVisualState}
+              lastUpdateTimeText={chartLastUpdateText}
+              height={116}
+              onOpenDetail={setDetailMetric}
+            />
+          </div>
         </section>
+
         <RelayControlCard />
       </div>
 
+      {/* 3. Meter Readings (6 live scrolling rows + window selector) & Lifetime Energy (2 bar charts) */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-        <section className="vf-readings rounded-panel border border-border bg-surface p-4 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="text-headline-md">Meter readings</h2>
-            <span className="text-xs text-muted-foreground">Instantaneous grid</span>
+        <section className="rounded-panel border border-border bg-surface p-4 sm:p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-headline-md">Meter readings</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Live telemetry · Click any graph to inspect
+              </p>
+            </div>
+            <SegmentedControl
+              label="Live chart window"
+              value={String(storeSnapshot.windowMinutes)}
+              onChange={(val) => liveMetricsStore.setWindowMinutes(Number(val) as TimeWindowMinutes)}
+              options={TIME_WINDOWS.map((m) => ({ value: String(m), label: `${m} min` }))}
+            />
           </div>
-          <div className="grid gap-x-6">
-            {/* RMS voltage */}
-            <MetricCard
+
+          {storeSnapshot.prefillStatus === 'error' && storeSnapshot.prefillError && (
+            <p role="status" className="mb-3 rounded-control border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
+              {storeSnapshot.prefillError}
+            </p>
+          )}
+
+          <div className="divide-y divide-border border-t border-border">
+            <LiveReadingRow
+              metricKey="vRms"
               title="RMS voltage"
               symbol="V"
               value={formatVoltage(vRms).replace(' V', '')}
               unit="V"
               subValue="Nominal: 216.2 – 243.8 V"
               isAbnormal={isVoltageCritical}
-              statusVariant={voltageStatusVariant}
               trend={trends.vRms.direction}
               deltaText={trends.vRms.delta !== 0 ? `${trends.vRms.delta > 0 ? '+' : ''}${trends.vRms.delta.toFixed(2)} V` : undefined}
               icon={<Zap className="h-4 w-4 text-foreground" />}
+              visualState={chartVisualState}
+              lastUpdateTimeText={chartLastUpdateText}
+              onOpenDetail={setDetailMetric}
             />
 
-            {/* 2. RMS Current */}
-            <MetricCard
+            <LiveReadingRow
+              metricKey="iRms"
               title="RMS current"
               symbol="A"
               value={formatCurrent(iRms).replace(' A', '')}
               unit="A"
-              subValue="Max Continuous: 16.0 A"
+              subValue="Max continuous: 16.0 A"
               isAbnormal={iRms >= 16.0}
               trend={trends.iRms.direction}
               deltaText={trends.iRms.delta !== 0 ? `${trends.iRms.delta > 0 ? '+' : ''}${trends.iRms.delta.toFixed(3)} A` : undefined}
               icon={<span className="font-mono text-sm font-bold">A</span>}
+              visualState={chartVisualState}
+              lastUpdateTimeText={chartLastUpdateText}
+              onOpenDetail={setDetailMetric}
             />
 
-            {/* 3. Grid Frequency */}
-            <MetricCard
+            <LiveReadingRow
+              metricKey="frequencyHz"
               title="Grid frequency"
               symbol="f"
               value={formatFrequency(freq).replace(' Hz', '')}
               unit="Hz"
               subValue="Nominal CEB: 49.50 – 50.50 Hz"
               isAbnormal={isFreqCritical}
-              statusVariant={freqStatusVariant}
               trend={trends.frequencyHz.direction}
               deltaText={trends.frequencyHz.delta !== 0 ? `${trends.frequencyHz.delta > 0 ? '+' : ''}${trends.frequencyHz.delta.toFixed(2)} Hz` : undefined}
               icon={<Activity className="h-4 w-4" />}
+              visualState={chartVisualState}
+              lastUpdateTimeText={chartLastUpdateText}
+              onOpenDetail={setDetailMetric}
             />
 
-            {/* 4. Power factor */}
-            <MetricCard title="Power factor" symbol="PF" value={formatPowerFactor(pf)} />
+            <LiveReadingRow
+              metricKey="powerFactor"
+              title="Power factor"
+              symbol="PF"
+              value={formatPowerFactor(pf)}
+              subValue="Unsigned cos φ"
+              trend={trends.powerFactor.direction}
+              deltaText={trends.powerFactor.delta !== 0 ? `${trends.powerFactor.delta > 0 ? '+' : ''}${trends.powerFactor.delta.toFixed(3)}` : undefined}
+              visualState={chartVisualState}
+              lastUpdateTimeText={chartLastUpdateText}
+              onOpenDetail={setDetailMetric}
+            />
           </div>
 
           <div className="mt-4 border-t border-border pt-4">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">Power vector</p>
-            <div className="grid gap-x-6">
-              {/* 5. Apparent Power */}
-              <MetricCard
+            <p className="mb-1 text-xs font-medium text-muted-foreground">Power vector</p>
+            <div className="divide-y divide-border">
+              <LiveReadingRow
+                metricKey="apparentPowerVa"
                 title="Apparent power"
                 symbol="S"
                 value={formatApparentPower(sApparent).replace(' VA', '')}
                 unit="VA"
-                subValue="Vector Magnitude √(P² + Q²)"
+                subValue="Vector magnitude √(P² + Q²)"
                 trend={trends.apparentPowerVa.direction}
                 deltaText={trends.apparentPowerVa.delta !== 0 ? `${trends.apparentPowerVa.delta > 0 ? '+' : ''}${trends.apparentPowerVa.delta.toFixed(1)} VA` : undefined}
                 icon={<span className="font-mono text-sm font-bold">S</span>}
+                visualState={chartVisualState}
+                lastUpdateTimeText={chartLastUpdateText}
+                onOpenDetail={setDetailMetric}
               />
 
-              {/* 6. Reactive Power Magnitude (|Q|) */}
-              <MetricCard
+              <LiveReadingRow
+                metricKey="reactivePowerVar"
                 title="Reactive power magnitude"
                 symbol="|Q|"
                 value={formatReactivePower(qReactive).replace(' var', '')}
                 unit="var"
-                subValue="Unsigned Magnitude |Q|"
+                subValue="Unsigned magnitude |Q|"
                 trend={trends.reactivePowerVar.direction}
                 deltaText={trends.reactivePowerVar.delta !== 0 ? `${trends.reactivePowerVar.delta > 0 ? '+' : ''}${trends.reactivePowerVar.delta.toFixed(1)} var` : undefined}
                 icon={<span className="font-mono text-sm font-bold">|Q|</span>}
+                visualState={chartVisualState}
+                lastUpdateTimeText={chartLastUpdateText}
+                onOpenDetail={setDetailMetric}
               />
             </div>
           </div>
         </section>
 
-          <aside className="grid gap-4">
-          <EnergyConsumptionCard eActive={eActive} eReactive={eReactive} />
+        <aside className="grid gap-4">
+          <EnergyConsumptionCard
+            eActive={eActive}
+            eReactive={eReactive}
+            visualState={chartVisualState}
+            lastUpdateTimeText={chartLastUpdateText}
+            onOpenMetricDetail={setDetailMetric}
+          />
         </aside>
       </div>
 
       {/* Electrical relationships and grid checks */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Card 1: Power Triangle */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <PowerTriangle
           pActive={pActive}
           qReactive={qReactive}
@@ -580,8 +830,6 @@ export function DashboardPage() {
           powerFactor={pf}
           className="h-full"
         />
-
-        {/* Card 3: Grid Efficiency */}
         <GridEfficiencyCard
           vRms={vRms}
           freq={freq}
@@ -590,10 +838,18 @@ export function DashboardPage() {
         />
       </section>
 
-      {/* 4. Switch Actuation & Audit Section */}
+      {/* Switch Actuation & Audit Section */}
       <section aria-label="Switch activity">
         <RelayActivityPanel deviceId={activeDeviceId} />
       </section>
+
+      {/* Enlarged Metric Chart Modal */}
+      <LiveMetricDetailModal
+        metricKey={detailMetric}
+        onClose={() => setDetailMetric(null)}
+        visualState={chartVisualState}
+        lastUpdateTimeText={lastUpdateTimeText}
+      />
     </div>
   );
 }

@@ -3,16 +3,25 @@ import { BarChart3, ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { formatActiveEnergy, formatReactiveEnergy } from '@smartmeter/shared';
 import { Card } from '../ui/Card';
+import { LiveMetricChart } from './LiveMetricChart';
+import { ChartVisualState } from '../../lib/liveChartCanvas';
+import { LiveMetricKey } from '../../lib/liveChartConfig';
 
 interface EnergyConsumptionCardProps {
   eActive: number;   // kWh
   eReactive: number; // kVArh
+  visualState?: ChartVisualState;
+  lastUpdateTimeText?: string | null;
+  onOpenMetricDetail?: (key: LiveMetricKey) => void;
   className?: string;
 }
 
 export function EnergyConsumptionCard({
   eActive,
   eReactive,
+  visualState = 'live',
+  lastUpdateTimeText,
+  onOpenMetricDetail,
   className,
 }: EnergyConsumptionCardProps) {
   const [period, setPeriod] = useState<'Today' | 'This Week' | 'This Month'>('Today');
@@ -24,9 +33,10 @@ export function EnergyConsumptionCard({
       <div className="flex items-center justify-between gap-3 pb-3">
         <div className="flex items-center gap-2">
           <BarChart3 aria-hidden="true" className="h-4 w-4 text-primary" />
-          <h2 className="text-headline-md">
-            Lifetime energy
-          </h2>
+          <div>
+            <h2 className="text-headline-md">Lifetime energy</h2>
+            <p className="text-xs text-muted-foreground">30-minute usage · 1-min bars</p>
+          </div>
         </div>
 
         {/* Period Selector Dropdown */}
@@ -72,31 +82,50 @@ export function EnergyConsumptionCard({
         </div>
       </div>
 
-      {/* Energy Metrics Grid */}
-      <div className="mt-2 grid grid-cols-1 gap-4 border-t border-border pt-4">
+      {/* Energy Metrics with 30-min 1-minute usage bar charts */}
+      <div className="mt-2 divide-y divide-border border-t border-border">
         {/* Active Energy */}
-        <div>
-          <div className="text-xs font-medium text-muted-foreground">Total active energy</div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="vf-register text-foreground tabular-nums">
-              {formatActiveEnergy(eActive).replace(' kWh', '')}
-            </span>
-            <span className="text-xs text-muted-foreground">kWh</span>
+        <div className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-[minmax(10.5rem,12rem)_minmax(0,1fr)] sm:items-center lg:grid-cols-1">
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-muted-foreground">Total active energy</div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="vf-register text-foreground tabular-nums">
+                {formatActiveEnergy(eActive).replace(' kWh', '')}
+              </span>
+              <span className="text-xs text-muted-foreground">kWh</span>
+            </div>
+            <div className="mt-1 text-[11px] text-muted-foreground">Per-minute kWh delta</div>
           </div>
+          <LiveMetricChart
+            metricKey="activeEnergyKwh"
+            visualState={visualState}
+            lastUpdateTimeText={lastUpdateTimeText}
+            height={84}
+            onOpenDetail={onOpenMetricDetail}
+          />
         </div>
 
         {/* Reactive Energy */}
-        <div>
-          <div className="text-xs font-medium text-muted-foreground">Total reactive energy</div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="vf-register text-foreground tabular-nums">
-              {formatReactiveEnergy(eReactive).replace(' kVArh', '')}
-            </span>
-            <span className="text-xs text-muted-foreground">kVArh</span>
+        <div className="grid grid-cols-1 gap-3 pt-4 sm:grid-cols-[minmax(10.5rem,12rem)_minmax(0,1fr)] sm:items-center lg:grid-cols-1">
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-muted-foreground">Total reactive energy</div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="vf-register text-foreground tabular-nums">
+                {formatReactiveEnergy(eReactive).replace(' kVArh', '')}
+              </span>
+              <span className="text-xs text-muted-foreground">kVArh</span>
+            </div>
+            <div className="mt-1 text-[11px] text-muted-foreground">Per-minute kVArh delta</div>
           </div>
+          <LiveMetricChart
+            metricKey="reactiveEnergyKvarh"
+            visualState={visualState}
+            lastUpdateTimeText={lastUpdateTimeText}
+            height={84}
+            onOpenDetail={onOpenMetricDetail}
+          />
         </div>
       </div>
-
     </Card>
   );
 }
